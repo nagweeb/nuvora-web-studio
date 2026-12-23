@@ -28,9 +28,6 @@ function load() {
   gtag('config', ID, {
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
-    cookie_domain: 'none',
-    cookie_path: HOME,
-    cookie_prefix: 'nuvora',
     // Without the query, so nothing in an address can ever be passed on.
     page_location: location.origin + location.pathname,
     page_referrer: document.referrer.split(/[?#]/)[0],
@@ -46,11 +43,23 @@ export function decide(to: Choice) {
   if (to === 'granted') { load(); return; }
   flag(true);
   if (loaded) gtag('consent', 'update', { analytics_storage: 'denied' });
-  // Analytics cookies made for this site, and only those.
-  for (const part of document.cookie.split('; ')) {
-    const name = part.split('=')[0]!;
-    if (/^nuvora_ga/.test(name)) document.cookie = `${name}=; path=${HOME}; max-age=0`;
-  }
+  forget();
+}
+
+/**
+ * Removes the two cookies Google's tag makes. It keeps them for the whole address and ignores its own cookie settings (tried 2026-12-23),
+ * so they are removed there. `_ga` is shared by every site on an address: it stays when another site's Analytics cookie is still around.
+ */
+function forget() {
+  const names = () => document.cookie.split('; ').map((part) => part.split('=')[0]!);
+  const labels = location.hostname.split('.');
+  const remove = (name: string) => {
+    const gone = `${name}=; path=/; max-age=0`;
+    document.cookie = gone;
+    for (let i = 0; i < labels.length - 1; i++) document.cookie = `${gone}; domain=${labels.slice(i).join('.')}`;
+  };
+  remove(`_ga_${ID.slice(2)}`);
+  if (!names().some((name) => name.startsWith('_ga_'))) remove('_ga');
 }
 
 /** One event. Safe to call anywhere: it is dropped unless analytics is set up and accepted. */

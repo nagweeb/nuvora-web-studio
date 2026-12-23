@@ -1,6 +1,6 @@
 # Analytics and Search Console
 
-Both are built in and switched off. They need two values that only the owner can get. Until then there is no notice, no cookie and no request to Google.
+Analytics has been on since 2026-12-23; Search Console is set up separately below. Without a measurement ID in the build there is no notice, no cookie and no request to Google.
 
 ## Turn on Google Analytics 4
 
@@ -25,7 +25,7 @@ New sites usually take days to weeks to appear. Google decides that, not this si
 ## How it works
 
 - Basic consent mode: the Google tag is not requested before Accept. Then `consent default` (all denied) and `consent update` (analytics only) run before `config`. Advertising storage, Google signals and ad personalization stay off.
-- The choice is one cookie, `nuvora_analytics`, on this site's folder for six months. Rejecting later turns the tag off and deletes the `nuvora_ga` cookies, and no others.
+- The choice is one cookie, `nuvora_analytics`, on this site's folder for six months. Rejecting later turns the tag off and deletes Google's two cookies, `_ga` and `_ga_<ID>`, and no others. Google's tag sets them on the whole address and ignores the `cookie_prefix`, `cookie_path` and `cookie_domain` settings, so the site removes them where they really are. `_ga` is left alone while another site on the same address still has its own `_ga_...` cookie.
 - Page addresses and referrers are sent without their query. No event carries anything a visitor typed.
 - Only people who accept are counted, so the numbers are lower than the real visits.
 
