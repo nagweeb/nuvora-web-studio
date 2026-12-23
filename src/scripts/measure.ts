@@ -24,14 +24,23 @@ function load() {
   window.dataLayer = window.dataLayer || [];
   gtag('consent', 'default', { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'denied' });
   gtag('consent', 'update', { analytics_storage: 'granted' });
-  gtag('js', new Date());
-  gtag('config', ID, {
+  // Before 'js': Google's tag configures itself when it starts, and ignores these when they only come with 'config'.
+  gtag('set', {
     allow_google_signals: false,
     allow_ad_personalization_signals: false,
+    cookie_domain: 'none',
+    cookie_path: HOME,
+    cookie_prefix: 'nuvora',
     // Without the query, so nothing in an address can ever be passed on.
     page_location: location.origin + location.pathname,
     page_referrer: document.referrer.split(/[?#]/)[0],
   });
+  // The tag reads these names out of the address as a site search. This site has no search, so they are dropped first.
+  const here = new URL(location.href);
+  for (const name of ['q', 's', 'search', 'query', 'keyword']) here.searchParams.delete(name);
+  if (here.search !== location.search) history.replaceState(history.state, '', here);
+  gtag('js', new Date());
+  gtag('config', ID);
   const script = document.createElement('script');
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${ID}`;
@@ -47,11 +56,12 @@ export function decide(to: Choice) {
 }
 
 /**
- * Removes the two cookies Google's tag makes. It keeps them for the whole address and ignores its own cookie settings (tried 2026-12-23),
- * so they are removed there. `_ga` is shared by every site on an address: it stays when another site's Analytics cookie is still around.
+ * Removes the two cookies Google's tag makes for this site, and the ones it made for the whole address on 2026-12-23, before its settings
+ * were read. `_ga` is shared by every site on an address: it stays when another site's Analytics cookie is still around.
  */
 function forget() {
   const names = () => document.cookie.split('; ').map((part) => part.split('=')[0]!);
+  for (const name of names()) if (/^nuvora_ga/.test(name)) document.cookie = `${name}=; path=${HOME}; max-age=0`;
   const labels = location.hostname.split('.');
   const remove = (name: string) => {
     const gone = `${name}=; path=/; max-age=0`;

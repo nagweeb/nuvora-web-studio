@@ -16,7 +16,7 @@ for (const [width, height] of [[320, 454], [360, 640], [375, 553], [402, 678], [
 }
 for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
   const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' }); const asked = [];
-  await context.route(/google/, (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: `document.cookie='_ga=1; path=/';document.cookie='_ga_TEST000000=1; path=/'` }); });
+  await context.route(/google/, (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: `document.cookie='_ga=1; path=/';document.cookie='_ga_TEST000000=1; path=/';document.cookie='nuvora_ga=1; path=${BASE}';document.cookie='nuvora_ga_TEST000000=1; path=${BASE}'` }); });
   await context.route(/formspree/, (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
   await context.addCookies([{ name: 'other_site', value: '1', url: new URL('/', url).href }]);
   const page = await context.newPage(); const at = `${size.width}: `;
@@ -34,9 +34,12 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, {
   yes(asked.length === 1 && asked[0].includes(ID), at + 'Accept loads the tag once');
   const layer = await page.evaluate(() => window.dataLayer.map((a) => [...a]));
   yes(layer[0][1] === 'default' && layer[0][2].analytics_storage === 'denied' && layer[1][1] === 'update' && layer[1][2].analytics_storage === 'granted' && !('ad_storage' in layer[1][2]), at + 'consent comes first, and advertising stays off');
+  const kinds = layer.map((a) => a[0]);
+  yes(kinds.indexOf('set') > 1 && kinds.indexOf('set') < kinds.indexOf('js'), at + 'the settings come before the tag starts');
   await page.locator('#tab-tint').click(); await page.locator('#tab-shake').click(); await page.locator('#tab-tint').click();
   yes(new Set((await events()).map((e) => JSON.stringify(e))).size === (await events()).length, at + 'no event is sent twice');
-  await page.goto(`${url}contact/?about=demo&email=private%40example.com`);
+  await page.goto(`${url}contact/?about=demo&email=private%40example.com&q=private`);
+  yes(!page.url().includes('q=private') && page.url().includes('about=demo'), at + 'a search word in the address is dropped, the rest stays');
   await page.locator('#f-name').fill('Private Person'); await page.locator('#f-email').fill('private@example.com'); await page.locator('[data-send]').click(); await page.waitForTimeout(400);
   const sent = JSON.stringify(await page.evaluate(() => window.dataLayer.map((a) => [...a])));
   yes(/form_begin/.test(sent) && /generate_lead/.test(sent) && !/form_failed/.test(sent), at + 'the form reports start and success');

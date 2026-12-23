@@ -25,7 +25,9 @@ New sites usually take days to weeks to appear. Google decides that, not this si
 ## How it works
 
 - Basic consent mode: the Google tag is not requested before Accept. Then `consent default` (all denied) and `consent update` (analytics only) run before `config`. Advertising storage, Google signals and ad personalization stay off.
-- The choice is one cookie, `nuvora_analytics`, on this site's folder for six months. Rejecting later turns the tag off and deletes Google's two cookies, `_ga` and `_ga_<ID>`, and no others. Google's tag sets them on the whole address and ignores the `cookie_prefix`, `cookie_path` and `cookie_domain` settings, so the site removes them where they really are. `_ga` is left alone while another site on the same address still has its own `_ga_...` cookie.
+- The choice is one cookie, `nuvora_analytics`, on this site's folder for six months. Rejecting later turns the tag off and deletes the `nuvora_ga` cookies, and no other site's.
+- `GTM-WVDW82WK` is the same Google tag as `G-G8DB3YGXNV`, under its container name. It is already on the site. Do not paste its snippet: it would load Google before consent.
+- The settings go in `gtag('set', ...)` before `gtag('js', ...)`. Given with `config` they are ignored, and the full address is sent.
 - Page addresses and referrers are sent without their query. No event carries anything a visitor typed.
 - Only people who accept are counted, so the numbers are lower than the real visits.
 
