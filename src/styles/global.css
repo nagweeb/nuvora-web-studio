@@ -3,16 +3,17 @@
 
 :root {
   color-scheme: dark;
-  --obsidian: #060708;
-  --coal: #0c0d0f;
-  --slate: #15171a;
-  --rule: #282b2f;
+  --obsidian: #050506;
+  --coal: #0b0c0f;
+  --slate: #17191d;
+  --rule: #26282d;
   --rule-strong: #4b5056;
-  --titanium: #b7b3ab;
-  --muted: #a19f9b;
-  --silver: #ecebe7;
-  --blue: #1f3cff;
-  --blue-lit: #8296ff;
+  --titanium: #a7aab0;
+  --muted: #92959c;
+  --silver: #e7e9ed;
+  --white: #f5f5f7;
+  --blue: #2445ff;
+  --blue-lit: #6585ff;
   --alert: #ff9b8a;
 
   --sans: 'Inter Tight Variable', 'Helvetica Neue', Arial, sans-serif;
@@ -24,11 +25,11 @@
   --t-title: clamp(1.625rem, 1.3rem + 1.35vw, 2.5rem);
   --t-head: clamp(2.375rem, 1.5rem + 3.75vw, 5.25rem);
 
-  --gutter: max(clamp(20px, 5vw, 88px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --gutter: max(clamp(20px, 6vw, 132px), env(safe-area-inset-left), env(safe-area-inset-right));
   --max: 1680px;
   --edge: max(var(--gutter), calc((100vw - var(--max)) / 2));
   --gap: clamp(16px, 2vw, 32px);
-  --chapter: clamp(88px, 11vw, 176px);
+  --chapter: clamp(80px, 8.2vw, 150px);
   --page-top: clamp(36px, 5vw, 84px);
   --header: 64px;
 
@@ -42,7 +43,7 @@ html {
   background: var(--obsidian);
   scrollbar-color: var(--rule-strong) var(--obsidian);
   caret-color: var(--blue-lit);
-  -webkit-tap-highlight-color: rgb(130 150 255 / 0.22);
+  -webkit-tap-highlight-color: rgb(101 133 255 / 0.22);
   scroll-padding-top: calc(var(--header) + 24px);
   -webkit-text-size-adjust: 100%;
 }
@@ -68,7 +69,6 @@ a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1p
 ::selection { background: var(--blue); color: #fff; }
 :focus-visible { outline: 2px solid var(--blue-lit); outline-offset: 3px; border-radius: 2px; }
 [hidden] { display: none !important; }
-[id] { scroll-margin-top: calc(var(--header) + 24px); }
 
 .sr {
   position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -103,7 +103,7 @@ a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1p
 }
 .button.solid {
   border-color: transparent;
-  background: linear-gradient(100deg, #cfccc6, #f4f3f0 38%, #bdb9b2 74%, #dcdad5) 0 0 / 220% 100% #cfccc6;
+  background: linear-gradient(100deg, #c9ccd1, #f5f5f7 38%, #b4b7bd 74%, #dddfe3) 0 0 / 220% 100% #c9ccd1;
   color: #0a0b0c;
 }
 @media (hover: hover) {

@@ -1,0 +1,62 @@
+---
+/** Four stages on one thin metal line. The line lights as the section passes up the screen. */
+import { steps } from '../../data/services';
+interface Props { title?: string }
+const { title = 'How it goes' } = Astro.props;
+---
+<section class="process wrap" aria-labelledby="process-title">
+  <h2 id="process-title">{title}</h2>
+  <ol data-line style="--lit:1">
+    {steps.map(({ title, text }, i) => <li data-lit style={`--i:${i}`}><span class="num" aria-hidden="true">0{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
+  </ol>
+</section>
+<script>
+  import { moving, onMotion } from '../../scripts/prefs';
+  const line = document.querySelector<HTMLElement>('[data-line]')!;
+  const stops = [...line.children] as HTMLElement[];
+  const upright = matchMedia('(max-width: 899px)');
+  let frame = 0;
+  const light = () => {
+    frame = 0;
+    const { top, height } = line.getBoundingClientRect();
+    // Upright on a phone: the light follows the reading height. Flat on a desktop: it crosses while the section rises.
+    const lit = !moving() ? 1 : upright.matches ? (innerHeight * 0.72 - top) / height : (innerHeight * 0.86 - top) / (innerHeight * 0.5);
+    const share = Math.min(1, Math.max(0, lit));
+    line.style.setProperty('--lit', share.toFixed(4));
+    stops.forEach((stop, i) => stop.toggleAttribute('data-lit', share >= i / stops.length + 0.01));
+  };
+  const ask = () => { frame ||= requestAnimationFrame(light); };
+  new IntersectionObserver(([entry]) => { if (entry!.isIntersecting) { addEventListener('scroll', ask, { passive: true }); ask(); } else removeEventListener('scroll', ask); }, { rootMargin: '20%' }).observe(line);
+  onMotion(ask);
+  light();
+</script>
+<style>
+  .process { padding-top: var(--chapter); }
+  h2 { font-size: var(--t-title); }
+  ol { position: relative; margin-top: clamp(24px, 3vw, 48px); }
+  ol::before, ol::after { content: ''; position: absolute; }
+  ol::before { background: linear-gradient(90deg, #4b4e54, #a7aab0 22%, #55585e 48%, #c9ccd1 71%, #4b4e54); }
+  ol::after { background: linear-gradient(90deg, var(--blue), var(--blue-lit)); }
+  li { position: relative; }
+  /* Each stop is a short cut across the line, at the slant of the N. */
+  li::before { content: ''; position: absolute; width: 3px; height: 17px; background: #7b7f86; rotate: -34deg; transition: background-color 0.4s; }
+  li[data-lit]::before { background: var(--blue-lit); }
+  .num { color: var(--muted); transition: color 0.4s; }
+  li[data-lit] .num { color: var(--blue-lit); }
+  h3 { margin-top: 8px; font-size: 1.5rem; }
+  p { max-width: 30ch; margin-top: 8px; color: var(--titanium); }
+  @media (max-width: 899px) {
+    ol::before, ol::after { top: 6px; bottom: 0; left: 7px; width: 2px; }
+    ol::before { background: linear-gradient(#4b4e54, #a7aab0 22%, #55585e 48%, #c9ccd1 71%, #4b4e54); }
+    ol::after { background: linear-gradient(var(--blue), var(--blue-lit)); transform: scaleY(var(--lit)); transform-origin: 0 0; }
+    li { padding: 0 0 34px 38px; }
+    li:last-child { padding-bottom: 0; }
+    li::before { left: 7px; top: 4px; margin-left: -0.5px; }
+  }
+  @media (min-width: 900px) {
+    ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--gap); padding-top: 38px; }
+    ol::before, ol::after { top: 8px; right: 0; left: 0; height: 2px; }
+    ol::after { transform: scaleX(var(--lit)); transform-origin: 0 0; }
+    li::before { left: 4px; top: -37px; }
+  }
+</style>

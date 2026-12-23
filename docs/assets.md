@@ -8,6 +8,9 @@ What the built site contains, where it came from, and what was left out.
 | --- | --- | --- |
 | Nuvora wordmark | `src/assets/brand/wordmark-*`, `src/data/wordmark*.json` | Outlines of Inter Tight, set to match the supplied banner. Metal drawn in code (`scripts/make-wordmark.py`, `make-surface.py`, `src/scripts/metal.ts`) |
 | Titanium N | `src/assets/brand/n*`, favicon, touch icon | Youssef's supplied logo picture (`art/source/n-titanium.png`), cut out |
+| Film of the N | `public/film/`, `src/assets/film/` | Own Blender scene (`art/blender/film.py`, run on Youssef's logo picture and the seven captures), packed by `scripts/pack-film.py`. An original sequence; no carmaker's emblem, vehicle or footage is used |
+| N model | `public/n/` | From the same scene (`art/blender/n_export.py`, `scripts/pack-n.mjs`) |
+| Mug, honey farm page, Corner Grill page | `src/components/demos/`, `src/scripts/mug.ts` | Made in code. The businesses are made up, and the Services page says so |
 | Coupe, interior, wheels, speaker | `src/assets/car/` | Own Blender models (`art/blender/car.py`, `car-side.py`, `sub.py`), light graded in `scripts/make-car-assets.py`. Not a real make or model |
 | Milkshake and pour | `src/assets/princess/`, `public/princess/pour.mp4` | Own Blender model (`art/blender/shake.py`) |
 | Honey jars | `src/assets/posters/village-store-diner.png` | Own Blender model (`art/blender/honey.py`, label from `label.mjs`). Not the store's product |
@@ -15,7 +18,7 @@ What the built site contains, where it came from, and what was left out.
 
 ## Licensed stock photographs
 
-Used in the Palma Cutz gallery and its previews, credited there, and described as stock, not as the studio's work. Downloaded December 22, 2026. The [Pexels License](https://www.pexels.com/license/) and the [Unsplash License](https://unsplash.com/license) allow free commercial use and changes, without required credit. No picture shows a full face. Do not sell the pictures on their own or suggest the people in them recommend anyone.
+The haircuts are used in the Palma Cutz gallery and its previews, credited there, and described as stock, not as the studio's work. The burger is used in the redesign example and in the K Bar captures. Downloaded December 22, 2026. The [Pexels License](https://www.pexels.com/license/) and the [Unsplash License](https://unsplash.com/license) allow free commercial use and changes, without required credit. No picture shows a full face. Do not sell the pictures on their own or suggest the people in them recommend anyone.
 
 | File in `src/assets/palma/` | Photographer | Source |
 | --- | --- | --- |
@@ -26,6 +29,7 @@ Used in the Palma Cutz gallery and its previews, credited there, and described a
 | `balayage.jpg` | Lera Kogan | [Unsplash KBoUUqE97r8](https://unsplash.com/photos/person-with-grey-and-black-hair-KBoUUqE97r8) |
 | `updo.jpg` | Enis Yavuz | [Unsplash Tzcj26-jHQI](https://unsplash.com/photos/a-woman-with-red-hair-is-getting-her-hair-done-Tzcj26-jHQI) |
 | `highlights.jpg` | "Jessie Dee" Dabrowski | [Unsplash W6cwaL7PMSw](https://unsplash.com/photos/person-wearing-black-top-W6cwaL7PMSw) |
+| `../details/burger.jpg` (also in the K Bar captures) | Nano Erdozain | [Pexels 19259150](https://www.pexels.com/photo/19259150/) |
 | `waves.jpg` | Crystal Clark | [Unsplash z50YODyJU4c](https://unsplash.com/photos/a-close-up-of-a-person-with-wavy-hair-z50YODyJU4c) |
 
 ## Carried over from the seven concepts
@@ -38,7 +42,7 @@ Used in the Palma Cutz gallery and its previews, credited there, and described a
 | Village mark | `src/data/village-mark.json` | Drawn from Libre Caslon for that concept, not the store's registered logo |
 | Sunburst, ticket, stamp | `src/scenes/KBar.astro` | Drawn in code |
 | Menu and service names, prices | `src/data/`, `src/scenes/` | Facts copied from the concepts. They can go out of date |
-| Screenshots of the live concepts | `src/assets/captures/` | Taken from the live sites, only views without uncleared photographs |
+| Screenshots of the live concepts | `src/assets/captures/` | Taken from the live sites by `scripts/captures.mjs`. Where a site shows an uncleared photograph, the script puts one of the cleared pictures above in its place, and the caption says so. `src/assets/details/` holds three more views without photographs, and `mug.png`, a still of the mug model |
 
 ## Left out, because permission is not recorded
 

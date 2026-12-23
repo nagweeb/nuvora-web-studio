@@ -143,7 +143,14 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
     const button = event.currentTarget as HTMLElement;
     if (await copy(button.dataset.copyEmail!)) button.textContent = 'Copied';
   });
-  if (new URLSearchParams(location.search).get('about') === 'demo' && !value('about')) field('about').value = 'I would like to ask about a free homepage demo.';
+  const openers: Record<string, string> = {
+    demo: 'I would like to ask about a free homepage demo.',
+    website: 'I would like to ask about a new website.',
+    redesign: 'I would like to ask about a redesign of my current website.',
+    custom: 'I would like to ask about a custom feature for my website.',
+  };
+  const opener = openers[new URLSearchParams(location.search).get('about') ?? ''];
+  if (opener && !value('about')) field('about').value = opener;
 </script>
 
 <style>

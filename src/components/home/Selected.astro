@@ -1,0 +1,137 @@
+---
+/** Three projects, each with its own layout. The other four are one step away on the Work page. */
+import { Image, Picture } from 'astro:assets';
+import clear from '../../assets/car/tint-dark.png';
+import glass from '../../assets/car/tint-glass.png';
+import finderPhone from '../../assets/details/robs-finder-phone.png';
+import finder from '../../assets/details/robs-finder.png';
+import menu from '../../assets/details/princess-menu.png';
+import shake from '../../assets/princess/shake.png';
+import wheel from '../../assets/robs/wheel.webp';
+import { capture, projects } from '../../data/projects';
+import { withBase } from '../../lib/url';
+import LiveLink from '../LiveLink.astro';
+import Screen from '../Screen.astro';
+const [exotic, princess, robs] = projects as [typeof projects[0], typeof projects[0], typeof projects[0]];
+const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(project.slug, kind)!;
+---
+<section class="selected" id="selected" aria-labelledby="selected-title">
+  <h2 class="head wrap" id="selected-title">Selected work</h2>
+
+  <article class="exotic wrap">
+    <Screen class="desk" src={site(exotic, 'desktop')} alt="Exotic Sound & Tint: a dark coupe lit from above, red light under its sills, beside the words Why ride stock?" sizes="(min-width: 900px) 72vw, 90vw" />
+    <Screen class="hand" kind="phone" src={site(exotic, 'phone')} alt="The same site on a phone." sizes="(min-width: 900px) 17vw, 34vw" />
+    <div class="text">
+      <h3>{exotic.name}</h3>
+      <p>Custom lighting, a tint simulator and a speaker you can see working. A driver knows which shade to ask for before calling.</p>
+      <p class="links"><a class="button" href={withBase(`work/${exotic.slug}/`)}>View project</a><LiveLink project={exotic} /></p>
+    </div>
+    <div class="shade" aria-hidden="true">
+      <Image src={clear} alt="" widths={[600, 1100]} sizes="(min-width: 900px) 34vw, 62vw" format="webp" quality={78} loading="lazy" />
+      <Image class="glass" src={glass} alt="" widths={[600, 1100]} sizes="(min-width: 900px) 34vw, 62vw" format="webp" quality={82} loading="lazy" />
+      <span>Factory</span><span>20%</span>
+    </div>
+  </article>
+
+  <article class="princess">
+    <Picture class="photo" src={shake} alt="" widths={[900, 1500, 2400]} sizes="(min-width: 900px) 110vw, 200vw" formats={['avif', 'webp']} quality={70} loading="lazy" />
+    <div class="inner wrap">
+      <div class="text">
+        <h3>{princess.name}</h3>
+        <p>A milkshake that pours itself, a story that starts in 1939, and a full menu that reads easily with one thumb.</p>
+        <p class="links"><a class="button" href={withBase(`work/${princess.slug}/`)}>View project</a><LiveLink project={princess} /></p>
+      </div>
+      <Screen class="desk" src={site(princess, 'desktop')} alt="Princess Restaurant: a chocolate milkshake beside the words Meet Me at the Princess." sizes="(min-width: 900px) 40vw, 90vw" />
+      <Screen class="hand" kind="phone" src={menu} alt="The Princess menu on a phone, open at fries and starters." sizes="(min-width: 900px) 15vw, 34vw" />
+    </div>
+  </article>
+
+  <article class="robs wrap">
+    <Screen class="desk" src={finder} alt="The Rob’s Tires tire finder: a 3D wheel beside the size 225/45R17." sizes="(min-width: 900px) 60vw, 90vw" />
+    <Image class="wheel" src={wheel} alt="" widths={[500, 900, 1400]} sizes="(min-width: 900px) 46vw, 70vw" format="webp" quality={84} loading="lazy" />
+    <Screen class="hand" kind="phone" src={finderPhone} alt="The tire finder on a phone." sizes="(min-width: 900px) 15vw, 34vw" />
+    <div class="text">
+      <h3>{robs.name}</h3>
+      <p>A 3D wheel that changes shape with the numbers on the sidewall, and a finder that turns them into one sentence to read out on the phone.</p>
+      <p class="links"><a class="button" href={withBase(`work/${robs.slug}/`)}>View project</a><LiveLink project={robs} /></p>
+    </div>
+  </article>
+
+  <p class="all wrap"><a href={withBase('work/')}>Explore all seven projects <span aria-hidden="true">↗</span></a></p>
+</section>
+
+<style>
+  .selected { padding-top: var(--chapter); overflow-x: clip; }
+  .selected > h2 { margin-bottom: clamp(28px, 4vw, 64px); }
+  h3 { font-size: clamp(2rem, 1.2rem + 2.6vw, 3.75rem); font-weight: 540; letter-spacing: -0.04em; line-height: 1; }
+  .text p { max-width: 40ch; margin-top: 16px; color: var(--titanium); font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.25rem); line-height: 1.45; }
+  .text .links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; margin-top: 24px; font-size: var(--t-body); }
+  article { position: relative; }
+  article + article { margin-top: calc(var(--chapter) * 0.86); }
+
+  .shade { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #000; }
+  .shade :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* The left half shows clear glass and the right half a 20% film, along the slant of the N. */
+  .shade :global(.glass) { mix-blend-mode: screen; -webkit-mask-image: linear-gradient(124deg, #000 49.9%, rgb(0 0 0 / 0.19) 50.1%); mask-image: linear-gradient(124deg, #000 49.9%, rgb(0 0 0 / 0.19) 50.1%); }
+  .shade span { position: absolute; bottom: 10px; left: 14px; font-size: 0.9375rem; text-shadow: 0 1px 6px #000; }
+  .shade span:last-child { right: 14px; left: auto; }
+
+  .princess { overflow: hidden; background: #1b0a0b; }
+  .princess :global(.photo) { position: absolute; max-width: none; height: auto; }
+
+  .all { padding-top: calc(var(--chapter) * 0.75); }
+  .all a { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-block: clamp(18px, 2.2vw, 34px); border-block: 1px solid var(--rule-strong); font-size: clamp(1.75rem, 0.9rem + 3.6vw, 4.5rem); font-weight: 520; letter-spacing: -0.042em; line-height: 1.02; text-decoration: none; background: linear-gradient(var(--blue), var(--blue)) 0 100% / 0 2px no-repeat; transition: background-size 0.7s var(--out); }
+  .all span { color: var(--blue-lit); }
+  .all a:focus-visible { background-size: 100% 2px; }
+  @media (hover: hover) { .all a:hover { background-size: 100% 2px; } }
+
+  /* Phones float a little nearer than the desktops behind them. */
+  @supports (animation-timeline: view()) {
+    :global(.motion) .selected :global(.hand) { animation: nearer linear both; animation-timeline: view(); }
+    :global(.motion) .robs :global(.wheel) { animation: roll linear both; animation-timeline: view(); }
+    @keyframes nearer { from { translate: 0 44px; } to { translate: 0 -44px; } }
+    @keyframes roll { from { rotate: -7deg; } to { rotate: 7deg; } }
+  }
+
+  @media (max-width: 899px) {
+    article + article { margin-top: 76px; }
+    .exotic, .robs, .inner { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 12px; }
+    article :global(.desk) { grid-column: 1 / -1; grid-row: 1; }
+    article :global(.hand) { grid-column: 5 / -1; grid-row: 2; align-self: start; margin-top: -34px; z-index: 1; }
+    .text { grid-column: 1 / -1; padding-top: 26px; }
+    .exotic .shade { grid-column: 1 / 5; grid-row: 2; margin-top: 12px; }
+    .princess { padding-block: 0 44px; }
+    .princess :global(.photo) { top: 0; width: 200vw; left: -84vw; }
+    .princess .inner { padding-top: 74vw; }
+    .princess::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(transparent 34vw, #1b0a0b 98vw); }
+    .inner { position: relative; z-index: 1; }
+    .princess .text { grid-row: 1; padding: 0 0 26px; }
+    .princess :global(.desk) { grid-row: 2; }
+    .princess :global(.hand) { display: none; }
+    .robs :global(.wheel) { grid-column: 1 / 5; grid-row: 2; width: 100%; height: auto; margin-top: -26px; z-index: 1; }
+  }
+  @media (min-width: 900px) {
+    .exotic, .robs { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
+    /* 1. The site leads, the story and one detail stand beside it, the phone bridges the two. */
+    .exotic { grid-template-rows: auto 1fr; }
+    .exotic :global(.desk) { grid-column: 1 / 9; grid-row: 1 / 3; align-self: start; }
+    .exotic .text { grid-column: 9 / -1; grid-row: 1; padding-left: clamp(8px, 1.4vw, 28px); }
+    .exotic :global(.hand) { grid-column: 1 / 9; grid-row: 1 / 3; align-self: end; justify-self: end; z-index: 1; width: 18%; margin: 0 -10px -26px 0; }
+    .exotic .shade { grid-column: 9 / -1; grid-row: 2; align-self: end; aspect-ratio: 2.1; margin: 28px 0 0 clamp(8px, 1.4vw, 28px); }
+
+    /* 2. Full width. The shake is the picture, the site leans on it. */
+    .princess :global(.photo) { top: 0; right: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 30%; }
+    .princess::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #1b0a0b 4%, rgb(27 10 11 / 0.82) 34%, rgb(27 10 11 / 0) 58%); }
+    .inner { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(28px, 3vw, 48px) var(--gap); align-items: end; min-height: min(49vw, 860px); padding-block: clamp(40px, 4.4vw, 80px); }
+    .princess .text { grid-column: 1 / 6; grid-row: 1; align-self: start; }
+    .princess :global(.desk) { grid-column: 1 / 7; grid-row: 2; }
+    .princess :global(.hand) { grid-column: 11 / -1; grid-row: 1 / 3; align-self: end; }
+
+    /* 3. The wheel rolls in front of its own numbers. */
+    .robs :global(.desk) { grid-column: 5 / -1; grid-row: 1; }
+    .robs :global(.wheel) { grid-column: 1 / 6; grid-row: 1 / 3; align-self: center; width: 106%; max-width: none; height: auto; margin-left: -8%; z-index: 1; }
+    .robs .text { grid-column: 6 / 10; grid-row: 2; padding-top: clamp(28px, 3vw, 52px); }
+    .robs :global(.hand) { grid-column: 11 / -1; grid-row: 1 / 3; align-self: end; z-index: 1; }
+  }
+  @media (min-width: 900px) and (max-width: 1199px) { .exotic .shade { display: none; } }
+</style>

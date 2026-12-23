@@ -1,5 +1,12 @@
 ---
 import Hero from '../components/Hero.astro';
+import Closing from '../components/home/Closing.astro';
+import Film from '../components/home/Film.astro';
+import Person from '../components/home/Person.astro';
+import Playground from '../components/home/Playground.astro';
+import Process from '../components/home/Process.astro';
+import Selected from '../components/home/Selected.astro';
+import Services from '../components/home/Services.astro';
 import { site } from '../config/site';
 import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/url';
@@ -19,4 +26,11 @@ const facts = {
 <Base title={site.title} description={site.description} home>
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(facts).replace(/</g, '\\u003c')} />
   <Hero />
+  <Film />
+  <Selected />
+  <Playground />
+  <Services />
+  <Process />
+  <Person />
+  <Closing />
 </Base>

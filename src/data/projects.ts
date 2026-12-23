@@ -57,9 +57,9 @@ export const projects: Project[] = [
         'By the time someone reaches the quote form they already know which number to ask for. That is a shorter call for the shop too.',
       ],
     },
-    alt: 'The front of a dark coupe in a studio, its headlight on and a red glow under the sills.',
+    alt: 'A dark coupe in a studio, seen from the side, its headlight on and a red glow under the sills.',
     accent: '#ff3b2f',
-    shots: { desktop: 'The quote form on the live concept, with hours and phone beside it.', phone: 'The same form on a phone.' },
+    shots: { desktop: 'The first screen of the live concept. My render of a coupe stands in for the shop’s photograph.', phone: 'The same opening on a phone.' },
   },
   {
     slug: 'princess-restaurant',
@@ -81,7 +81,7 @@ export const projects: Project[] = [
     },
     alt: 'A chocolate milkshake in a tall soda glass, with piped cream and a striped straw, in front of a burgundy booth.',
     accent: '#d8a45a',
-    shots: { desktop: 'The menu on the live concept, with every section listed down the side.', phone: 'The same menu on a phone, with its sections along the top.' },
+    shots: { desktop: 'The first screen of the live concept, with the finished milkshake.', phone: 'The same opening on a phone, with the call button in reach.' },
   },
   {
     slug: 'robs-tires',
@@ -103,7 +103,7 @@ export const projects: Project[] = [
     },
     alt: 'A split-spoke alloy wheel with a black tire, seen at an angle.',
     accent: '#d9dce0',
-    shots: { desktop: 'The tire finder on the live concept.', phone: 'The finder on a phone, with calling the shop always in reach.' },
+    shots: { desktop: 'The first screen of the live concept. The wheel can be turned here too.', phone: 'The same opening on a phone.' },
   },
   {
     slug: 'klines-restaurant',
@@ -124,7 +124,7 @@ export const projects: Project[] = [
     },
     alt: 'A double-decker cheeseburger with a slice of bun in the middle, held together by a steak knife.',
     accent: '#e2a23b',
-    shots: { desktop: 'The first screen of the live concept, with the burger built.', phone: 'The menu on a phone, plain and quick to read.' },
+    shots: { desktop: 'The first screen of the live concept, with the burger built.', phone: 'The same opening on a phone.' },
   },
   {
     slug: 'palma-cutz-studio',
@@ -146,7 +146,7 @@ export const projects: Project[] = [
     },
     alt: 'Three haircuts photographed from behind: a high skin fade, long ash blonde waves and a copper updo.',
     accent: '#c5a46d',
-    shots: { desktop: 'The questions people ask before booking, answered on the live concept.', phone: 'Services and starting prices on a phone, with booking always in reach.' },
+    shots: { desktop: 'The first screen of the live concept. A licensed photograph stands in for the studio’s own.', phone: 'The same opening on a phone.' },
   },
   {
     slug: 'k-bar',
@@ -166,9 +166,9 @@ export const projects: Project[] = [
         'The strip of facts under it moves slowly enough to read, stops when you ask it to, and is read out only once by a screen reader.',
       ],
     },
-    alt: 'A cream order ticket and a round K Bar stamp on a red sunburst.',
+    alt: 'The words What’ll it be today? beside a cream order ticket and a round K Bar stamp, on a red sunburst.',
     accent: '#f0b63f',
-    shots: { desktop: 'The full menu on the live concept, with search at the top right.', phone: 'The menu on a phone, with ordering always in reach.' },
+    shots: { desktop: 'The first screen of the live concept. A licensed photograph stands in for the diner’s own burger.', phone: 'The same opening on a phone.' },
   },
   {
     slug: 'village-store-diner',
@@ -190,7 +190,7 @@ export const projects: Project[] = [
     },
     alt: 'Jars of honey with cream and green labels on a wooden shelf, lit from behind.',
     accent: '#b79a62',
-    shots: { desktop: 'Searching the menu on the live concept.', phone: 'The search bar stays under the header on a phone.' },
+    shots: { desktop: 'The first screen of the live concept. My render of honey jars stands in for the store’s photograph.', phone: 'The same opening on a phone.' },
   },
 ];
 

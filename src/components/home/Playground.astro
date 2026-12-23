@@ -1,0 +1,223 @@
+---
+/** Five working pieces from the projects. One is on stage at a time, and each loads only when it is chosen or comes near. */
+import { getImage, Image } from 'astro:assets';
+import clear from '../../assets/car/tint-dark.png';
+import tinted from '../../assets/car/tint-glass.png';
+import balayage from '../../assets/palma/balayage.jpg';
+import classic from '../../assets/palma/classic.jpg';
+import curls from '../../assets/palma/curls.jpg';
+import high from '../../assets/palma/high.jpg';
+import highlights from '../../assets/palma/highlights.jpg';
+import line from '../../assets/palma/line.jpg';
+import updo from '../../assets/palma/updo.jpg';
+import waves from '../../assets/palma/waves.jpg';
+import wheel from '../../assets/robs/wheel.webp';
+import { withBase } from '../../lib/url';
+import Burger from '../../scenes/parts/Burger.astro';
+import Shake from '../../scenes/parts/Shake.astro';
+import Choice from '../Choice.astro';
+const poster = await getImage({ src: wheel, widths: [480, 720, 1000], width: 720, format: 'webp', quality: 82 });
+const glass = await getImage({ src: tinted, width: 2000, format: 'webp', quality: 84 });
+const toys = [
+  { id: 'wheel', label: 'Turn the wheel', short: 'Wheel', how: 'Drag it, or use the buttons.', from: 'Rob’s Tires', slug: 'robs-tires' },
+  { id: 'tint', label: 'Tint the glass', short: 'Tint', how: 'The number is how much light gets through.', from: 'Exotic Sound & Tint', slug: 'exotic-sound-tint' },
+  { id: 'shake', label: 'Pour a milkshake', short: 'Milkshake', how: 'Poured, topped and served in under four seconds.', from: 'Princess Restaurant', slug: 'princess-restaurant' },
+  { id: 'burger', label: 'Stack a burger', short: 'Burger', how: 'Five layers and one steak knife.', from: 'Kline’s Restaurant', slug: 'klines-restaurant' },
+  { id: 'cuts', label: 'Pick a haircut', short: 'Haircut', how: 'Swipe, or step through with the arrows.', from: 'Palma Cutz Studio', slug: 'palma-cutz-studio' },
+];
+const shades = [['Factory', 1], ['50%', 0.54], ['35%', 0.37], ['20%', 0.19], ['5%', 0.03]] as const;
+const cuts = [[high, 'A high skin fade from behind.'], [balayage, 'Long waves, brown at the roots and ash blonde toward the ends.'], [classic, 'Clippers working up the back of a copper-colored haircut.'], [line, 'A curved line being cut above the ear.'], [updo, 'Copper hair pinned up in loose rolled curls.'], [curls, 'Dark curls above faded sides.'], [highlights, 'Long blonde hair with fine highlights.'], [waves, 'Shoulder-length hair styled in waves.']] as const;
+---
+<section class="play" aria-labelledby="play-title" data-toys data-on="wheel">
+  <div class="top wrap">
+    <h2 class="head" id="play-title">Don’t just look. Try&nbsp;it.</h2>
+    <div class="tabs js-only" role="tablist" aria-label="Things to try">
+      {toys.map(({ id, label, short }, i) => <button type="button" role="tab" id={`tab-${id}`} aria-controls={`toy-${id}`} aria-selected={i ? 'false' : 'true'} tabindex={i ? -1 : 0} data-tab={id}><span class="long">{label}</span><span class="short">{short}</span></button>)}
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="toy wheel-toy" id="toy-wheel" role="tabpanel" aria-labelledby="tab-wheel" data-toy="wheel">
+      <div class="wheel" data-wheel-stage data-mode="hero" data-model={withBase('robs/models/wheel.glb')}>
+        <img src={poster.src} srcset={poster.srcSet.attribute} sizes="(min-width: 900px) 46vw, 90vw" width="1600" height="1600" alt="A split-spoke alloy wheel with a black tire." loading="lazy" />
+        <canvas aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <div class="toy tint" id="toy-tint" role="tabpanel" aria-labelledby="tab-tint" data-toy="tint" style="--through:1">
+      <Image src={clear} alt="The side windows of a dark coupe, with pale seats inside." widths={[800, 1400, 2000]} sizes="100vw" format="webp" quality={80} loading="lazy" />
+      <img class="glass" src={glass.src} width="2000" height="1125" alt="" loading="lazy" />
+    </div>
+    <div class="toy shake" id="toy-shake" role="tabpanel" aria-labelledby="tab-shake" data-toy="shake" data-video={withBase('princess/pour.mp4')}><Shake lazy /></div>
+    <div class="toy burger" id="toy-burger" role="tabpanel" aria-labelledby="tab-burger" data-toy="burger" data-burger="still"><Burger lazy /></div>
+    <div class="toy cuts" id="toy-cuts" role="tabpanel" aria-labelledby="tab-cuts" data-toy="cuts">
+      <ul data-strip tabindex="0" aria-label="Haircuts">
+        {cuts.map(([src, alt]) => <li><Image src={src} alt={alt} widths={[420, 800]} sizes="(min-width: 900px) 34vw, 70vw" format="webp" quality={76} loading="lazy" style={`aspect-ratio:${src.width}/${src.height}`} /></li>)}
+      </ul>
+    </div>
+  </div>
+
+  <div class="under wrap">
+    <div class="does js-only">
+      <div data-does="wheel" class="row"><button type="button" class="button" data-wheel-do="left">Turn left</button><button type="button" class="button" data-wheel-do="right">Turn right</button><button type="button" class="button" data-wheel-do="finish">Change finish</button></div>
+      <div data-does="tint"><Choice name="play-shade" legend="Tint shade" checked="Factory" options={shades.map(([label, through]) => ({ value: label, label, data: { through } }))} /></div>
+      <div data-does="shake"><button type="button" class="button" data-pour-again>Pour it</button></div>
+      <div data-does="burger"><button type="button" class="button" data-drop-again>Drop it</button></div>
+      <div data-does="cuts" class="row"><button type="button" class="button" data-cut="-1">Previous</button><button type="button" class="button" data-cut="1">Next</button></div>
+    </div>
+    {toys.map(({ id, how, from, slug }) => <p data-does={id}>{how} <a href={withBase(`work/${slug}/`)}>From {from}</a></p>)}
+  </div>
+</section>
+
+<script>
+  import { moving, onMotion } from '../../scripts/prefs';
+  import { rest } from '../../scripts/rest';
+  import { pourer } from '../../scenes/pour';
+
+  const root = document.querySelector<HTMLElement>('[data-toys]')!;
+  const $ = <T extends HTMLElement>(what: string) => root.querySelector<T>(what)!;
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+  const toy = (id: string) => $(`[data-toy="${id}"]`);
+
+  /* Wheel */
+  const stage = $('[data-wheel-stage]');
+  let wheeled = false;
+  async function wheel() {
+    if (wheeled) return;
+    wheeled = true;
+    // The shared code listens to buttons inside the stage, and may replace them, so ours press whichever are there now.
+    const bar = Object.assign(document.createElement('div'), { className: 'wheel-controls', hidden: true });
+    stage.append(bar);
+    for (const name of ['left', 'right', 'finish']) {
+      const inner = Object.assign(document.createElement('button'), { type: 'button' });
+      inner.dataset.wheel = name;
+      bar.append(inner);
+      $(`[data-wheel-do="${name}"]`).addEventListener('click', () => stage.querySelector<HTMLButtonElement>(`[data-wheel="${name}"]`)?.click());
+    }
+    let made = null;
+    await rest();
+    try { made = await (await import('../../scenes/robs/wheel.ts')).mountWheel(stage); } catch { /* The rendered angles take over. */ }
+    if (!made) {
+      $('[data-wheel-do="finish"]').hidden = true;
+      (await import('../../scenes/robs/turntable.ts')).turntable(stage);
+    }
+  }
+
+  /* Tint */
+  root.querySelectorAll<HTMLInputElement>('[name="play-shade"]').forEach((input) => {
+    input.addEventListener('change', () => toy('tint').style.setProperty('--through', input.dataset.through!));
+  });
+
+  /* Milkshake */
+  const shake = pourer(toy('shake'));
+  $('[data-pour-again]').addEventListener('click', () => void shake.pour());
+
+  /* Burger */
+  const burger = toy('burger');
+  const drop = async () => {
+    await Promise.all([...burger.querySelectorAll('img')].map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); }));
+    if (!moving()) return;
+    burger.dataset.burger = 'wait';
+    void burger.offsetWidth;
+    burger.dataset.burger = 'drop';
+  };
+  $('[data-drop-again]').addEventListener('click', () => void drop());
+
+  /* Haircuts */
+  const strip = $('[data-strip]');
+  const cuts = [...strip.children] as HTMLElement[];
+  const step = (by: number) => {
+    const start = parseFloat(getComputedStyle(strip).paddingLeft);
+    const mid = strip.scrollLeft + start;
+    const at = cuts.reduce((best, cut, i) => (Math.abs(cut.offsetLeft - mid) < Math.abs(cuts[best]!.offsetLeft - mid) ? i : best), 0);
+    // At the far end the last ones share a position, so Next goes back to the first.
+    const ended = by > 0 && strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 4;
+    const to = cuts[ended ? 0 : (at + by + cuts.length) % cuts.length]!;
+    strip.scrollTo({ left: to.offsetLeft - start, behavior: moving() ? 'smooth' : 'auto' });
+  };
+  root.querySelectorAll<HTMLElement>('[data-cut]').forEach((button) => button.addEventListener('click', () => step(Number(button.dataset.cut))));
+
+  /* The five take the stage in turn. Leaving a piece stops it. */
+  function choose(id: string, start = true) {
+    root.dataset.on = id;
+    for (const tab of tabs) { const on = tab.dataset.tab === id; tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; }
+    root.querySelectorAll<HTMLElement>('[data-toy]').forEach((item) => (item.hidden = item.dataset.toy !== id));
+    root.querySelectorAll<HTMLElement>('[data-does]').forEach((item) => (item.hidden = item.dataset.does !== id));
+    if (id !== 'shake') shake.stop();
+    if (id === 'wheel') void wheel();
+    if (start && moving()) { if (id === 'shake') void shake.pour(); if (id === 'burger') void drop(); }
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => choose(tab.dataset.tab!));
+    tab.addEventListener('keydown', (event) => {
+      const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      const next = tabs[(to + tabs.length) % tabs.length]!;
+      next.focus();
+      choose(next.dataset.tab!);
+    });
+  });
+  const sync = () => { $('[data-pour-again]').parentElement!.toggleAttribute('data-calm', !moving()); if (!moving()) { shake.stop(); burger.dataset.burger = 'still'; } };
+  sync();
+  onMotion(sync);
+  root.dataset.ready = '';
+  root.querySelectorAll<HTMLElement>('[data-toy], [data-does]').forEach((item) => (item.hidden = (item.dataset.toy ?? item.dataset.does) !== 'wheel'));
+  new IntersectionObserver(([entry], near) => { if (entry!.isIntersecting) { near.disconnect(); if (root.dataset.on === 'wheel') void wheel(); } }, { rootMargin: '250px' }).observe(stage);
+</script>
+
+<style>
+  .play { padding-top: var(--chapter); }
+  .top { display: grid; gap: clamp(20px, 2.4vw, 36px); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 3vw, 48px); }
+  .tabs button { position: relative; min-height: 48px; padding: 0; border: 0; background: none; color: var(--muted); font-size: clamp(1.0625rem, 0.95rem + 0.5vw, 1.375rem); font-weight: 520; letter-spacing: -0.018em; transition: color 0.25s; }
+  .tabs button::after { content: ''; position: absolute; inset: auto 0 6px; height: 2px; background: var(--blue-lit); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.45s var(--out); }
+  .tabs [aria-selected='true'] { color: var(--silver); }
+  .tabs [aria-selected='true']::after { transform: none; }
+  @media (min-width: 900px) { .short { display: none; } }
+  @media (hover: hover) { .tabs button:hover { color: var(--silver); } }
+
+  .stage { --h: clamp(340px, min(64svh, 52vw), 760px); position: relative; height: var(--h); margin-top: clamp(16px, 2vw, 28px); overflow: hidden; background: #08090b; }
+  .toy { position: absolute; inset: 0; overflow: hidden; }
+  /* Without the script, only the first piece shows, as a picture. */
+  .play:not([data-ready]) .toy:not(.wheel-toy), .play:not([data-ready]) .under > p:not([data-does='wheel']) { display: none; }
+
+  .wheel-toy { background: radial-gradient(60% 80% at 50% 46%, #1d1f23, #0a0b0d 74%); }
+  .wheel { position: relative; height: 100%; aspect-ratio: 1; margin-inline: auto; }
+  .wheel > img, .wheel > :global(canvas) { position: absolute; inset: 0; width: 100% !important; height: 100% !important; transition: opacity 0.25s; }
+  .wheel > :global(canvas) { opacity: 0; touch-action: pan-y; cursor: grab; }
+  .wheel:is([data-state='ready'], [data-state='fallback'][data-frame]) > :global(canvas) { opacity: 1; }
+  .wheel:is([data-state='ready'], [data-state='fallback'][data-frame]) > img { opacity: 0; }
+  .wheel[data-drag] > :global(canvas) { cursor: grabbing; }
+
+  .tint { background: #000; }
+  .tint :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+  .tint .glass { mix-blend-mode: screen; opacity: var(--through); transition: opacity 0.6s cubic-bezier(0.3, 0, 0.2, 1); }
+
+  .shake { container-type: size; background: #2b0d10; }
+  .shake :global(.picture) { --w: max(100cqw, 200cqh); width: var(--w); height: calc(var(--w) / 2); left: calc((100cqw - var(--w)) * 0.62); bottom: calc((100cqh - var(--w) / 2) * 0.3); }
+
+  .burger { --stage: var(--h); isolation: isolate; }
+
+  .cuts ul { display: flex; gap: clamp(10px, 1.2vw, 20px); height: 100%; padding: 0 var(--edge); scroll-padding-inline: var(--edge); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .cuts ul:focus-visible { outline-offset: -4px; }
+  .cuts li { flex: none; height: 100%; scroll-snap-align: start; }
+  .cuts :global(img) { height: 100%; width: auto; max-width: 88vw; object-fit: cover; }
+
+  .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px var(--gap); padding-top: 20px; }
+  .under p { color: var(--titanium); }
+  .under p a { margin-left: 0.4em; padding-block: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .does .button { min-height: 48px; padding-inline: 1.2em; }
+  [data-calm] { display: none; }
+  @media (max-width: 899px) {
+    .tabs { flex-wrap: nowrap; justify-content: space-between; gap: 0 8px; }
+    .tabs button { font-size: clamp(0.9375rem, 4.2vw, 1.25rem); }
+    .long { display: none; }
+    .shake :global(.picture) { left: calc(50cqw - 0.672 * var(--w)); }
+    .under { flex-direction: column; align-items: flex-start; }
+    .under p a { display: table; margin-left: 0; }
+    .does, .does > * { width: 100%; }
+    .row { flex-wrap: nowrap; }
+    .row .button { flex: 1 1 auto; padding-inline: 0.5em; }
+  }
+</style>

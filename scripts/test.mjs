@@ -337,26 +337,146 @@ test('motion: on by default, no switch, follows the device while open', async (p
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await until(page, () => document.documentElement.classList.contains('motion'));
 });
-test('home: only the cover, and the note about concepts is on Terms', async (page, go) => {
+test('home: nine parts in order, and the note about concepts is on Terms', async (page, go) => {
   await go('');
   const text = await page.locator('body').innerText();
-  yes(!/Based in Maryland|commissioned|endorsed/.test(text), 'old lines are still there');
-  is(await page.locator('main section').count(), 1, 'sections on the home page');
+  yes(!/commissioned|endorsed|trusted by/i.test(text), 'old lines are still there');
+  const heads = await page.$$eval('main h1, main h2', (all) => all.map((h) => h.textContent.trim() || h.querySelector('img')?.alt));
+  const wanted = ['Nuvora', 'Websites built to be experienced.', 'From concept to reality.', 'Selected work', 'Don’t just look. Try it.', 'Built around your business.', 'How it goes', 'The person behind Nuvora.', 'Let’s build something worth visiting.'];
+  is(heads.map((h) => h.replace(/\u00a0/g, ' ').replace('Nuvora Web Studio', 'Nuvora')).join(' | '), wanted.join(' | '), 'headings');
   await go('terms/');
   yes(/None was commissioned/.test(await page.locator('main').innerText()), 'the note is missing on Terms');
 }, still);
-test('home: Get a free demo fills in the contact form', async (page, go) => {
+for (const [from, link, words] of [['', 'Get a free demo', 'free homepage'], ['', 'Request a free demo', 'free homepage'], ['', 'Ask about a new website', 'new website'], ['services/', 'Request a free demo', 'free homepage'], ['services/', 'Ask about a redesign', 'redesign'], ['services/', 'Ask about a custom feature', 'custom']]) {
+  test(`inquiry: "${link}" on /${from} fills in the contact form`, async (page, go) => {
+    await go(from);
+    await page.getByRole('link', { name: link }).first().click();
+    await page.waitForURL('**/contact/**');
+    yes((await page.locator('#f-about').inputValue()).toLowerCase().includes(words), `not filled in: ${await page.locator('#f-about').inputValue()}`);
+  }, still);
+}
+
+/* The film */
+const filmAt = (page, share) => page.evaluate((share) => { const f = document.querySelector('[data-film]'); const p = f.querySelector('[data-pin]'); scrollTo({ top: f.getBoundingClientRect().top + scrollY - parseFloat(getComputedStyle(p).top) + share * (f.offsetHeight - p.offsetHeight), behavior: 'instant' }); }, share);
+const filmFrame = (page, low, high) => until(page, ([low, high]) => { const n = Number(document.querySelector('[data-film]').dataset.frame ?? -1); return n >= low && n <= high; }, [low, high]);
+for (const [name, options] of [['desktop', {}], ['phone', phone]]) test(`film: follows the scroll forward and back on a ${name}, and ends on seven links`, async (page, go) => {
   await go('');
-  await page.getByRole('link', { name: 'Get a free demo' }).click();
-  await page.waitForURL('**/contact/**');
-  yes((await page.locator('#f-about').inputValue()).includes('free homepage demo'), 'not filled in');
+  await filmAt(page, 0.45); await filmFrame(page, 138, 150);
+  await filmAt(page, 0.2); await filmFrame(page, 58, 70);
+  await filmAt(page, 0.95); await filmFrame(page, 284, 287);
+  await until(page, () => document.querySelector('[data-film]').hasAttribute('data-done'));
+  const links = page.locator('[data-wall] a');
+  is(await links.count(), 7, 'panels');
+  for (let i = 0; i < 7; i++) {
+    const hit = await links.nth(i).evaluate((a) => { const r = a.querySelector('img').getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+    yes(hit, `panel ${i + 1} is cut off or covered`);
+  }
+  await links.nth(2).click();
+  await page.waitForURL('**/work/robs-tires/');
+}, options);
+test('film: plays in 10 to 14 seconds, a wheel turn stops it, and it can be replayed', async (page, go) => {
+  await go('');
+  await filmAt(page, 0); await filmFrame(page, 0, 3);
+  const button = page.locator('[data-play]');
+  const start = Date.now();
+  await button.click();
+  await page.waitForFunction(() => document.querySelector('[data-film]').hasAttribute('data-done'), null, { timeout: 20000 });
+  const seconds = (Date.now() - start) / 1000;
+  yes(seconds > 10 && seconds < 14.5, `took ${seconds} s`);
+  await until(page, () => document.querySelector('[data-play]').textContent === 'Replay the film');
+  await button.click();
+  await filmFrame(page, 8, 80);
+  await page.mouse.move(500, 400); await page.mouse.wheel(0, 40);
+  await until(page, () => document.querySelector('[data-play]').textContent === 'Play the film');
+  const at = await page.evaluate(() => scrollY); await page.waitForTimeout(700);
+  yes(Math.abs((await page.evaluate(() => scrollY)) - at) < 60, 'it kept scrolling');
+});
+test('film: Skip goes to the work', async (page, go) => {
+  await go('');
+  await filmAt(page, 0.1);
+  await page.getByRole('link', { name: 'Skip to the work' }).click();
+  await until(page, () => Math.abs(document.querySelector('#selected').getBoundingClientRect().top - 88) < 60);
+});
+test('film: without its files the pictures and the links remain', async (page, go) => {
+  await page.route('**/film/*.data', (route) => route.abort());
+  await go('');
+  await filmAt(page, 0.95);
+  await until(page, () => document.querySelector('[data-film]').hasAttribute('data-done'));
+  yes(await page.locator('[data-wall] a').first().isVisible(), 'no links');
+}, { allow: /ERR_FAILED|film/ });
+test('film: with reduced motion it is one finished picture with its links', async (page, go) => {
+  const asked = [];
+  page.on('request', (request) => /film\/.*data/.test(request.url()) && asked.push(request.url()));
+  await go('');
+  yes((await page.locator('[data-film]').boundingBox()).height < 900, 'the long scroll is still there');
+  yes(await page.locator('[data-wall] a').first().isVisible(), 'no links');
+  await page.waitForTimeout(3500);
+  is(asked.length, 0, 'film files loaded');
 }, still);
-test('services: the demo link fills in the contact form', async (page, go) => {
+
+/* The rest of the home page */
+test('playground: five pieces, one at a time, by click and arrow keys', async (page, go) => {
+  await go('');
+  const tab = (id) => page.locator(`#tab-${id}`);
+  await tab('wheel').scrollIntoViewIfNeeded();
+  await until(page, () => /ready|fallback/.test(document.querySelector('[data-wheel-stage]').dataset.state ?? ''));
+  const yaw = () => page.locator('[data-wheel-stage]').getAttribute('data-yaw').then(Number);
+  const before = await yaw();
+  await page.locator('[data-wheel-do="right"]').click(); await page.waitForTimeout(500);
+  yes((await yaw()) !== before, 'the wheel did not turn');
+  await tab('tint').click();
+  await page.locator('[name="play-shade"][value="20%"]').check({ force: true }); await page.waitForTimeout(800);
+  yes(Math.abs(Number(await page.locator('.tint .glass').evaluate((e) => getComputedStyle(e).opacity)) - 0.19) < 0.02, 'the glass did not change');
+  await tab('shake').click();
+  await until(page, () => document.querySelector('#toy-shake [data-state="pour"], #toy-shake[data-state="pour"]'));
+  await tab('burger').click();
+  await until(page, () => document.querySelector('#toy-burger').dataset.burger === 'drop');
+  await page.keyboard.press('ArrowRight');
+  is(await tab('cuts').getAttribute('aria-selected'), 'true', 'arrow key');
+  is(await page.locator('[data-toy]:visible').count(), 1, 'pieces on stage');
+  await page.locator('[data-cut="1"]').click(); await page.waitForTimeout(900);
+  yes((await page.locator('[data-strip]').evaluate((e) => e.scrollLeft)) > 100, 'the haircuts did not move');
+});
+test('services: the three demonstrations work', async (page, go) => {
   await go('services/');
-  await page.getByRole('link', { name: 'Ask about a free homepage demo' }).click();
-  await page.waitForURL('**/contact/**');
-  yes((await page.locator('#f-about').inputValue()).includes('free homepage demo'), 'not filled in');
+  const edge = page.locator('[data-edge]');
+  await edge.focus();
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowRight');
+  is(await page.locator('[data-compare]').evaluate((e) => e.style.getPropertyValue('--at')), '70%', 'before and after');
+  await page.locator('[data-mug]').scrollIntoViewIfNeeded();
+  await until(page, () => document.querySelector('[data-wait]').hidden);
+  await page.locator('[data-words]').fill('Hollow Hill');
+  await page.locator('[data-mug] input[value="Moss"]').check({ force: true });
+  await page.locator('[data-turn]').click();
+});
+test('home: services open one at a time', async (page, go) => {
+  await go('');
+  await page.getByRole('button', { name: 'Website redesign' }).click();
+  is(await page.locator('[data-service][data-open]').getAttribute('data-service'), 'redesign', 'open');
+  is(await page.locator('[data-compare]:visible').count(), 1, 'its demonstration');
 }, still);
+test('home: the closing N is drawn in 3D and follows the pointer', async (page, go) => {
+  await go('');
+  await page.locator('[data-closing]').evaluate((e) => e.scrollIntoView());
+  await until(page, () => 'ready' in document.querySelector('[data-closing]').dataset);
+  await page.waitForTimeout(1800);
+  const shot = () => page.locator('[data-closing] canvas').screenshot();
+  await page.mouse.move(200, 300); await page.waitForTimeout(1500); const one = await shot();
+  await page.mouse.move(1300, 700); await page.waitForTimeout(1500);
+  yes(Buffer.compare(one, await shot()) !== 0, 'the light did not move');
+});
+test('home: without WebGL every part still has its picture', async (page, go) => {
+  await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : real.call(this, kind, ...rest); }; });
+  await go('');
+  await page.locator('[data-closing]').evaluate((e) => e.scrollIntoView());
+  await page.waitForTimeout(1500);
+  is(await page.locator('[data-closing] img').evaluate((e) => getComputedStyle(e).opacity), '1', 'closing picture');
+  await page.locator('#tab-wheel').scrollIntoViewIfNeeded();
+  await until(page, () => document.querySelector('[data-wheel-stage]').dataset.frame);
+  const before = await page.locator('[data-wheel-stage]').getAttribute('data-yaw');
+  await page.locator('[data-wheel-do="right"]').click();
+  yes((await page.locator('[data-wheel-stage]').getAttribute('data-yaw')) !== before, 'the angles did not turn');
+}, { allow: /WebGL|THREE/ });
 test('reduced motion: everything is finished at once', async (page, go) => {
   for (const path of pages) {
     await go(path);
@@ -395,7 +515,8 @@ test('contact: checks, failure keeps everything, retry sends once', async (page,
 }, { ...still, allow: /500/ });
 
 /* Run, a few at a time */
-const queue = tests.filter(({ name }) => !only || new RegExp(only).test(name));
+const [part, parts] = (process.env.SHARD ?? '1/1').split('/').map(Number);
+const queue = tests.filter(({ name }) => !only || new RegExp(only).test(name)).filter((_, i) => i % parts === part - 1);
 const results = [];
 const work = async () => {
   for (let next = queue.shift(); next; next = queue.shift()) {

@@ -1,6 +1,6 @@
 # Nuvora Web Studio
 
-Portfolio of Youssef Naguib. Seven independent concepts, each with one interaction rebuilt to try on the page. Live at https://nagweeb.github.io/nuvora-web-studio/. Astro, TypeScript and plain CSS. No analytics or cookies. The only outside request is the contact form, when someone sends it.
+Portfolio of Youssef Naguib. Seven independent concepts, each with one interaction rebuilt to try on the page, and a home page led by a scroll-controlled film. Live at https://nagweeb.github.io/nuvora-web-studio/. Astro, TypeScript and plain CSS. No analytics or cookies. The only outside request is the contact form, when someone sends it.
 
 ## Run it
 
@@ -15,6 +15,7 @@ npm test          # browser tests, needs Chrome installed
 npm run links     # are the seven live concepts still up?
 node scripts/measure.mjs phone    # lab speed of dist/, or: desktop
 node scripts/screenshots.mjs      # review pictures in docs/screenshots
+node scripts/captures.mjs         # new pictures of the seven live concepts
 ```
 
 ## Contact form
@@ -50,9 +51,24 @@ In a GitHub Pages sub-folder Google ignores `robots.txt`, so submitting the site
 | Project order, text, links | `src/data/projects.ts` |
 | Pages | `src/pages/`: home, work, services, about, contact, privacy, terms |
 | Project interactions | `src/scenes/` |
+| Home page sections | `src/components/home/`, service demos in `src/components/demos/` |
+| Services and process text | `src/data/services.ts` |
 | Privacy and terms | `src/pages/privacy.astro`, `src/pages/terms.astro`, date in `src/layouts/Text.astro` |
 
 Adding a tool that stores or sends anything (analytics, a map, a booking widget)? Update the privacy page first.
+
+## Change the film
+
+`art/blender/film.py` holds the whole scene, for Blender 4.5: shapes, light, camera and timing. Logo and captures go in, frames come out in `art/out/film`.
+
+```
+blender -b -P art/blender/film.py -- art/out/film/wide wide 0:288:1 36 1920
+blender -b -P art/blender/film.py -- art/out/film/tall tall 1:288:2 36 900
+python scripts/pack-film.py wide 1600 62
+python scripts/pack-film.py tall 720 68
+```
+
+The first two take about an hour together on a recent graphics card. Finished frames are skipped, so a stopped render continues. If the final panels move, update `src/data/film.json` too. The film files end in `.data` because download managers block `.bin` in the browser.
 
 ## Notes
 

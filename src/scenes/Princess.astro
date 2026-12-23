@@ -1,11 +1,10 @@
 ---
 /** Princess Restaurant: the pour, then the story it belongs to. My own render, with the cream from the original. */
 import '@fontsource-variable/libre-caslon-condensed/wght.css';
-import { getImage, Image } from 'astro:assets';
-import first from '../assets/princess/first.png';
+import { Image } from 'astro:assets';
 import shake from '../assets/princess/shake.png';
 import { withBase } from '../lib/url';
-const start = await getImage({ src: first, format: 'webp', quality: 88 });
+import Shake from './parts/Shake.astro';
 const story = [
   { when: '1939', date: '1939', title: 'It opened as a candy shop', text: 'George Pappas Sr. opened the Princess that spring. Homemade candy came first. The booths and the grill followed.' },
   { when: 'June 21, 1953', date: '1953-06-21', title: 'A president stopped for dinner', text: 'Harry and Bess Truman ate here on Father’s Day. A small brass plate still marks the booth.' },
@@ -14,13 +13,7 @@ const story = [
 ---
 <div class="princess">
   <section class="stage" data-pour data-vt data-video={withBase('princess/pour.mp4')} aria-labelledby="pour-title">
-    <div class="picture">
-      <Image src={shake} alt="A chocolate milkshake in a tall soda glass, with piped cream and a striped straw, in front of a burgundy booth." widths={[900, 1400, 2400]} sizes="(min-width: 900px) 100vw, 190vw" format="webp" quality={84} loading="eager" />
-      <div class="box" data-box>
-        <img src={start.src} width="482" height="1200" alt="" data-first />
-        <video muted playsinline preload="none" width="482" height="1200" tabindex="-1" aria-hidden="true"></video>
-      </div>
-    </div>
+    <Shake />
     <div class="words">
       <h2 id="pour-title">One chocolate milkshake, coming&nbsp;up.</h2>
       <button type="button" class="again js-only" data-again>Pour it again</button>
@@ -40,44 +33,11 @@ const story = [
 </div>
 <script>
   import { moving } from '../scripts/prefs';
+  import { pourer } from './pour';
   const stage = document.querySelector<HTMLElement>('[data-pour]')!;
-  const box = stage.querySelector<HTMLElement>('[data-box]')!;
-  const video = box.querySelector('video')!;
   const again = stage.querySelector<HTMLButtonElement>('[data-again]')!;
-  const START_BY = 4000;
-  let run = 0;
-
-  /** The clip stops on the same frame as the picture under it, at the same size, and then steps aside. */
-  async function pour() {
-    const mine = ++run;
-    box.dataset.state = 'first';
-    try {
-      if (!video.src) { video.src = stage.dataset.video!; video.load(); }
-      video.pause();
-      await Promise.race([
-        video.readyState >= 4 ? null : new Promise((done, fail) => {
-          video.addEventListener('canplaythrough', done, { once: true });
-          video.addEventListener('error', fail, { once: true });
-        }),
-        new Promise((_, fail) => setTimeout(fail, START_BY)),
-      ]);
-      video.currentTime = 0;
-      const shown = new Promise<void>((done) => ('requestVideoFrameCallback' in video ? video.requestVideoFrameCallback(() => done()) : setTimeout(done, 60)));
-      await video.play();
-      await shown;
-      if (mine === run) box.dataset.state = 'pour';
-    } catch {
-      // Too slow, blocked or missing: the finished shake is already there.
-      if (mine === run) box.dataset.state = '';
-    }
-  }
-  video.addEventListener('ended', () => (box.dataset.state = ''));
-  // Looping media never plays off screen. This one simply finishes.
-  new IntersectionObserver(([entry]) => {
-    if (!entry!.isIntersecting && box.dataset.state) { run++; video.pause(); box.dataset.state = ''; }
-  }).observe(stage);
-
-  const sync = () => { again.hidden = !moving(); if (!moving()) { run++; video.pause(); box.dataset.state = ''; } };
+  const { pour, stop } = pourer(stage);
+  const sync = () => { again.hidden = !moving(); if (!moving()) stop(); };
   sync();
   addEventListener('motionchange', sync);
   again.addEventListener('click', pour);
@@ -103,12 +63,7 @@ const story = [
   .princess { --arrive: cubic-bezier(0.22, 1, 0.36, 1); --uncover: cubic-bezier(0.3, 0.55, 0.15, 1); --display: 'Libre Caslon Condensed Variable', Georgia, serif; }
   .stage { position: relative; height: min(50vw, 82svh); min-height: 420px; overflow: hidden; background: #2b0d10; container-type: size; }
   /* One 2:1 picture that always covers the stage. The clip is placed inside it, so every crop keeps them aligned. */
-  .picture { position: absolute; --w: max(100cqw, 200cqh); width: var(--w); height: calc(var(--w) / 2); left: calc((100cqw - var(--w)) * 0.62); bottom: 0; }
-  .picture > :global(img), .box, .box > * { position: absolute; }
-  .picture > :global(img) { inset: 0; width: 100%; height: 100%; max-width: none; }
-  .box { left: 58.3333%; top: 0; width: 20.0833%; height: 100%; }
-  .box > * { inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; }
-  .box[data-state='first'] > img, .box[data-state='pour'] > video { opacity: 1; }
+  .stage :global(.picture) { --w: max(100cqw, 200cqh); width: var(--w); height: calc(var(--w) / 2); left: calc((100cqw - var(--w)) * 0.62); bottom: 0; }
   .words { position: absolute; left: var(--edge); bottom: clamp(28px, 7cqh, 72px); width: min(47cqw, 620px); color: #fffdf7; }
   h2 { font-family: var(--display); font-size: clamp(2.5rem, 5.4vw, 5.5rem); font-weight: 500; letter-spacing: -0.015em; line-height: 0.98; animation: up 0.62s var(--arrive) backwards; }
   .again { min-height: 52px; margin-top: 26px; padding: 0 1.5em; border: 0; border-radius: 2px; background: #faf5e9; color: #5e161c; font-weight: 600; animation: up 0.62s var(--arrive) 0.09s backwards; transition: background-color 0.2s; }
@@ -138,7 +93,7 @@ const story = [
   }
   @media (max-width: 899px) {
     .stage { height: min(150vw, 78svh); }
-    .picture { left: calc(50cqw - 0.672 * var(--w)); }
+    .stage :global(.picture) { left: calc(50cqw - 0.672 * var(--w)); }
     .words { right: var(--edge); bottom: 22px; width: auto; }
     .stage::after { content: ''; position: absolute; inset: 48% 0 0; background: linear-gradient(transparent, rgb(25 6 9 / 0.9) 62%); }
     .words { z-index: 1; }

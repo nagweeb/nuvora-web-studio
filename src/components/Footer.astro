@@ -3,26 +3,35 @@ import { Image } from 'astro:assets';
 import metal from '../assets/brand/n-small.png';
 import { site } from '../config/site';
 import { withBase } from '../lib/url';
+const links = [['work/', 'Work'], ['services/', 'Services'], ['about/', 'About'], ['contact/', 'Contact']];
+const small = [['privacy/', 'Privacy'], ['terms/', 'Terms']];
 ---
 <footer class="footer wrap">
   <div class="lockup">
     <Image src={metal} alt="" width={72} height={72} densities={[1, 2]} format="webp" quality={88} />
-    <p><strong>{site.name}</strong><span>by {site.author}</span><span>{site.region}</span></p>
+    <p><strong>{site.name}</strong><span>{site.author}, {site.region}</span></p>
   </div>
-  <ul>
-    {[['work/', 'Work'], ['services/', 'Services'], ['about/', 'About'], ['contact/', 'Contact'], ['privacy/', 'Privacy'], ['terms/', 'Terms']].map(([path, label]) => <li><a class="link" href={withBase(path)}>{label}</a></li>)}
+  <ul class="main">{links.map(([path, label]) => <li><a class="link" href={withBase(path)}>{label}</a></li>)}</ul>
+  <ul class="small">
+    {small.map(([path, label]) => <li><a class="link" href={withBase(path)}>{label}</a></li>)}
+    <li class="up"><a class="link" href="#top">Back to top <span aria-hidden="true">↑</span></a></li>
   </ul>
 </footer>
 <style>
-  .footer { display: grid; gap: 28px var(--gap); padding-block: clamp(40px, 5vw, 72px); border-top: 1px solid var(--rule); }
+  .footer { display: grid; gap: 22px var(--gap); padding-block: clamp(36px, 4.4vw, 68px) clamp(24px, 2.6vw, 40px); border-top: 1px solid var(--rule); }
   .lockup { display: flex; align-items: center; gap: 18px; }
   .lockup img { width: 72px; height: 72px; }
   .lockup p { display: grid; line-height: 1.35; }
   .lockup strong { font-size: 1.375rem; font-weight: 640; letter-spacing: -0.025em; }
   .lockup span { color: var(--titanium); }
-  ul { display: flex; flex-wrap: wrap; gap: 0 26px; }
+  ul { display: flex; flex-wrap: wrap; gap: 0 28px; }
+  .link { text-decoration-color: transparent; }
+  .main .link { font-size: 1.1875rem; font-weight: 520; }
+  .small .link { color: var(--titanium); }
+  .up { margin-left: auto; }
+  @media (hover: hover) { .link:hover { color: var(--silver); text-decoration-color: currentColor; } }
   @media (min-width: 900px) {
-    .footer { grid-template-columns: 5fr 7fr; }
-    ul { justify-content: end; align-items: center; }
+    .footer { grid-template-columns: 1fr auto; align-items: center; }
+    .small { grid-column: 1 / -1; }
   }
 </style>

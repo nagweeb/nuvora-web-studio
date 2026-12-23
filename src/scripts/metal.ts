@@ -29,7 +29,7 @@ void main(){
   face*=1.+grain*.62;
   // While projects take turns, the letter of the one on show is lit and the others step back.
   float hit=1.-smoothstep(0.,1.,abs(slot-chosen));
-  face*=mix(1.,.62+.46*hit,focus);
+  face*=mix(1.,.76+.32*hit,focus);
   vec2 to=normalize(vec2((p.x-lamp)*.34+tilt,.8));
   float facing=dot(slope,to);
   float rim=smoothstep(.18,.95,facing),shade=smoothstep(.1,.9,-facing);
@@ -38,7 +38,7 @@ void main(){
   vec3 c=titanium*face*(1.-shade*.72)+vec3(1.,.99,.97)*rim*near*(.16*level+.62*power);
   if(slot>5.5){
     vec3 glass=vec3(.004,.022,.98);
-    float body=(.62+.38*(1.-u.y)*2.)*mix(1.,.5+.75*hit,focus);
+    float body=(.62+.38*(1.-u.y)*2.)*mix(1.,.68+.57*hit,focus);
     c=mix(c*.55,glass*body*(1.-shade*.55)+vec3(.30,.42,1.)*rim*.55+vec3(.05,.10,.5)*key*.5,on);
   }
   c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));

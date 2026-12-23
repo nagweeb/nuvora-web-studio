@@ -16,7 +16,7 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
 <header class="header">
   <a class="mark" href={withBase()} aria-label="Nuvora Web Studio home">
     <Image src={metal} alt="" width={34} height={34} densities={[1, 2, 3]} loading="eager" format="webp" quality={88} />
-    <span aria-hidden="true">{home ? 'Studio' : <>Nuvora <i>Web Studio</i></>}</span>
+    <span aria-hidden="true">Nuvora <i>Web Studio</i></span>
   </a>
   <nav class="bar" aria-label="Main">
     {links.map(({ href, label }) => <a class="plain" href={href} aria-current={here(href)}>{label}</a>)}

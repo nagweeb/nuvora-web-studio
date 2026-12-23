@@ -1,0 +1,64 @@
+---
+/** Three ways to work with me. On a wide screen the chosen one shows its demonstration beside the list. On a phone each keeps its own. */
+import { services } from '../../data/services';
+import { withBase } from '../../lib/url';
+import Assemble from '../demos/Assemble.astro';
+import Compare from '../demos/Compare.astro';
+import Mug from '../demos/Mug.astro';
+---
+<section class="services wrap" aria-labelledby="services-title">
+  <h2 class="head" id="services-title">Built around your business.</h2>
+  <div class="list" data-services>
+    {services.map(({ id, about, title, text, ask }, i) => (
+      <article data-service={id} data-open={i === 0 ? '' : undefined} style={`--row:${i + 1}`}>
+        <div class="words">
+          <h3><button type="button" class="js-only" aria-expanded={i === 0 ? 'true' : 'false'} aria-controls={`s-${id}`}>{title}</button><span>{title}</span></h3>
+          <div class="more" id={`s-${id}`}><div>
+            <p>{text}</p>
+            <a class="link" href={withBase(`contact/?about=${about}`)}>{ask}</a>
+          </div></div>
+        </div>
+        <div class="show">{id === 'design' ? <Assemble /> : id === 'redesign' ? <Compare id="home-edge" /> : <Mug id="home-mug" />}</div>
+      </article>
+    ))}
+  </div>
+</section>
+<script>
+  const list = document.querySelector<HTMLElement>('[data-services]')!;
+  const items = [...list.querySelectorAll<HTMLElement>('[data-service]')];
+  items.forEach((item) => item.querySelector('button[aria-expanded]')!.addEventListener('click', () => {
+    for (const other of items) { const on = other === item; other.toggleAttribute('data-open', on); other.querySelector('button[aria-expanded]')!.setAttribute('aria-expanded', String(on)); }
+  }));
+</script>
+<style>
+  .services { padding-top: var(--chapter); }
+  .list { margin-top: clamp(28px, 4vw, 64px); }
+  h3 { font-size: clamp(1.625rem, 1.2rem + 1.4vw, 2.5rem); font-weight: 520; letter-spacing: -0.036em; line-height: 1.08; }
+  p { max-width: 44ch; color: var(--titanium); }
+  .link { margin-top: 6px; }
+  @media (max-width: 899px) {
+    h3 button { display: none; }
+    article + article { margin-top: 56px; }
+    .words { margin-bottom: 20px; }
+    .more p { margin-top: 12px; }
+  }
+  @media (min-width: 900px) {
+    :global(:not(.no-js)) > body h3 > span { display: none; }
+    .list { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: auto auto auto 1fr; column-gap: var(--gap); }
+    article { display: contents; }
+    .words { grid-column: 1 / 6; grid-row: var(--row); border-top: 1px solid var(--rule); }
+    article:last-child .words { border-bottom: 1px solid var(--rule); }
+    h3 button { width: 100%; min-height: 44px; padding: 22px 0; border: 0; background: none; color: var(--muted); font-weight: inherit; letter-spacing: inherit; line-height: inherit; text-align: left; transition: color 0.25s; }
+    [data-open] h3 button { color: var(--silver); }
+    h3 span { padding: 22px 0; }
+    .more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 0.5s var(--out), visibility 0s 0.5s; }
+    .more > div { min-height: 0; overflow: hidden; }
+    .more p { padding-bottom: 6px; }
+    .more .link { margin-bottom: 20px; }
+    [data-open] .more { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 0.5s var(--out), visibility 0s; }
+    .show { grid-column: 7 / -1; grid-row: 1 / 5; min-width: 0; }
+    article:not([data-open]) .show { display: none; }
+    :global(.no-js) .more { grid-template-rows: 1fr; visibility: visible; }
+    @media (hover: hover) { h3 button:hover { color: var(--silver); } }
+  }
+</style>

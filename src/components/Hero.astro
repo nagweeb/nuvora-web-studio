@@ -24,7 +24,7 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
       if (root.classList.contains('motion') && !inside && !location.hash && kind !== 'back_forward') {
         root.classList.add('intro');
         // Never wait for an effect: if it is not ready in time, the finished picture shows.
-        setTimeout(() => root.classList.contains('playing') || root.classList.remove('intro'), 2500);
+        setTimeout(() => root.classList.contains('playing') || root.classList.remove('intro'), 1500);
       }
     }
   </script>
@@ -32,7 +32,7 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
   <div class="top">
     <div class="name">
       <h1 class="word" translate="no" data-word data-map={map} data-map-small={mapSmall}>
-        <img src={word.src} srcset={word.srcSet.attribute} sizes="(min-width: 900px) 76vw, 90vw" width="2400" height="557" alt={site.name} fetchpriority="high" />
+        <img src={word.src} srcset={word.srcSet.attribute} sizes="88vw" width="2400" height="557" alt={site.name} fetchpriority="high" />
         <canvas aria-hidden="true"></canvas>
       </h1>
       <!-- Seven characters, seven projects. Each one is a button lying over its letter. -->
@@ -44,7 +44,7 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
         })}
       </div>
     </div>
-    <p class="what">{site.descriptor}<span class="hint js-only">Seven characters, seven projects. Pick a&nbsp;letter.</span></p>
+    <p class="what"><span>{site.descriptor}</span> <span class="hint js-only"><span class="mouse">Each letter is a website. Choose&nbsp;one.</span><span class="thumb">Tap a letter to explore</span></span></p>
   </div>
 
   <div class="pitch">
@@ -60,7 +60,7 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
     <div class="stage" data-crops>
       {projects.map((project, i) => (
         <div class="slide" data-slide={i} data-idle={i ? '' : undefined}>
-          {i === 0 ? <LightScene eager /> : <Picture src={poster(project.slug)} alt={project.alt} widths={[640, 1000, 1500, 1800]} sizes="(min-width: 900px) 68vw, 100vw" formats={['avif', 'webp']} quality={66} />}
+          {i === 0 ? <LightScene eager sizes="(min-width: 900px) 68vw, 120vw" /> : <Picture src={poster(project.slug)} alt={project.alt} widths={[640, 1000, 1500, 1800]} sizes="(min-width: 900px) 52vw, 90vw" formats={['avif', 'webp']} quality={66} />}
         </div>
       ))}
     </div>
@@ -267,17 +267,20 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
   .keys button[aria-pressed='true']::after { transform: none; }
   :global(.intro) .keys button::after { transform: scaleX(0); }
 
-  .what { color: var(--titanium); letter-spacing: -0.012em; line-height: 1.35; }
-  .hint { color: var(--muted); }
+  .what { color: var(--titanium); line-height: 1.35; }
+  .hint { color: var(--silver); }
+  .thumb { display: none; }
+  @media (hover: none) { .mouse { display: none; } .thumb { display: inline; } }
 
   .pitch h2 { font-size: clamp(2.125rem, 1.3rem + 2.5vw, 3.75rem); font-weight: 500; letter-spacing: -0.042em; line-height: 1.02; }
   .pitch p { max-width: 37ch; margin-top: 18px; color: var(--titanium); font-size: clamp(1.0625rem, 0.98rem + 0.36vw, 1.3125rem); line-height: 1.46; letter-spacing: -0.008em; }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 
-  .stage { position: relative; overflow: hidden; }
+  /* 16:9 holds the whole car, and nothing that matters in the other six is cut. */
+  .stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; }
   .slide { position: absolute; inset: 0; overflow: hidden; background: var(--obsidian); }
   .slide[data-idle] { display: none; }
-  .slide :global(picture > img) { width: 100%; height: 100%; object-fit: cover; }
+  .slide :global(picture > img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
   /* A slow move in, for as long as the picture is on show. */
   .slide.push > :global(picture) { display: block; height: 100%; animation: push 7s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
   .slide > :global(picture) { display: block; height: 100%; }
@@ -291,27 +294,33 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
   @media (max-width: 899px) {
     .hero { padding-top: 6px; }
     .what { margin-top: 12px; font-size: 1rem; }
-    .hint { display: none; }
-    .pitch { margin-top: 22px; }
+    .what > span:first-child { display: none; }
+    :global(.no-js) .what > span:first-child { display: inline; }
+    .pitch { margin-top: 24px; }
     .pitch p { margin-top: 12px; }
     .actions { margin-top: 20px; gap: 10px; }
     .actions .button { flex: 1 1 auto; padding-inline: 1em; }
-    .show { margin: 26px calc(var(--edge) * -1) 0; }
-    .stage { aspect-ratio: 16 / 9; }
-    figcaption { min-height: 52px; padding-inline: var(--edge); }
+    .show { margin-top: 30px; }
+    figcaption { min-height: 52px; }
   }
-  /* A phone held sideways: the name gives way to the message. */
-  @media (max-width: 899px) and (max-height: 480px) { .name { width: 52%; } }
+  /* A phone held sideways: words on the left, picture on the right, both actions in view. */
+  @media (min-width: 600px) and (max-width: 899px) and (max-height: 480px) {
+    .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); column-gap: 28px; }
+    .top { grid-column: 1; }
+    .show { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 0; }
+    .pitch { margin-top: 14px; }
+    .pitch h2 { font-size: 1.75rem; }
+    .pitch p { font-size: 1rem; }
+    .actions { margin-top: 14px; }
+  }
 
+  /* Everything hangs from one frame: the name spans it, the message starts at its left edge, the picture ends at its right. */
   @media (min-width: 900px) {
-    .hero { display: grid; grid-template: auto minmax(0, 1fr) / repeat(12, minmax(0, 1fr)); column-gap: var(--gap); min-height: min(calc(100svh - var(--header)), 1080px); padding-bottom: 6px; }
-    .top { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--gap); padding-block: 8px clamp(18px, 2.6svh, 30px); }
-    .name { flex: none; width: 81%; }
-    .what { width: 17%; min-width: 150px; padding-bottom: 0.5%; font-size: clamp(0.9375rem, 0.72rem + 0.42vw, 1.125rem); }
-    .hint { display: block; margin-top: 0.7em; }
-    .pitch { grid-column: 1 / 6; grid-row: 2; align-self: center; padding-bottom: 40px; position: relative; z-index: 1; }
-    .show { grid-column: 6 / -1; grid-row: 2; display: flex; flex-direction: column; margin-right: calc(var(--edge) * -1); }
-    .stage { flex: 1; min-height: 340px; }
-    figcaption { min-height: 48px; padding-right: var(--edge); }
+    .hero { --name: calc((100vw - 2 * var(--edge)) * 0.2345); --picture: max(300px, calc(min(100svh, 1240px) - var(--header) - var(--name) - 148px)); display: grid; grid-template: auto minmax(0, 1fr) / repeat(12, minmax(0, 1fr)); column-gap: var(--gap); min-height: min(calc(100svh - var(--header)), 1180px); padding-bottom: 14px; }
+    .top { grid-column: 1 / -1; padding-top: 6px; }
+    .what { display: flex; justify-content: space-between; gap: var(--gap); padding-block: 14px clamp(14px, 2.4svh, 30px); }
+    .pitch { grid-column: 1 / 6; grid-row: 2; align-self: center; padding-bottom: 48px; }
+    .show { grid-column: 6 / -1; grid-row: 2; align-self: center; justify-self: end; width: min(100%, calc(var(--picture) * 16 / 9)); }
+    figcaption { min-height: 48px; }
   }
 </style>

@@ -26,10 +26,7 @@ const shoot = async (path, css, size, file, extra) => {
   console.log(file);
 };
 await Promise.all(Object.entries(scenes).filter(([slug]) => !only.length || only.includes(slug)).map(([slug, css]) => shoot(`work/${slug}/`, css, { width: 1200, height: 800 }, `src/assets/posters/${slug}.png`)));
-// The first preview is the same car as the hero, seen close at the nose.
-if (!only.length || only.includes('exotic-sound-tint')) {
-  await shoot('work/exotic-sound-tint/', '.frame{position:fixed!important;left:-60px!important;top:-440px!important;z-index:999!important;width:2500px!important;height:1250px!important;max-height:none!important;max-width:none!important}', { width: 1200, height: 800 }, 'src/assets/posters/exotic-sound-tint.png', (page) => page.waitForTimeout(500));
-}
+// The Exotic picture is src/assets/car/wide.png on a taller canvas, so the whole car is in view.
 if (!only.length || only.includes('og')) {
   const og = { width: 1200, height: 630 };
   await Promise.all([

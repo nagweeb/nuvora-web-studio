@@ -1,0 +1,59 @@
+---
+/** A small product configurator: type a name, choose a glaze, turn the mug. The 3D code loads only when it is near. */
+import { Picture } from 'astro:assets';
+import still from '../../assets/details/mug.png';
+import Choice from '../Choice.astro';
+interface Props { id: string }
+const { id } = Astro.props;
+const glazes = [['Ink', '#15171c'], ['Cobalt', '#1a35c4'], ['Moss', '#4a5c3c'], ['Cream', '#e9dfca']] as const;
+---
+<div class="demo" data-mug>
+  <div class="table" data-table>
+    <Picture src={still} alt="" widths={[380, 720, 1000]} sizes="(min-width: 900px) 44vw, 100vw" formats={['avif', 'webp']} quality={78} loading="lazy" />
+    <canvas role="img" aria-label="A ceramic mug with your words on it. Drag to turn it."></canvas>
+    <p class="wait" data-wait>The mug needs JavaScript and 3D graphics.</p>
+  </div>
+  <div class="options js-only">
+    <div class="field"><label for={`${id}-name`}>Your business name</label><input id={`${id}-name`} type="text" maxlength="22" value="Your name here" autocomplete="off" spellcheck="false" data-words /></div>
+    <Choice name={`${id}-glaze`} legend="Glaze" checked="Cobalt" options={glazes.map(([label, color]) => ({ value: label, label, data: { color } }))} />
+    <button type="button" class="turn" data-turn>Turn it</button>
+  </div>
+</div>
+<script>
+  import { rest } from '../../scripts/rest';
+  document.querySelectorAll<HTMLElement>('[data-mug]').forEach((demo) => {
+    const wait = demo.querySelector<HTMLElement>('[data-wait]')!;
+    wait.hidden = true;
+    new IntersectionObserver(async ([entry], near) => {
+      if (!entry!.isIntersecting) return;
+      near.disconnect();
+      try {
+        await rest();
+        const mug = (await import('../../scripts/mug')).mug(demo.querySelector<HTMLElement>('[data-table]')!);
+        const words = demo.querySelector<HTMLInputElement>('[data-words]')!;
+        const glazes = [...demo.querySelectorAll<HTMLInputElement>('input[type=radio]')];
+        const dress = () => mug.dress(words.value.trim(), glazes.find((item) => item.checked)!.dataset.color!);
+        words.addEventListener('input', dress);
+        words.addEventListener('focus', () => { if (words.value === 'Your name here') words.select(); mug.face(); });
+        glazes.forEach((item) => item.addEventListener('change', dress));
+        demo.querySelector('[data-turn]')!.addEventListener('click', () => mug.turn());
+        await document.fonts.ready;
+        dress();
+        demo.toggleAttribute('data-live', true);
+      } catch { wait.hidden = false; wait.textContent = 'This device cannot draw the mug in 3D.'; }
+    }, { rootMargin: '300px' }).observe(demo);
+  });
+</script>
+<style>
+  .table { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 6px; background: radial-gradient(70% 80% at 50% 34%, #2d3036, #111215 78%); }
+  .table :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  [data-live] .table :global(img) { visibility: hidden; }
+  canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; cursor: grab; touch-action: pan-y; }
+  canvas:active { cursor: grabbing; }
+  .wait { position: absolute; inset: auto 0 18px; color: var(--muted); text-align: center; }
+  .options { display: flex; flex-wrap: wrap; align-items: end; gap: 14px 20px; margin-top: 16px; }
+  .field { display: grid; gap: 6px; flex: 1 1 200px; }
+  .field label { color: var(--titanium); font-size: 0.9375rem; }
+  .field input { width: 100%; min-height: 50px; padding: 0 14px; border: 1px solid #6a6f76; border-radius: 3px; background: var(--coal); }
+  .turn { min-height: 48px; padding: 0; border: 0; background: none; color: var(--titanium); text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 0.3em; }
+</style>

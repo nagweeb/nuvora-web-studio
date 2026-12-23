@@ -1,0 +1,250 @@
+---
+/**
+ * From liquid to seven websites. The film is made of rendered frames (art/blender/film.py), and the scroll position picks the
+ * frame, so it runs forward and backward and never takes over the page. Where it ends, real links lie exactly over the seven panels.
+ */
+import { Picture } from 'astro:assets';
+import tallFirst from '../../assets/film/tall-first.png';
+import tallLast from '../../assets/film/tall-last.png';
+import wideFirst from '../../assets/film/wide-first.png';
+import wideLast from '../../assets/film/wide-last.png';
+import rest from '../../data/film.json';
+import { capture, projects } from '../../data/projects';
+import { withBase } from '../../lib/url';
+const pc = (n: number) => `${(n * 100).toFixed(3)}%`;
+const place = (i: number) => (['wide', 'tall'] as const).flatMap((kind) => rest[kind][i]!.map((n, k) => `--${kind[0]}${'xyw'[k]}:${pc(n)}`)).join(';');
+---
+<section class="film" data-film data-src={withBase('film/')} aria-labelledby="film-title">
+  <div class="pin" data-pin>
+    <div class="frame" data-frame>
+      <div class="still first" aria-hidden="true">
+        <Picture class="wide" src={wideFirst} alt="" widths={[960, 1600]} sizes="100vw" formats={['webp']} quality={80} loading="lazy" />
+        <Picture class="tall" src={tallFirst} alt="" widths={[720]} sizes="118vw" formats={['webp']} quality={80} loading="lazy" />
+      </div>
+      <div class="still last" aria-hidden="true">
+        <Picture class="wide" src={wideLast} alt="" widths={[960, 1600]} sizes="100vw" formats={['webp']} quality={80} loading="lazy" />
+        <Picture class="tall" src={tallLast} alt="" widths={[720]} sizes="118vw" formats={['webp']} quality={80} loading="lazy" />
+      </div>
+      <canvas aria-hidden="true" data-canvas></canvas>
+      <ul class="wall" data-wall aria-label="The seven websites">
+        {projects.map((project, i) => (
+          <li style={place(i)}>
+            <a href={withBase(`work/${project.slug}/`)}>
+              <Picture src={capture(project.slug, 'desktop')!} alt="" widths={[420, 720, 1000]} sizes="(min-aspect-ratio: 11/10) 30vw, 90vw" formats={['avif', 'webp']} quality={72} loading="lazy" />
+              <span>{project.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <h2 class="say" id="film-title" data-say>From concept to reality.</h2>
+    <p class="tools js-only">
+      <button type="button" data-play>Play the film</button>
+      <a href="#selected">Skip to the work</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  import { moving, onMotion } from '../../scripts/prefs';
+
+  const section = document.querySelector<HTMLElement>('[data-film]')!;
+  const pin = section.querySelector<HTMLElement>('[data-pin]')!;
+  const canvas = section.querySelector<HTMLCanvasElement>('[data-canvas]')!;
+  const say = section.querySelector<HTMLElement>('[data-say]')!;
+  const button = section.querySelector<HTMLButtonElement>('[data-play]')!;
+  const LAST = 287;
+  /** The film ends a little before the section lets go, so the finished wall can be used while it stands still. */
+  const ENDS = 0.9;
+  const SECONDS = 12;
+  const shape = matchMedia('(min-aspect-ratio: 11/10)');
+
+  /* Frames. They stay compressed in memory, and only the ones around the current position are unpacked. */
+  interface Reel { files: Map<number, Blob>; numbers: number[]; open: Map<number, ImageBitmap>; busy: Set<number>; loaded: boolean[]; failed: number }
+  const reels: Partial<Record<'wide' | 'tall', Reel>> = {};
+  const kind = () => (shape.matches ? 'wide' : 'tall');
+  const reel = () => (reels[kind()] ??= { files: new Map(), numbers: [], open: new Map(), busy: new Set(), loaded: [], failed: 0 });
+  const link = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  const LEVELS = link?.saveData || /2g|3g/.test(link?.effectiveType ?? '') ? 2 : 4;
+
+  /** The portrait film has half the frames, so it comes in three files. */
+  const levels = () => Math.min(LEVELS, kind() === 'tall' ? 3 : 4);
+  async function load(level: number) {
+    const name = kind();
+    const mine = reel();
+    // A dropped connection gets a second try. Files that are really gone are not asked for forever: the pictures stay.
+    if (mine.loaded[level] || level >= levels() || mine.failed > 1) return;
+    mine.loaded[level] = true;
+    try {
+      const answer = await fetch(`${section.dataset.src}${name}-${level}.data`);
+      if (!answer.ok) throw new Error(String(answer.status));
+      const data = await answer.arrayBuffer();
+      const view = new DataView(data);
+      const count = view.getUint32(0, true);
+      let at = 4 + count * 8;
+      for (let i = 0; i < count; i++) {
+        const length = view.getUint32(8 + i * 8, true);
+        mine.files.set(view.getUint32(4 + i * 8, true), new Blob([new Uint8Array(data, at, length)], { type: 'image/webp' }));
+        at += length;
+      }
+      mine.numbers = [...mine.files.keys()].sort((a, b) => a - b);
+      wake();
+    } catch { mine.loaded[level] = false; mine.failed++; }
+  }
+  let filling = false;
+  /** Coarse first, then sharper in time. Nothing is asked for until the visitor moves or the page has long settled. */
+  async function fill() {
+    if (filling || !moving()) return;
+    filling = true;
+    for (let level = 0; level < levels(); level++) await load(level);
+    filling = false;
+  }
+
+  /** Position of the nearest frame there is, by halving. */
+  const nearest = (numbers: number[], wanted: number) => {
+    let low = 0;
+    let high = numbers.length - 1;
+    while (high - low > 1) { const mid = (low + high) >> 1; if (numbers[mid]! <= wanted) low = mid; else high = mid; }
+    return wanted - numbers[low]! <= numbers[high]! - wanted ? low : high;
+  };
+  const pen = canvas.getContext('2d', { alpha: false })!;
+  let shown = '';
+  function paint(position: number, direction: number) {
+    const mine = reel();
+    if (!mine.numbers.length) return;
+    const index = nearest(mine.numbers, position);
+    for (let k = -2; k <= 7 && mine.busy.size < 4; k++) {
+      const n = mine.numbers[index + k * (direction < 0 ? -1 : 1)];
+      if (n === undefined || mine.open.has(n) || mine.busy.has(n)) continue;
+      mine.busy.add(n);
+      createImageBitmap(mine.files.get(n)!).then((bitmap) => { mine.open.set(n, bitmap); }, () => {}).finally(() => { mine.busy.delete(n); wake(); });
+    }
+    // The closest unpacked frame stands in for a moment when scrolling is faster than unpacking.
+    let best = -1;
+    for (const n of mine.open.keys()) if (best < 0 || Math.abs(n - position) < Math.abs(best - position)) best = n;
+    if (best >= 0 && shown !== `${kind()}${best}`) {
+      const bitmap = mine.open.get(best)!;
+      if (canvas.width !== bitmap.width || canvas.height !== bitmap.height) { canvas.width = bitmap.width; canvas.height = bitmap.height; }
+      pen.drawImage(bitmap, 0, 0);
+      shown = `${kind()}${best}`;
+      section.dataset.frame = String(best);
+      section.dataset.ready = '';
+    }
+    if (mine.open.size > 28) for (const n of [...mine.open.keys()].sort((a, b) => Math.abs(b - position) - Math.abs(a - position)).slice(0, mine.open.size - 22)) { mine.open.get(n)!.close(); mine.open.delete(n); }
+  }
+
+  /* Position. One truth: where the page is scrolled to. */
+  const header = () => parseFloat(getComputedStyle(pin).top) || 0;
+  let range = { from: 0, length: 1 };
+  const measure = () => { range = { from: section.getBoundingClientRect().top + scrollY - header(), length: Math.max(1, section.offsetHeight - pin.offsetHeight) }; };
+  const progress = () => Math.min(1, Math.max(0, (scrollY - range.from) / range.length));
+  let now = 0;
+  let frame = 0;
+  let last = 0;
+  let near = false;
+  /* The seven pictures over the panels are unpacked ahead of time, so nothing stalls when they appear. */
+  let unpacked = false;
+  const unpack = () => { unpacked = true; section.querySelectorAll<HTMLImageElement>('[data-wall] img').forEach((img) => { img.loading = 'eager'; img.decode().catch(() => {}); }); };
+  const mark = () => {
+    const share = now / LAST;
+    if (!unpacked && share > 0.3) unpack();
+    const done = now > LAST - 1.5;
+    section.toggleAttribute('data-done', done);
+    // The line stays through the making and leaves as the websites arrive.
+    say.style.opacity = String(Math.min(1, Math.max(0, (0.655 - share) / 0.06)));
+    button.textContent = playing ? 'Pause' : done ? 'Replay the film' : 'Play the film';
+  };
+  const tick = (time: number) => {
+    frame = 0;
+    const passed = last ? Math.min(0.1, (time - last) / 1000) : 0.016;
+    last = time;
+    const goal = Math.min(1, progress() / ENDS) * LAST;
+    const gap = goal - now;
+    now = Math.abs(gap) < 0.25 ? goal : now + gap * (1 - Math.exp(-passed * 11));
+    paint(now, gap);
+    mark();
+    if (now !== goal && near) frame = requestAnimationFrame(tick);
+    else last = 0;
+  };
+  const wake = () => { if (!frame && moving() && near) frame = requestAnimationFrame(tick); };
+
+  /* Play scrolls through the section at the film's own speed. Any touch of the page gives control straight back. */
+  let playing = 0;
+  const stop = () => { if (!playing) return; cancelAnimationFrame(playing); playing = 0; mark(); };
+  function play() {
+    if (playing) return stop();
+    measure();
+    const end = range.from + range.length * ENDS + 2;
+    let from = scrollY;
+    if (from < range.from || from > end - range.length * 0.06) from = range.from;
+    const total = range.length * ENDS;
+    let began = 0;
+    void fill();
+    const step = (time: number) => {
+      began ||= time;
+      const to = from + ((time - began) / 1000 / SECONDS) * total;
+      scrollTo({ top: Math.min(end, to), behavior: 'instant' });
+      if (to >= end) return stop();
+      playing = requestAnimationFrame(step);
+    };
+    playing = requestAnimationFrame(step);
+    mark();
+  }
+  button.addEventListener('click', play);
+  for (const type of ['wheel', 'touchmove', 'keydown'] as const) addEventListener(type, (event) => { if (!(type === 'keydown' && event.target === button)) stop(); }, { passive: true });
+
+  addEventListener('scroll', () => { void fill(); wake(); }, { passive: true });
+  new IntersectionObserver(([entry]) => { near = entry!.isIntersecting; if (near) { measure(); void fill(); wake(); } else { stop(); mark(); } }, { rootMargin: '40% 0px' }).observe(section);
+  const settle = () => { measure(); shown = ''; void fill(); wake(); };
+  addEventListener('resize', settle);
+  shape.addEventListener('change', settle);
+  addEventListener('load', () => { measure(); setTimeout(() => { if (moving()) void load(0); }, 2600); });
+  onMotion((on) => { if (on) settle(); else { stop(); section.toggleAttribute('data-done', true); } });
+  measure();
+</script>
+
+<style>
+  .film { --room: calc(100svh - var(--header)); position: relative; }
+  .pin { position: relative; height: var(--room); min-height: 340px; overflow: hidden; }
+  :global(.motion) .film { height: calc(var(--room) + 220svh); }
+  :global(.motion) .pin { position: sticky; top: var(--header); }
+  /* The first and last panel line up with the edges of the page. */
+  .frame { position: absolute; left: 50%; top: 50%; --w: min(calc((100vw - 2 * var(--edge)) / 0.86), calc(var(--room) * 1.86)); width: var(--w); aspect-ratio: 16 / 9; translate: -50% -50%; }
+  .still, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .still :global(img) { width: 100%; height: 100%; }
+  .still :global(.tall) { display: none; }
+  canvas { opacity: 0; }
+  [data-ready] canvas { opacity: 1; }
+  :global(.motion) .last, :global(.still) .first, :global(.no-js) .first { display: none; }
+  :global(.still) canvas { display: none; }
+
+  /* On very wide screens the picture ends before the page does, so its sides fade over a longer way. */
+  @media (min-aspect-ratio: 2/1) { .still, canvas { mask-image: linear-gradient(90deg, transparent, #000 13% 87%, transparent); } }
+
+  .wall li { position: absolute; left: var(--wx); top: var(--wy); width: var(--ww); }
+  .wall a { position: relative; display: block; text-decoration: none; }
+  .wall :global(img) { width: 100%; aspect-ratio: 1.6; object-fit: cover; outline: 1px solid rgb(231 233 237 / 0.14); outline-offset: -1px; }
+  .wall span { position: absolute; top: calc(100% + 9px); left: 0; color: var(--titanium); font-size: clamp(0.8125rem, 0.6rem + 0.42vw, 1rem); line-height: 1.2; }
+  .wall a::after { content: ''; position: absolute; inset: auto 0 -2px; height: 2px; background: var(--blue); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.45s var(--out); }
+  .wall a:focus-visible::after { transform: none; }
+  @media (hover: hover) { .wall a:hover::after { transform: none; } .wall a:hover span { color: var(--silver); } }
+  :global(.motion) .film:not([data-done]) .wall { visibility: hidden; }
+  :global(.motion) .film .wall span { opacity: 0; transition: opacity 0.4s; }
+  :global(.motion) .film[data-done] .wall span { opacity: 1; }
+
+  .say { position: absolute; inset: clamp(14px, 4.4svh, 48px) var(--edge) auto; text-align: center; font-size: clamp(1.5rem, 1.1rem + 1.7vw, 2.75rem); font-weight: 480; letter-spacing: -0.035em; pointer-events: none; }
+  :global(.still) .say, :global(.no-js) .say { inset-block-start: 6px; }
+  .tools { position: absolute; right: var(--edge); bottom: clamp(8px, 2.2svh, 24px); left: var(--edge); display: flex; justify-content: space-between; }
+  :global(.still) .tools { display: none; }
+  .tools > * { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--titanium); font-size: 0.9688rem; text-decoration: underline; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: 0.3em; transition: color 0.2s; }
+  @media (hover: hover) { .tools > *:hover { color: var(--silver); } }
+
+  @media (max-aspect-ratio: 11/10) {
+    :global(.motion) .film { height: calc(var(--room) + 190svh); }
+    .frame { --w: min(calc((100vw - 2 * var(--edge)) / 0.76), calc(var(--room) * 0.6)); aspect-ratio: 9 / 16; }
+    .still :global(.wide) { display: none; }
+    .still :global(.tall) { display: block; }
+    .wall li { left: var(--tx); top: var(--ty); width: var(--tw); }
+    .wall span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+</style>

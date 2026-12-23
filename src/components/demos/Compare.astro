@@ -1,0 +1,81 @@
+---
+/** The same made-up grill, before and after a redesign. Both pages are real markup, so they stay sharp. A real slider moves the edge. */
+import '@fontsource/anton/latin-400.css';
+import { Image } from 'astro:assets';
+import burger from '../../assets/details/burger.jpg';
+interface Props { id: string }
+const { id } = Astro.props;
+---
+<div class="demo" data-compare style="--at:50%">
+  <div class="pair">
+    <div class="page after" aria-hidden="true">
+      <div class="shot"><Image src={burger} alt="" widths={[500, 900]} sizes="(min-width: 900px) 30vw, 55vw" format="webp" quality={78} loading="lazy" /></div>
+      <p class="brand">CORNER GRILL</p>
+      <p class="big">HOT OFF<br />THE FLAT<br />TOP</p>
+      <p class="open"><b>Open until 9</b> Burgers from $8</p>
+      <p class="go"><span>See the menu</span><span>Call to order</span></p>
+    </div>
+    <div class="page before" aria-hidden="true">
+      <div class="banner">~ Welcome To The Corner Grill Web Site ~</div>
+      <div class="cols">
+        <div class="side"><u>Home</u><u>Our Menu (PDF)</u><u>Directions</u><u>Guest Book</u><u>Links</u></div>
+        <div class="main">
+          <p><b>Welcome!</b></p>
+          <Image src={burger} alt="" widths={[200]} sizes="140px" format="webp" quality={60} loading="lazy" />
+          <p>Thank you for visiting our web site. The Corner Grill is a restaurant serving burgers, fries and other items. Please click on the links at the left to view information about our restaurant including our menu which requires Acrobat Reader. For hours please telephone the restaurant during business hours.</p>
+          <p><u>Click here for menu</u></p>
+          <p class="small">Best viewed in 800 x 600. Last updated 3/14/2009</p>
+        </div>
+      </div>
+    </div>
+    <span class="edge" aria-hidden="true"></span>
+    <input id={id} type="range" min="0" max="100" value="50" aria-label="Move between the outdated page and the redesign" aria-valuetext="Half and half" data-edge />
+  </div>
+  <p class="names" aria-hidden="true"><span>Before</span><span>After</span></p>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-compare]').forEach((demo) => {
+    const edge = demo.querySelector<HTMLInputElement>('[data-edge]')!;
+    const move = () => {
+      const at = Number(edge.value);
+      demo.style.setProperty('--at', `${at}%`);
+      edge.setAttribute('aria-valuetext', at > 95 ? 'The outdated page' : at < 5 ? 'The redesign' : `${at}% outdated page, ${100 - at}% redesign`);
+    };
+    edge.addEventListener('input', move);
+    move();
+  });
+</script>
+<style>
+  .pair { position: relative; aspect-ratio: 16 / 10.7; overflow: hidden; container-type: inline-size; border-radius: 6px; box-shadow: 0 0 0 1px #3a3d42; }
+  .page { position: absolute; inset: 0; overflow: hidden; }
+  .before { clip-path: inset(0 calc(100% - var(--at)) 0 0); background: #ece3c4; color: #000; font: max(1.75cqw, 7px) / 1.35 'Times New Roman', Times, serif; }
+  .banner { margin: 1.4cqw; padding: 1.6cqw; border: 0.5cqw outset #c88; background: linear-gradient(#a33, #611); color: #ff6; font: italic bold 3.4cqw / 1.2 'Times New Roman', serif; text-align: center; }
+  .cols { display: grid; grid-template-columns: 22cqw 1fr; gap: 2cqw; margin: 0 1.4cqw; }
+  .side { display: grid; align-content: start; gap: 1.2cqw; padding: 1.6cqw; border: 0.3cqw inset #cb9; background: #d9cb9b; }
+  .before u { color: #00c; }
+  .main { text-align: center; }
+  .main p { margin-bottom: 1.4cqw; }
+  .main b { font-size: 2.8cqw; }
+  .main :global(img) { width: 17cqw; height: 11cqw; margin: 0 auto 1.4cqw; border: 0.4cqw ridge #996; object-fit: cover; }
+  .main .small { color: #555; font-size: 1.4cqw; }
+
+  .after { background: #16110d; color: #fdf6ea; }
+  /* The words stand on the right, so both halves can be read from the start. */
+  .shot { position: absolute; inset: 0 34% 0 0; }
+  .shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, #16110d, transparent 52%); }
+  .shot :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+  .after p { position: absolute; left: 57cqw; }
+  .brand { top: 4cqw; font: 400 3cqw / 1 Anton, sans-serif; letter-spacing: 0.02em; color: #ffb52e; }
+  .big { top: 13cqw; font: 400 9cqw / 1.06 Anton, sans-serif; }
+  .open { top: 45.5cqw; font-size: max(2.2cqw, 8px); white-space: nowrap; color: #e2d3bd; }
+  .open b { margin-right: 1.4cqw; color: #fff; font-weight: 640; }
+  .go { bottom: 6cqw; display: flex; gap: 1.6cqw; font-size: max(2cqw, 8px); white-space: nowrap; font-weight: 640; }
+  .go span { padding: 1.7cqw 2.6cqw; background: #ffb52e; color: #1c1206; }
+  .go span + span { background: none; box-shadow: inset 0 0 0 1px #fdf6ea; color: #fdf6ea; }
+
+  .edge { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+  .edge::after { content: ''; position: absolute; top: 50%; left: 50%; width: 46px; height: 30px; translate: -50% -50%; border-radius: 3px; background: linear-gradient(100deg, #cfccc6, #f4f3f0 38%, #bdb9b2); box-shadow: 0 2px 10px rgb(0 0 0 / 0.5); clip-path: polygon(0 50%, 26% 0, 26% 38%, 74% 38%, 74% 0, 100% 50%, 74% 100%, 74% 62%, 26% 62%, 26% 100%); }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .pair:has(input:focus-visible) { outline: 2px solid var(--blue-lit); outline-offset: 3px; }
+  .names { display: flex; justify-content: space-between; padding-top: 12px; color: var(--titanium); }
+</style>

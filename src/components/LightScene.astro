@@ -25,11 +25,9 @@ const fallback = await getImage({ src: wide, width: 1600, format: 'webp', qualit
 <style>
   /* 1.5% past each edge, so the camera move starts from the full frame. */
   .scene { position: absolute; inset: -1.5%; }
-  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 72%; }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 98% 74%; }
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; pointer-events: none; }
   .scene[data-light='on'] canvas { opacity: 1; }
   .scene[data-light='resting'] canvas { opacity: 0; transition: opacity 0.4s; }
   :global(.intro) .scene:not([data-light]) img { opacity: 0; }
-  /* The whole car fits the frame on a phone. */
-  @media (max-width: 899px) { img { object-position: 88% 74%; } }
 </style>

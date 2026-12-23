@@ -260,7 +260,7 @@ const ratio = (src: ImageMetadata) => (src.width / src.height).toFixed(3);
   .cue i::after { content: ''; position: absolute; inset: 0; background: #d6b885; animation: drip 2.2s var(--ease) 6; }
   @keyframes drip { 0% { transform: translateY(-100%); } 60%, 100% { transform: translateY(100%); } }
 
-  .booking { display: grid; gap: 24px var(--gap); padding: clamp(40px, 5vw, 80px) var(--edge); border-top: 1px solid #2c2923; scroll-margin-top: var(--header); }
+  .booking { display: grid; gap: 24px var(--gap); padding: clamp(40px, 5vw, 80px) var(--edge); border-top: 1px solid #2c2923; scroll-margin-top: -24px; }
   .booking:focus { outline: 0; }
   .booking h2 { font-size: clamp(2.25rem, 4.8vw, 4.75rem); }
   dl div { display: flex; justify-content: space-between; gap: 20px; padding-block: 15px; border-bottom: 1px solid #35312a; }

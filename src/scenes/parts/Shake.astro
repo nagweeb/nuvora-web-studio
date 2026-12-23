@@ -1,0 +1,24 @@
+---
+/** The milkshake from the Princess concept: the finished picture, with the pour laid exactly over the glass. The parent places .picture, which is 2:1. */
+import { getImage, Image } from 'astro:assets';
+import first from '../../assets/princess/first.png';
+import shake from '../../assets/princess/shake.png';
+interface Props { lazy?: boolean; sizes?: string }
+const { lazy = false, sizes = '(min-width: 900px) 100vw, 190vw' } = Astro.props;
+const start = await getImage({ src: first, format: 'webp', quality: 88 });
+---
+<div class="picture">
+  <Image src={shake} alt="A chocolate milkshake in a tall soda glass, with piped cream and a striped straw, in front of a burgundy booth." widths={[900, 1400, 2400]} sizes={sizes} format="webp" quality={84} loading={lazy ? 'lazy' : 'eager'} />
+  <div class="box" data-box>
+    <img src={start.src} width="482" height="1200" alt="" data-first loading={lazy ? "lazy" : "eager"} />
+    <video muted playsinline preload="none" width="482" height="1200" tabindex="-1" aria-hidden="true"></video>
+  </div>
+</div>
+<style>
+  .picture { position: absolute; }
+  .picture > :global(img), .box, .box > * { position: absolute; }
+  .picture > :global(img) { inset: 0; width: 100%; height: 100%; max-width: none; }
+  .box { left: 58.3333%; top: 0; width: 20.0833%; height: 100%; }
+  .box > * { inset: 0; width: 100%; height: 100%; max-width: none; opacity: 0; }
+  .box[data-state='first'] > img, .box[data-state='pour'] > video { opacity: 1; }
+</style>
