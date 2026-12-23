@@ -136,6 +136,8 @@ const places = projects.map(({ slug }) => {
   @media (hover: hover) { .foot a:hover, .pause:hover { color: var(--white); } }
 
   @media (max-aspect-ratio: 4/5) {
+    /* Safari's toolbars shorten svh but not the height that media queries see. The hero grows when the button and a title of two lines need more. */
+    .hero { min-height: max(480px, calc(var(--up) + var(--h) * 0.812 + 54px + 20px + 2.6em + max(18px, env(safe-area-inset-bottom)))) !important; }
     .hero { --h: min(200vw, 108svh); --w: calc(var(--h) * 5 / 8); --up: calc((100svh - var(--h)) * 0.35); min-height: 480px; }
     .film::after { background: linear-gradient(var(--page), transparent 6% 90%, var(--page)); }
     .sites a { left: var(--tl); top: var(--tt); width: var(--tw); height: var(--th); clip-path: var(--tc); }
