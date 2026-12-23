@@ -59,8 +59,9 @@ const heights = [
     <section data-stance aria-labelledby="stance-title">
       <div class="stance" style="--drop:0;--tilt:0">
         <Image src={ground} alt="The coupe from the side, used to compare ride heights." widths={[800, 1500, 2400]} sizes={half} format="webp" quality={82} />
+        {/* The wheels stand behind the body, whose arches are open, so a lowered fender covers the top of the tire. */}
+        <img class="wheels" src={wheelsImage.src} srcset={wheelsImage.srcSet.attribute} sizes={half} width="2400" height="1200" alt="" loading="lazy" />
         <img class="body" src={bodyImage.src} srcset={bodyImage.srcSet.attribute} sizes={half} width="2400" height="1200" alt="" loading="lazy" />
-        <img src={wheelsImage.src} srcset={wheelsImage.srcSet.attribute} sizes={half} width="2400" height="1200" alt="" loading="lazy" />
       </div>
       <h2 id="stance-title">Change the ride height.</h2>
       <Choice name="height" legend="Ride height" options={heights} checked="lowered" />
@@ -226,7 +227,7 @@ const heights = [
   .cone canvas { visibility: hidden; }
   .pair h2 { margin: 22px 0 16px; }
   .pair p { margin-top: 14px; }
-  @media (max-width: 899px) and (max-aspect-ratio: 1/1) { .stage { aspect-ratio: 1.15; } .frame { aspect-ratio: 1 / 0.72; } .panel :global(.choice label), .pair :global(.choice label) { min-width: 0; padding-inline: 12px; } .panel :global(.choice) { flex-wrap: nowrap; width: 100%; } .panel :global(.choice label) { flex: 1 1 auto; padding-inline: 4px; } }
+  @media (max-width: 899px) and (max-aspect-ratio: 1/1) { .stage { aspect-ratio: 1.15; } .panel :global(.choice label), .pair :global(.choice label) { min-width: 0; padding-inline: 12px; } .panel :global(.choice) { flex-wrap: nowrap; width: 100%; } .panel :global(.choice label) { flex: 1 1 auto; padding-inline: 4px; } }
   @media (min-width: 900px) {
     .panel { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
     .panel > * { grid-column: 6 / -1; }

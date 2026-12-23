@@ -7,7 +7,7 @@ import wideShop from '../assets/car/wide-shop.png';
 import { projects } from '../data/projects';
 
 interface Props { eager?: boolean; sizes?: string }
-const { eager = false, sizes = '(min-width: 900px) 68vw, 116vw' } = Astro.props;
+const { eager = false, sizes = '(min-width: 900px) 68vw, 104vw' } = Astro.props;
 const set = async (src: ImageMetadata, widths: number[], format: 'avif' | 'webp') =>
   (await getImage({ src, widths, format, quality: format === 'avif' ? 62 : 78, width: widths.at(-1)! })).srcSet.attribute;
 const layer = async (src: ImageMetadata, quality: number) => (await getImage({ src, format: 'webp', quality })).src;

@@ -11,7 +11,7 @@ export function strip(gallery: HTMLElement) {
     if (!upright.matches) return;
     const step = items[1]!.offsetLeft - items[0]!.offsetLeft;
     const at = row.scrollLeft;
-    items.forEach((item, i) => item.style.setProperty('--o', Math.max(-1.4, Math.min(1.4, (middle(i) - at) / step)).toFixed(3)));
+    items.forEach((item, i) => item.style.setProperty('--o', ((middle(i) - at) / step).toFixed(3)));
     now = Math.round((at - middle(0)) / step);
     back.disabled = now <= 0; next.disabled = now >= items.length - 1;
   };

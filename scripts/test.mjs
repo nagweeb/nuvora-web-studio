@@ -193,9 +193,9 @@ test('opening: the websites follow a finger, and Start a project and the page st
   await hero(page, ['done', 'resting']);
   is(await page.locator('.sites').evaluate((e) => [getComputedStyle(e).pointerEvents, getComputedStyle(e).overflowX].join()), 'auto,auto', 'a row that iPhones can swipe');
   const box = await page.locator('.sites li').nth(3).boundingBox(), y = box.y + box.height / 3, first = await row();
-  await swipe(300, y, -190, 0); const second = await row(); yes(second > first + 80, `swiping left did not move the row: ${first} to ${second}`);
+  await swipe(300, y, -120, 0); const second = await row(); yes(second > first + 80, `swiping left did not move the row: ${first} to ${second}`);
   yes(await page.locator('.sites li').nth(4).evaluate((e) => Math.abs(Number(e.style.getPropertyValue('--o'))) < 0.05), 'the next website is not in the middle');
-  await swipe(100, y, 190, 0); yes(Math.abs(await row() - first) < 3, 'swiping right did not bring it back');
+  await swipe(100, y, 120, 0); yes(Math.abs(await row() - first) < 3, 'swiping right did not bring it back');
   yes(await inView(page, '[data-start]'), 'the row covers Start a project');
   await swipe(200, y, 0, -200); yes(await page.evaluate(() => scrollY) > 100, 'the page does not scroll from the row');
 }, { viewport: { width: 402, height: 678 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce' });
@@ -330,6 +330,12 @@ const [x, y] = [Math.round(box.x + box.width / 2), Math.round(box.y + box.height
   await page.waitForTimeout(300);
   yes((await page.evaluate(() => scrollY)) > before + 150, 'the wheel swallowed the scroll');
 }, phone);
+test('exotic: the whole car shows on a phone, and lowered fenders cover the tires', async (page, go) => {
+  await go('work/exotic-sound-tint/');
+  const [w, h] = await page.locator('.lights .frame').evaluate((e) => [e.clientWidth, e.clientHeight]); yes(Math.abs(w / h - 2) < 0.02, `the picture is cropped: ${w} x ${h}`);
+  await page.locator('input[name=height][value=lowered]').check({ force: true }); await page.waitForTimeout(200);
+  is(await page.locator('.stance img').evaluateAll((all) => all.map((e) => e.className).filter(Boolean).join()), 'wheels,body', 'what lies on what');
+}, { ...phone, reducedMotion: 'reduce' });
 test('klines: drops once per tab, replays, then the menu', async (page, go) => {
   await go('work/klines-restaurant/');
   const state = () => page.locator('[data-burger]').getAttribute('data-burger');
