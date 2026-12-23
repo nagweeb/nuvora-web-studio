@@ -11,14 +11,14 @@ export const site = {
 };
 
 /**
- * Where a project inquiry goes. Both are empty until Youssef approves them, and the contact form says so honestly.
+ * Where a project inquiry goes. With both empty, the form only copies the message and says so.
  * - email     a public address for this studio. Shows "Open email draft" and "Copy email".
  * - endpoint  the form's address from Formspree, like https://formspree.io/f/abcdwxyz. Shows "Send inquiry". It is public in the page source,
  *             so never put a private key in it.
  */
 export const contact = {
   email: '',
-  endpoint: '',
+  endpoint: 'https://formspree.io/f/myejbwvl',
   /** Named on the privacy page. Change it if you ever use another service. */
   service: { name: 'Formspree', privacy: 'https://formspree.io/legal/privacy-policy/' },
 };

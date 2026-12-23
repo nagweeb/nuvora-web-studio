@@ -1,14 +1,14 @@
 ---
-import { getImage } from 'astro:assets';
+import { getImage, Picture } from 'astro:assets';
 import metalPoster from '../assets/brand/wordmark-metal.png';
 import surface from '../assets/brand/wordmark-surface.png';
 import surfaceSmall from '../assets/brand/wordmark-surface-small.png';
 import { site } from '../config/site';
-import { projects } from '../data/projects';
+import { poster, projects } from '../data/projects';
+import { slots } from '../scripts/metal';
 import { withBase } from '../lib/url';
 import LightScene from './LightScene.astro';
 
-const first = projects[0]!;
 const word = await getImage({ src: metalPoster, widths: [640, 960, 1400, 2000, 2400], width: 1400, format: 'webp', quality: 84 });
 const map = (await getImage({ src: surface, format: 'webp', quality: 100 })).src;
 const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 100 })).src;
@@ -29,38 +29,56 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
     }
   </script>
 
-  <h1 class="word" translate="no" data-word data-map={map} data-map-small={mapSmall}>
-    <img src={word.src} srcset={word.srcSet.attribute} sizes="(min-width: 1880px) 1680px, 90vw" width="2400" height="557" alt={site.name} fetchpriority="high" />
-    <canvas aria-hidden="true"></canvas>
-  </h1>
-
-  <div class="who">
-    <p class="what">{site.descriptor}</p>
-    <p class="by">by {site.author}</p>
-    <p class="where">Based in {site.region}</p>
+  <div class="top">
+    <div class="name">
+      <h1 class="word" translate="no" data-word data-map={map} data-map-small={mapSmall}>
+        <img src={word.src} srcset={word.srcSet.attribute} sizes="(min-width: 900px) 76vw, 90vw" width="2400" height="557" alt={site.name} fetchpriority="high" />
+        <canvas aria-hidden="true"></canvas>
+      </h1>
+      <!-- Seven characters, seven projects. Each one is a button lying over its letter. -->
+      <div class="keys js-only" role="group" aria-label="Choose a project">
+        {projects.map((project, i) => {
+          const from = i ? (slots[i - 1]![1]! + slots[i]![0]!) / 2 : 0;
+          const to = i < 6 ? (slots[i]![1]! + slots[i + 1]![0]!) / 2 : 1;
+          return <button type="button" style={`left:${(from * 100).toFixed(2)}%;width:${((to - from) * 100).toFixed(2)}%`} aria-pressed={i ? 'false' : 'true'} aria-label={`Show ${project.name}`} data-key={i}></button>;
+        })}
+      </div>
+    </div>
+    <p class="what">{site.descriptor}<span class="hint js-only">Seven characters, seven projects. Pick a&nbsp;letter.</span></p>
   </div>
-
-  <figure class="show">
-    <div class="stage" data-crops><LightScene eager /></div>
-    <figcaption>
-      <span class="num">{first.number} / 0{projects.length}</span>
-      <a class="link title" href={withBase(`work/${first.slug}/`)}>{first.name}</a>
-      <button type="button" class="link replay js-only" data-replay>Replay</button>
-    </figcaption>
-  </figure>
 
   <div class="pitch">
-    <p>I build websites that let people try things. Spin a wheel, compare window tint, or find breakfast before the drive over.</p>
+    <h2>Websites built to be experienced.</h2>
+    <p>I design and develop custom websites for businesses that want to stand out, attract customers, and turn visits into inquiries.</p>
     <div class="actions">
-      <a class="button solid" href="#work">Explore all 7 concepts</a>
-      <a class="button" href="#contact">Start a project</a>
+      <a class="button solid" href={withBase('work/')}>View my work <span aria-hidden="true">↗</span></a>
+      <a class="button" href={withBase('contact/?about=demo')}>Get a free demo</a>
     </div>
   </div>
+
+  <figure class="show" data-show>
+    <div class="stage" data-crops>
+      {projects.map((project, i) => (
+        <div class="slide" data-slide={i} data-idle={i ? '' : undefined}>
+          {i === 0 ? <LightScene eager /> : <Picture src={poster(project.slug)} alt={project.alt} widths={[640, 1000, 1500, 1800]} sizes="(min-width: 900px) 68vw, 100vw" formats={['avif', 'webp']} quality={66} />}
+        </div>
+      ))}
+    </div>
+    <figcaption>
+      {projects.map((project, i) => (
+        <p data-line={i} hidden={i > 0}>
+          <span class="num">{project.number} / 0{projects.length}</span>
+          <a class="link title" href={withBase(`work/${project.slug}/`)}>{project.name}</a>
+        </p>
+      ))}
+      <button type="button" class="hold js-only" data-hold>Pause</button>
+    </figcaption>
+  </figure>
 </section>
 
 <script>
   import { show } from '../scripts/light';
-  import { metal, rested, type MetalFrame } from '../scripts/metal';
+  import { metal, over, rested, type MetalFrame } from '../scripts/metal';
   import { moving, onMotion } from '../scripts/prefs';
   import { wipe } from '../scripts/wipe';
 
@@ -68,44 +86,128 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
   const hero = document.querySelector<HTMLElement>('[data-hero]')!;
   const word = hero.querySelector<HTMLElement>('[data-word]')!;
   const crops = hero.querySelector<HTMLElement>('[data-crops]')!;
-  const scene = crops.querySelector<HTMLElement>('[data-scene]')!;
-  const replay = hero.querySelector<HTMLButtonElement>('[data-replay]')!;
-  const lighting = show(scene, () => root.classList.remove('intro', 'playing'));
+  const figure = hero.querySelector<HTMLElement>('[data-show]')!;
+  const slides = [...hero.querySelectorAll<HTMLElement>('[data-slide]')];
+  const lines = [...hero.querySelectorAll<HTMLElement>('[data-line]')];
+  const keys = [...hero.querySelectorAll<HTMLButtonElement>('[data-key]')];
+  const hold = hero.querySelector<HTMLButtonElement>('[data-hold]')!;
+  const lighting = show(slides[0]!.querySelector<HTMLElement>('[data-scene]')!, () => root.classList.remove('intro', 'playing'));
 
   const out = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
-  const REST = rested.lamp;
 
   /** 0 to 450ms: letters rise 18px through the baseline, 30ms apart. The softbox arrives from the right and settles on the N. */
   const entrance = (ms: number): MetalFrame => ({
+    ...rested,
     rise: rested.rise.map((_, i) => out((ms - i * 30) / 300)),
-    lamp: 5.1 + (REST - 5.1) * out((ms - 60) / 1900),
+    lamp: 5.1 + (rested.lamp - 5.1) * out((ms - 60) / 1900),
     power: 1.55 - 0.55 * out((ms - 500) / 1500),
     level: 0.25 + 0.75 * out((ms - 300) / 1500),
-    tilt: 0,
     on: out((ms - 620) / 420),
+  });
+
+  /* The metal. The light walks along the name to the letter of the project on show. */
+  let face: { draw(frame: MetalFrame): void } | undefined;
+  let current = 0;
+  const lamp = { at: rested.lamp, chosen: 0, focus: 0 };
+  let frame = 0;
+  const atTop = () => scrollY < 4;
+  const walk = () => {
+    frame = 0;
+    const to = over(current);
+    const ease = 0.075;
+    lamp.at += (to - lamp.at) * ease;
+    lamp.chosen += (current - lamp.chosen) * (ease * 1.5);
+    lamp.focus += (1 - lamp.focus) * ease;
+    const done = Math.abs(to - lamp.at) < 0.003 && Math.abs(current - lamp.chosen) < 0.004 && lamp.focus > 0.996;
+    if (done) Object.assign(lamp, { at: to, chosen: current, focus: 1 });
+    face!.draw({ ...rested, lamp: lamp.at, chosen: lamp.chosen, focus: lamp.focus, tilt: Math.max(-0.3, Math.min(0.3, (lamp.at - to) * 0.12)) });
+    if (!done && atTop()) frame = requestAnimationFrame(walk);
+  };
+  const lightUp = () => {
+    if (!face || !moving() || !atTop() || !('rest' in word.dataset)) return;
+    word.dataset.live = '';
+    frame ||= requestAnimationFrame(walk);
+  };
+  // Scrolling, the name is a plain picture that simply moves with the page.
+  addEventListener('scroll', () => (atTop() ? lightUp() : delete word.dataset.live), { passive: true });
+
+  /* The projects. The next picture is loaded first, then opens in seven slanted cuts. */
+  let turn = 0;
+  let layer = 1;
+  let opening: Animation | undefined;
+  async function pick(index: number) {
+    if (index === current) return;
+    current = index;
+    const mine = ++turn;
+    keys.forEach((key, i) => key.setAttribute('aria-pressed', String(i === index)));
+    const slide = slides[index]!;
+    slide.style.opacity = '0';
+    slide.style.zIndex = String(++layer);
+    slide.removeAttribute('data-idle');
+    const image = slide.querySelector('img')!;
+    image.loading = 'eager';
+    await image.decode().catch(() => {});
+    if (mine !== turn) return;
+    lines.forEach((line, i) => (line.hidden = i !== index));
+    lightUp();
+    opening?.cancel();
+    if (moving()) {
+      if (index === 0) void lighting.play().catch(() => {});
+      slide.classList.remove('push');
+      void slide.offsetWidth;
+      slide.classList.add('push');
+      opening = wipe(slide, 950, 160);
+      slide.style.opacity = '';
+      await opening.finished.catch(() => {});
+    }
+    slide.style.opacity = '';
+    if (mine !== turn) return;
+    for (const other of slides) if (other !== slide) other.setAttribute('data-idle', '');
+    // The one after this is fetched while there is time.
+    const ahead = slides[(index + 1) % slides.length]!.querySelector('img')!;
+    if (moving() && !paused) ahead.loading = 'eager';
+  }
+
+  /* Taking turns. Stops for a pointer, for the keyboard, off screen, and for the Pause button. */
+  const EACH = 5600;
+  let paused = false;
+  let over_ = false;
+  let started = false;
+  let clock = 0;
+  const idle = () => paused || over_ || !moving() || document.hidden || !atTop() || figure.contains(document.activeElement) || keys.includes(document.activeElement as HTMLButtonElement);
+  const next = (wait = EACH) => {
+    clearTimeout(clock);
+    if (!started) return;
+    clock = window.setTimeout(() => {
+      if (!idle()) void pick((current + 1) % slides.length);
+      next();
+    }, wait);
+  };
+  for (const area of [figure, keys[0]!.parentElement!]) {
+    area.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') over_ = true; });
+    area.addEventListener('pointerleave', () => { over_ = false; next(); });
+  }
+  let rest = 0;
+  keys.forEach((key, i) => {
+    key.addEventListener('click', () => { clearTimeout(rest); void pick(i); next(); });
+    key.addEventListener('pointerenter', (event) => { if (event.pointerType === 'mouse') rest = window.setTimeout(pick, 130, i); });
+    key.addEventListener('pointerleave', () => clearTimeout(rest));
+  });
+  hold.addEventListener('click', () => {
+    paused = !paused;
+    hold.textContent = paused ? 'Play' : 'Pause';
+    hero.toggleAttribute('data-paused', paused);
+    if (!paused) { void pick((current + 1) % slides.length); hold.blur(); }
+    next();
   });
 
   async function start() {
     const small = innerWidth < 700;
     // Both light engines load side by side, so the wordmark and the car are lit in one take.
-    const [face] = await Promise.all([
+    [face] = await Promise.all([
       metal(word.querySelector('canvas')!, (small ? word.dataset.mapSmall : word.dataset.map)!),
       root.classList.contains('intro') ? lighting.prepare().catch(() => {}) : null,
     ]);
-    let frame = 0;
-    let aim = REST;
-    let lamp = REST;
-    let seen = true;
-    const settle = () => {
-      frame = 0;
-      lamp += (aim - lamp) * 0.085;
-      if (Math.abs(aim - lamp) < 0.002) lamp = aim;
-      face.draw({ ...rested, lamp, tilt: (REST - lamp) * 0.05 });
-      if (lamp !== aim && seen && moving()) frame = requestAnimationFrame(settle);
-    };
-    const wake = () => (frame ||= requestAnimationFrame(settle));
-    new IntersectionObserver(([entry]) => (seen = entry!.isIntersecting)).observe(word);
-
     if (root.classList.contains('intro')) {
       root.classList.add('playing');
       let began = 0;
@@ -115,104 +217,101 @@ const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 1
         const step = (now: number) => {
           began ||= now;
           const ms = now - began;
-          face.draw(ms > 2000 || !moving() ? rested : entrance(ms));
+          face!.draw(ms > 2000 || !moving() ? rested : entrance(ms));
           word.dataset.live = '';
           if (ms > 2000 || !moving()) done();
           else requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
       });
-    } else {
-      face.draw(rested);
-      word.dataset.live = '';
-    }
-
-    // The light follows the pointer along the metal.
-    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      hero.addEventListener('pointermove', (event) => {
-        if (!moving()) return;
-        aim = REST + (event.clientX / innerWidth - 0.25) * 2.9;
-        wake();
-      }, { passive: true });
-      hero.addEventListener('pointerleave', () => { aim = REST; if (moving()) wake(); });
-    }
-    let width = innerWidth;
-    addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; wake(); } });
-    word.querySelector('canvas')!.addEventListener('webglcontextlost', () => delete word.dataset.live);
+    } else face.draw(rested);
+    word.dataset.rest = '';
+    if (!moving() || !atTop()) delete word.dataset.live;
+    lightUp();
+    word.querySelector('canvas')!.addEventListener('webglcontextlost', () => { face = undefined; delete word.dataset.live; });
   }
+  let width = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; lightUp(); } });
 
-  // Turned off, the page keeps its photograph of the same frame.
   let ready = false;
   const begin = () => {
-    replay.hidden = !moving();
+    hold.hidden = !moving();
     if (!moving() || ready) return;
     ready = true;
-    start().catch(() => root.classList.remove('intro', 'playing'));
+    const intro = root.classList.contains('intro');
+    void start().catch(() => root.classList.remove('intro', 'playing')).finally(() => { started = true; next(intro ? 5200 : EACH); });
   };
   begin();
   onMotion((on) => {
-    if (!on) lighting.stop();
+    if (!on) { lighting.stop(); delete word.dataset.live; }
     begin();
+    if (on) lightUp();
   });
-  replay.addEventListener('click', () => lighting.play().catch(() => (replay.hidden = true)));
 </script>
 
 <style>
-  .hero {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gap);
-    padding-inline: var(--edge);
-  }
-  :where(.hero) > * { grid-column: 1 / -1; }
+  .hero { padding-inline: var(--edge); }
+  .name { position: relative; }
   /* The picture has a 1% margin around the letters. Pulling it out lines the N up with the text below. */
-  .word { position: relative; aspect-ratio: 2400 / 557; margin-inline: -1.02%; }
+  .word { position: relative; aspect-ratio: 2400 / 557; margin-left: -1.02%; }
   .word img, .word canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .word canvas { opacity: 0; }
-  .word[data-live] canvas { opacity: 1; }
-  .word[data-live] img, :global(.intro) .word img { opacity: 0; }
+  .word canvas { opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s; }
+  /* A hair under 1 keeps the canvas out of the graphics card's own overlays, which can cut it off under a fixed bar. */
+  .word[data-live] canvas { opacity: 0.999; visibility: visible; transition: opacity 0.3s; }
+  .word[data-live]:not([data-rest]) canvas { transition: none; }
+  :global(.intro) .word:not([data-rest]) img { opacity: 0; }
+  .keys { position: absolute; inset: 0 0 0 -1.02%; }
+  .keys button { position: absolute; top: 0; height: 100%; padding: 0; border: 0; background: none; }
+  .keys button:last-child { min-width: 30px; }
+  .keys button::after { content: ''; position: absolute; inset: auto 12% -5px; height: 2px; background: var(--blue-lit); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.5s var(--out); }
+  .keys button[aria-pressed='true']::after { transform: none; }
+  :global(.intro) .keys button::after { transform: scaleX(0); }
 
-  .what { font-size: clamp(1.375rem, 1.15rem + 1vw, 1.875rem); font-weight: 600; letter-spacing: -0.028em; line-height: 1.12; text-wrap: balance; }
-  .by { margin-top: 8px; font-size: 1.1875rem; color: var(--silver); }
-  .where { color: var(--muted); }
+  .what { color: var(--titanium); letter-spacing: -0.012em; line-height: 1.35; }
+  .hint { color: var(--muted); }
 
-  .show { position: relative; }
-  .stage { position: relative; overflow: hidden; mix-blend-mode: lighten; }
-  figcaption { display: flex; align-items: center; gap: 0 18px; padding-top: 4px; }
-  figcaption .num { color: var(--muted); }
-  .title { font-weight: 560; white-space: nowrap; }
-  figcaption .num { white-space: nowrap; }
-  @media (max-width: 359px) { figcaption { gap: 10px !important; font-size: 0.9375rem; } }
-  .replay { margin-left: auto; padding: 0; border: 0; background: none; color: var(--titanium); text-decoration: underline; }
-  .pitch p { color: var(--titanium); }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+  .pitch h2 { font-size: clamp(2.125rem, 1.3rem + 2.5vw, 3.75rem); font-weight: 500; letter-spacing: -0.042em; line-height: 1.02; }
+  .pitch p { max-width: 37ch; margin-top: 18px; color: var(--titanium); font-size: clamp(1.0625rem, 0.98rem + 0.36vw, 1.3125rem); line-height: 1.46; letter-spacing: -0.008em; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+
+  .stage { position: relative; overflow: hidden; }
+  .slide { position: absolute; inset: 0; overflow: hidden; background: var(--obsidian); }
+  .slide[data-idle] { display: none; }
+  .slide :global(picture > img) { width: 100%; height: 100%; object-fit: cover; }
+  /* A slow move in, for as long as the picture is on show. */
+  .slide.push > :global(picture) { display: block; height: 100%; animation: push 7s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+  .slide > :global(picture) { display: block; height: 100%; }
+  @keyframes push { from { transform: scale(1.07); } }
+  figcaption { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  figcaption p { display: flex; align-items: center; gap: 0 18px; }
+  figcaption .num { color: var(--muted); white-space: nowrap; }
+  .title { font-weight: 560; }
+  .hold { min-width: 62px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--titanium); text-align: right; text-decoration: underline; text-decoration-color: var(--rule-strong); text-underline-offset: 0.22em; }
 
   @media (max-width: 899px) {
-    .hero { row-gap: 0; padding-top: 10px; }
-    .who { margin-top: 12px; }
-    .where { display: inline-block; }
-    .show { margin: 20px calc(var(--edge) * -1) 0; }
-    .stage { aspect-ratio: 1 / 0.7; max-height: 62svh; width: 100%; }
-    figcaption { padding-inline: var(--edge); }
-    .pitch { margin-top: 12px; }
-    .actions .button { flex: 1 1 auto; }
+    .hero { padding-top: 6px; }
+    .what { margin-top: 12px; font-size: 1rem; }
+    .hint { display: none; }
+    .pitch { margin-top: 22px; }
+    .pitch p { margin-top: 12px; }
+    .actions { margin-top: 20px; gap: 10px; }
+    .actions .button { flex: 1 1 auto; padding-inline: 1em; }
+    .show { margin: 26px calc(var(--edge) * -1) 0; }
+    .stage { aspect-ratio: 16 / 9; }
+    figcaption { min-height: 52px; padding-inline: var(--edge); }
   }
-  @media (max-width: 899px) and (min-aspect-ratio: 1/1) { .stage { aspect-ratio: 2 / 1; max-height: 78svh; } }
-  /* A phone held sideways: a smaller name, so the car starts on the first screen. */
-  @media (max-width: 899px) and (max-height: 480px) { .word { width: 58%; } .who { position: absolute; right: var(--edge); top: calc(var(--header) + 10px); width: 32%; } }
+  /* A phone held sideways: the name gives way to the message. */
+  @media (max-width: 899px) and (max-height: 480px) { .name { width: 52%; } }
 
   @media (min-width: 900px) {
-    .hero {
-      min-height: min(calc(100svh - var(--header)), 1180px);
-      grid-template-rows: auto auto 1fr;
-      padding-bottom: 14px;
-    }
-    .word { margin-bottom: clamp(10px, 1.6svh, 22px); }
-    .who { grid-column: 1 / 5; grid-row: 2; padding-top: 2px; }
-    .show { grid-column: 5 / -1; grid-row: 2 / 4; display: flex; flex-direction: column; margin-right: calc(var(--edge) * -1); }
-    .stage { flex: 1; height: auto; min-height: 340px; mask-image: linear-gradient(90deg, transparent, #000 22%); }
-    figcaption { padding-right: var(--edge); }
-    .pitch { grid-column: 1 / 5; grid-row: 3; align-self: end; padding: 26px 0 52px; }
-    .pitch p { max-width: 34ch; }
+    .hero { display: grid; grid-template: auto minmax(0, 1fr) / repeat(12, minmax(0, 1fr)); column-gap: var(--gap); min-height: min(calc(100svh - var(--header)), 1080px); padding-bottom: 6px; }
+    .top { grid-column: 1 / -1; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--gap); padding-block: 8px clamp(18px, 2.6svh, 30px); }
+    .name { flex: none; width: 81%; }
+    .what { width: 17%; min-width: 150px; padding-bottom: 0.5%; font-size: clamp(0.9375rem, 0.72rem + 0.42vw, 1.125rem); }
+    .hint { display: block; margin-top: 0.7em; }
+    .pitch { grid-column: 1 / 6; grid-row: 2; align-self: center; padding-bottom: 40px; position: relative; z-index: 1; }
+    .show { grid-column: 6 / -1; grid-row: 2; display: flex; flex-direction: column; margin-right: calc(var(--edge) * -1); }
+    .stage { flex: 1; min-height: 340px; }
+    figcaption { min-height: 48px; padding-right: var(--edge); }
   }
 </style>

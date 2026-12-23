@@ -16,7 +16,7 @@ export default defineConfig({
   base: BASE_PATH,
   output: 'static',
   trailingSlash: 'always',
-  integrations: [sitemap({ filter: (page) => !page.includes('/404') })],
+  integrations: [sitemap({ filter: (page) => !/\/404|village-store-diner/.test(page) })],
   // Self-contained: a PostCSS config in a parent folder is not picked up.
   vite: { css: { postcss: { plugins: [] } }, build: { chunkSizeWarningLimit: 900 } },
 });

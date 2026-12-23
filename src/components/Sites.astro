@@ -1,0 +1,20 @@
+---
+/** The real website beside its scene: captures of the live concept on a desktop and on a phone. */
+import { Picture } from 'astro:assets';
+import { capture, type Project } from '../data/projects';
+interface Props { project: Project; eager?: boolean }
+const { project, eager = false } = Astro.props;
+const desktop = capture(project.slug, 'desktop')!;
+const phone = capture(project.slug, 'phone')!;
+const loading = eager ? 'eager' : 'lazy';
+---
+<div class="sites">
+  <Picture src={desktop} alt={`The ${project.name} website on a desktop screen.`} widths={[420, 800, 1200]} sizes="(min-width: 900px) 42vw, 76vw" formats={['avif', 'webp']} quality={70} loading={loading} />
+  <Picture src={phone} alt="The same website on a phone." widths={[180, 390]} sizes="(min-width: 900px) 12vw, 22vw" formats={['avif', 'webp']} quality={70} loading={loading} />
+</div>
+<style>
+  .sites { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.285fr); gap: 10px; }
+  .sites :global(picture) { display: block; min-height: 0; overflow: hidden; background: var(--coal); }
+  .sites :global(picture:first-child) { aspect-ratio: 1.62; }
+  .sites :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+</style>

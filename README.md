@@ -1,6 +1,6 @@
 # Nuvora Web Studio
 
-Portfolio of Youssef Naguib. Seven independent concepts, each with one interaction rebuilt to try on the page. Astro, TypeScript and plain CSS. No analytics, cookies or outside requests.
+Portfolio of Youssef Naguib. Seven independent concepts, each with one interaction rebuilt to try on the page. Live at https://nagweeb.github.io/nuvora-web-studio/. Astro, TypeScript and plain CSS. No analytics or cookies. The only outside request is the contact form, when someone sends it.
 
 ## Run it
 
@@ -17,14 +17,13 @@ node scripts/measure.mjs phone    # lab speed of dist/, or: desktop
 node scripts/screenshots.mjs      # review pictures in docs/screenshots
 ```
 
-## Connect the contact form
+## Contact form
 
-The form does not send yet. It checks the fields and copies the inquiry. Open `src/config/site.ts` and set one of:
+The form sends through [Formspree](https://formspree.io). Its address is in `src/config/site.ts` (`endpoint`). It is public, so never put a private key there.
 
-- `email`: a public address. Visitors get "Open email draft" and "Copy email".
-- `endpoint`: your form's address from [Formspree](https://formspree.io), like `https://formspree.io/f/abcdwxyz`. The button becomes "Send inquiry", with error and retry messages. The address is public, so never put a private key there.
+After publishing, send yourself one test and confirm it if Formspree asks. Then turn on "Restrict to Domain" there, with `nagweeb.github.io`.
 
-The form, the privacy page and the terms page change their wording by themselves. After publishing, send yourself one test, then turn on "Restrict to Domain" in Formspree. Using another service? Change `service` in the same file.
+Changing service? Set `endpoint` and `service` in the same file. With `endpoint` empty, the form only copies the message and says so. The form, the privacy page and the terms page change their wording by themselves.
 
 ## Publish on GitHub Pages
 
@@ -34,13 +33,12 @@ The form, the privacy page and the terms page change their wording by themselves
 
 `.github/workflows/deploy.yml` sets the address by itself for `https://<user>.github.io/<repo>/`. On your own domain, set `SITE_URL` to it and `BASE_PATH` to `/` there.
 
-**The workflow keeps the site out of Google** with `NOINDEX: '1'`. Delete that line when it may be found.
+Google may list the site. To hide it, add `NOINDEX: '1'` next to `SITE_URL` in the workflow. The Village Store page is always hidden.
 
 ## Get found on Google
 
-1. Delete the `NOINDEX` line and publish.
-2. In [Google Search Console](https://search.google.com/search-console), add the address, verify it, and submit `sitemap-index.xml`.
-3. Ask for the home page to be indexed. New sites usually take a few weeks.
+1. In [Google Search Console](https://search.google.com/search-console), add the address, verify it, and submit `sitemap-index.xml`.
+2. Ask for the home page to be indexed. New sites usually take a few weeks.
 
 In a GitHub Pages sub-folder Google ignores `robots.txt`, so submitting the sitemap matters. A domain of its own is better for search.
 
@@ -50,6 +48,7 @@ In a GitHub Pages sub-folder Google ignores `robots.txt`, so submitting the site
 | --- | --- |
 | Name, region, page title, contact | `src/config/site.ts` |
 | Project order, text, links | `src/data/projects.ts` |
+| Pages | `src/pages/`: home, work, services, about, contact, privacy, terms |
 | Project interactions | `src/scenes/` |
 | Privacy and terms | `src/pages/privacy.astro`, `src/pages/terms.astro`, date in `src/layouts/Text.astro` |
 

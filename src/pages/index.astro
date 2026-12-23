@@ -1,9 +1,5 @@
 ---
-import About from '../components/About.astro';
-import Contact from '../components/Contact.astro';
 import Hero from '../components/Hero.astro';
-import Offer from '../components/Offer.astro';
-import Work from '../components/Work.astro';
 import { site } from '../config/site';
 import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/url';
@@ -23,8 +19,4 @@ const facts = {
 <Base title={site.title} description={site.description} home>
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(facts).replace(/</g, '\\u003c')} />
   <Hero />
-  <Work />
-  <About />
-  <Offer />
-  <Contact />
 </Base>

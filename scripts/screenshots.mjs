@@ -6,8 +6,8 @@ const { url, close } = await serve('dist', '/');
 mkdirSync('docs/screenshots', { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const sizes = { desktop: { viewport: { width: 1440, height: 900 } }, phone: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } };
-const slugs = ['exotic-sound-tint', 'princess-restaurant', 'robs-tires', 'klines-restaurant', 'palma-cutz-studio', 'k-bar', 'village-store-diner'];
-const jobs = Object.keys(sizes).flatMap((size) => [['home', ''], ['home-full', '', true], ...slugs.map((slug) => [slug, `work/${slug}/`])].map((job) => [size, ...job]));
+const slugs = ['exotic-sound-tint', 'princess-restaurant', 'robs-tires', 'klines-restaurant', 'palma-cutz-studio', 'k-bar', 'village-store-diner', 'privacy', 'terms'];
+const jobs = Object.keys(sizes).flatMap((size) => [['home', ''], ['work', 'work/', true], ['services', 'services/', true], ['about', 'about/', true], ['contact', 'contact/', true], ...slugs.map((slug) => [slug, /privacy|terms/.test(slug) ? `${slug}/` : `work/${slug}/`])].map((job) => [size, ...job]));
 const work = async () => {
   for (let job = jobs.shift(); job; job = jobs.shift()) {
     const [size, name, path, full] = job;

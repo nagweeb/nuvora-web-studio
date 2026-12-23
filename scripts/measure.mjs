@@ -4,8 +4,8 @@ import { serve } from './serve.mjs';
 const { url, close } = await serve('dist', '/');
 // node scripts/measure.mjs [desktop|phone] [part of a path, or home]
 const [wantDevice = '', wantPath = ''] = process.argv.slice(2);
-const paths = ['', 'work/exotic-sound-tint/', 'work/princess-restaurant/', 'work/robs-tires/', 'work/klines-restaurant/', 'work/palma-cutz-studio/', 'work/k-bar/', 'work/village-store-diner/'].filter((path) => (wantPath === 'home' ? path === '' : path.includes(wantPath)));
-const press = { '': '[data-pick="k-bar"], [data-menu-open]', 'work/exotic-sound-tint/': '.choice label:nth-of-type(3)', 'work/princess-restaurant/': '[data-again]', 'work/robs-tires/': '[data-wheel=right]', 'work/klines-restaurant/': '[data-again]', 'work/palma-cutz-studio/': '[data-cut=high]', 'work/k-bar/': '[data-stamp]', 'work/village-store-diner/': '.sides label:nth-of-type(2)' };
+const paths = ['', 'work/', 'services/', 'about/', 'contact/', 'work/exotic-sound-tint/', 'work/princess-restaurant/', 'work/robs-tires/', 'work/klines-restaurant/', 'work/palma-cutz-studio/', 'work/k-bar/', 'work/village-store-diner/'].filter((path) => (wantPath === 'home' ? path === '' : path.includes(wantPath)));
+const press = { '': '[data-menu-open], [data-hold]', 'work/': '[data-pick="k-bar"], [data-menu-open]', 'services/': 'h1', 'about/': 'h1', 'contact/': '#f-name', 'work/exotic-sound-tint/': '.choice label:nth-of-type(3)', 'work/princess-restaurant/': '[data-again]', 'work/robs-tires/': '[data-wheel=right]', 'work/klines-restaurant/': '[data-again]', 'work/palma-cutz-studio/': '[data-cut=high]', 'work/k-bar/': '[data-stamp]', 'work/village-store-diner/': '.sides label:nth-of-type(2)' };
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
 let stalled = 0;
 const median = (list) => list.sort((a, b) => a - b)[Math.floor(list.length / 2)];

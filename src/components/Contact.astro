@@ -4,9 +4,9 @@ import { withBase } from '../lib/url';
 const mode = contact.endpoint ? 'send' : contact.email ? 'email' : 'copy';
 const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my inquiry' }[mode];
 ---
-<section class="contact wrap" id="contact" aria-labelledby="contact-title">
+<section class="contact wrap" aria-labelledby="contact-title">
   <div class="ask">
-    <h2 class="head" id="contact-title">What should your website&nbsp;do?</h2>
+    <h1 class="head" id="contact-title">What should your website&nbsp;do?</h1>
     <p>Tell me in your own words. A sentence is enough to start.</p>
     {mode === 'copy' && (
       <p class="honest">This page cannot send messages yet. Write your inquiry here, copy it, and reply with it wherever you got this link.</p>
@@ -143,13 +143,11 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
     const button = event.currentTarget as HTMLElement;
     if (await copy(button.dataset.copyEmail!)) button.textContent = 'Copied';
   });
-  document.querySelector('[data-demo]')?.addEventListener('click', () => {
-    if (!value('about')) field('about').value = 'I would like to ask about a free homepage demo.';
-  });
+  if (new URLSearchParams(location.search).get('about') === 'demo' && !value('about')) field('about').value = 'I would like to ask about a free homepage demo.';
 </script>
 
 <style>
-  .contact { display: grid; gap: 40px var(--gap); padding-block: var(--chapter); }
+  .contact { display: grid; gap: 40px var(--gap); padding-block: var(--page-top) var(--chapter); }
   .ask > p { max-width: 34ch; margin-top: 22px; color: var(--titanium); font-size: var(--t-lead); line-height: 1.38; }
   .ask > p.honest { max-width: 44ch; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: var(--t-body); line-height: 1.5; }
   .mail { display: flex; flex-wrap: wrap; gap: 0 22px; }

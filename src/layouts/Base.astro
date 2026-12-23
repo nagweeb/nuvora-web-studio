@@ -35,13 +35,10 @@ const hidden = noindex || !!process.env.NOINDEX;
     <link rel="icon" href={withBase('favicon-32.png')} sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href={withBase('apple-touch-icon.png')} />
     <script is:inline>
-      // Decided before anything is painted. A saved choice wins over the system setting.
+      // Decided before anything is painted. Motion is on unless the visitor's own device asks for less.
       {
         const root = document.documentElement;
-        let saved = null;
-        try { saved = localStorage.getItem('nuvora-motion'); } catch {}
-        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
-        root.classList.replace('no-js', (saved ? saved === 'off' : calm) ? 'still' : 'motion');
+        root.classList.replace('no-js', matchMedia('(prefers-reduced-motion: reduce)').matches ? 'still' : 'motion');
         // Page transitions are a bonus. One that the browser skips is not an error.
         addEventListener('unhandledrejection', (event) => {
           if (/^Transition was (aborted|skipped)/.test(event.reason?.message)) event.preventDefault();

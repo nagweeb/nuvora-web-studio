@@ -3,10 +3,11 @@ import { Picture } from 'astro:assets';
 import { poster, projects } from '../data/projects';
 import { withBase } from '../lib/url';
 import LiveLink from './LiveLink.astro';
+import Sites from './Sites.astro';
 ---
-<section class="work wrap" id="work" aria-labelledby="work-title">
+<section class="work wrap" aria-labelledby="work-title">
   <header>
-    <h2 class="head" id="work-title">Seven sites you can&nbsp;use</h2>
+    <h1 class="head" id="work-title">Seven sites you can&nbsp;use</h1>
     <p>Each one is an independent concept I designed and built around a local business. Preview them here, then open the full site.</p>
   </header>
 
@@ -14,15 +15,16 @@ import LiveLink from './LiveLink.astro';
     <ol>
       {projects.map((project, i) => (
         <li id={project.slug} data-row={project.slug} data-current={i === 0 ? '' : undefined}>
-          <Picture class="thumb" src={poster(project.slug)} alt={project.alt} widths={[480, 800, 1200]} sizes="(max-width: 899px) 100vw, 1px" formats={['avif', 'webp']} quality={64} />
+          <Picture class="thumb" src={poster(project.slug)} alt={project.alt} widths={[480, 800, 1200]} sizes="(max-width: 899px) 100vw, 1px" formats={['avif', 'webp']} quality={64} loading={i ? 'lazy' : 'eager'} />
+          <div class="real"><Sites project={project} /></div>
           <div class="name">
             <span class="num">{project.number}</span>
-            <h3>
+            <h2>
               <span class="plain">{project.name}</span>
               <button type="button" class="pick" data-pick={project.slug} aria-pressed={i === 0 ? 'true' : 'false'}>
                 {project.name}<span class="state" data-state>{i === 0 ? 'Showing' : 'Preview'}</span>
               </button>
-            </h3>
+            </h2>
           </div>
           <p class="what">{project.category}{project.place && `, ${project.place}`}</p>
           <p class="links">
@@ -37,10 +39,11 @@ import LiveLink from './LiveLink.astro';
       <div class="screen" data-screen>
         {projects.map((project, i) => (
           <div class="shot" data-shot={project.slug} data-idle={i ? '' : undefined}>
-            <Picture src={poster(project.slug)} alt={project.alt} widths={[700, 1000, 1500]} sizes="(min-width: 900px) 56vw, 1px" formats={['avif', 'webp']} quality={68} />
+            <Picture src={poster(project.slug)} alt={project.alt} widths={[700, 1000, 1500]} sizes="(min-width: 900px) 56vw, 1px" formats={['avif', 'webp']} quality={68} loading={i ? 'lazy' : 'eager'} />
           </div>
         ))}
       </div>
+      <div class="live">{projects.map((project, i) => <div data-site={project.slug} hidden={i > 0}><Sites project={project} eager={i === 0} /></div>)}</div>
       <figcaption>
         {projects.map((project, i) => <p data-line={project.slug} hidden={i > 0}><span class="num">{project.number} / 07</span>{project.line}</p>)}
       </figcaption>
@@ -71,6 +74,7 @@ import LiveLink from './LiveLink.astro';
       row.querySelector('[data-state]')!.textContent = on ? 'Showing' : 'Preview';
     }
     for (const line of work.querySelectorAll<HTMLElement>('[data-line]')) line.hidden = line.dataset.line !== slug;
+    for (const site of work.querySelectorAll<HTMLElement>('[data-site]')) site.hidden = site.dataset.site !== slug;
     try { sessionStorage.setItem('nuvora-work', slug); } catch { /* Only the way back is lost. */ }
 
     // The next picture is loaded first. A quicker choice cancels this one.
@@ -127,12 +131,12 @@ import LiveLink from './LiveLink.astro';
 </script>
 
 <style>
-  .work { padding-top: clamp(72px, 8vw, 128px); }
+  .work { padding-block: var(--page-top) var(--chapter); }
   header { display: grid; gap: 14px var(--gap); margin-bottom: clamp(32px, 4vw, 60px); }
   header p { max-width: 46ch; color: var(--titanium); }
   .name { display: flex; align-items: baseline; gap: 16px; }
   .name .num { color: var(--muted); }
-  h3 { font-size: var(--t-title); letter-spacing: -0.034em; }
+  h2 { font-size: var(--t-title); letter-spacing: -0.034em; }
   .pick, .stage { display: none; }
   .what { color: var(--muted); }
   .links { display: flex; flex-wrap: wrap; gap: 0 28px; }
@@ -140,12 +144,13 @@ import LiveLink from './LiveLink.astro';
   @media (max-width: 899px) {
     li + li { margin-top: 56px; }
     li :global(.thumb) { width: calc(100% + 2 * var(--edge)); max-width: none; margin-inline: calc(var(--edge) * -1); aspect-ratio: 3 / 2; object-fit: cover; background: var(--coal); }
-    .name { margin-top: 16px; }
+    .real { margin-top: 10px; }
+    .name { margin-top: 18px; }
     .what { margin: 6px 0 4px; }
   }
   @media (min-width: 900px) {
     header { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; }
-    header h2 { grid-column: 1 / 8; }
+    header h1 { grid-column: 1 / 8; }
     header p { grid-column: 8 / -1; padding-bottom: 6px; }
     .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
     ol { grid-column: 1 / 6; }
@@ -155,7 +160,7 @@ import LiveLink from './LiveLink.astro';
     li .plain { display: none; }
     :global(.no-js) li .plain { display: inline; }
     :global(.js-ready) .plain { display: none; }
-    h3 { flex: 1; font-size: clamp(1.375rem, 1rem + 1.05vw, 2rem); }
+    h2 { flex: 1; font-size: clamp(1.375rem, 1rem + 1.05vw, 2rem); }
     .pick { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--titanium); font-weight: inherit; letter-spacing: inherit; line-height: 1.1; text-align: left; transition: color 0.2s; }
     :global(.no-js) .pick { display: none; }
     .state { flex: none; font-size: 0.9375rem; font-weight: 450; letter-spacing: 0; color: var(--muted); }
@@ -167,7 +172,10 @@ import LiveLink from './LiveLink.astro';
     .what, .links { padding-left: calc(2ch + 14px); }
     .links { margin-top: 1px; }
     .stage { grid-column: 6 / -1; display: block; position: sticky; top: calc(var(--header) + 20px); align-self: start; margin-right: calc(var(--edge) * -1); }
-    .screen { position: relative; height: min(calc(100svh - var(--header) - 100px), 46vw); min-height: 320px; overflow: hidden; background: var(--coal); }
+    .screen { position: relative; height: min(calc((100svh - var(--header) - 112px) * 0.54), 30vw); min-height: 240px; overflow: hidden; background: var(--coal); }
+    .real { display: none; }
+    .live { margin: 10px var(--edge) 0 0; }
+    .live :global(.sites) { width: min(100%, calc((100svh - var(--header) - 112px) * 0.46 * 2.14)); }
     .shot { position: absolute; inset: 0; }
     .shot[data-idle] { display: none; }
     .shot :global(img) { width: 100%; height: 100%; object-fit: cover; }

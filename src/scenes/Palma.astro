@@ -1,40 +1,50 @@
 ---
-/** Palma Cutz: pick a cut, look closely, carry it to a booking. The six heads are my own 3D studies. */
+/** Palma Cutz: pick a cut, look closely, carry it to a booking. Licensed stock photographs, not the studio's own work. Sources: docs/assets.md. */
 import '@fontsource/anton/latin-400.css';
 import { getImage, Image } from 'astro:assets';
-import balayage from '../assets/palma/balayage.png';
-import burst from '../assets/palma/burst.png';
-import high from '../assets/palma/high.png';
-import long from '../assets/palma/long.png';
-import low from '../assets/palma/low.png';
-import updo from '../assets/palma/updo.png';
+import balayage from '../assets/palma/balayage.jpg';
+import classic from '../assets/palma/classic.jpg';
+import curls from '../assets/palma/curls.jpg';
+import high from '../assets/palma/high.jpg';
+import highlights from '../assets/palma/highlights.jpg';
+import line from '../assets/palma/line.jpg';
+import updo from '../assets/palma/updo.jpg';
+import waves from '../assets/palma/waves.jpg';
 import Choice from '../components/Choice.astro';
+const pexels = (name: string, user: string) => ({ by: name, link: `https://www.pexels.com/@${user}/`, at: 'Pexels' });
+const unsplash = (name: string, photo: string) => ({ by: name, link: `https://unsplash.com/photos/${photo}`, at: 'Unsplash' });
+// The order matters: it decides which pictures share a row.
 const cuts = [
-  { id: 'high', src: high, kind: 'short', name: 'High skin fade', service: 'High Skin Fade', price: '$35+', time: '50 min', alt: 'A high skin fade seen from behind, short on top and bare below.' },
-  { id: 'balayage', src: balayage, kind: 'long', name: 'Balayage', service: 'Balayage', price: '$200+', time: '4 hr 35 min', alt: 'Long hair seen from behind, brown at the roots and blonde toward the ends.' },
-  { id: 'low', src: low, kind: 'short', name: 'Low skin fade', service: 'Low Skin Fade', price: '$35+', time: '50 min', alt: 'A low skin fade seen from behind, with the length kept further down.' },
-  { id: 'updo', src: updo, kind: 'long', name: 'Updo', service: 'Elegant Updo', price: '$80+', time: '1 hr 30 min', alt: 'Copper hair gathered into a round bun, with loose strands at the neck.' },
-  { id: 'burst', src: burst, kind: 'short', name: 'Burst fade', service: 'Burst Fade or Mohawk', price: '$35+', time: '50 min', alt: 'A burst fade seen from behind, faded around the ear with length down the middle.' },
-  { id: 'long', src: long, kind: 'long', name: 'Blunt long cut', service: 'Women’s Haircut', price: '$30+', time: '45 min', alt: 'Dark hair cut in a straight line at the shoulders.' },
+  { id: 'high', src: high, kind: 'short', name: 'High skin fade', service: 'High Skin Fade', price: '$35+', time: '50 min', alt: 'A high skin fade seen from behind: dark hair on top, bare skin below.', photo: pexels('Ali Aliev', 'ali-aliev-415042') },
+  { id: 'balayage', src: balayage, kind: 'long', name: 'Balayage', service: 'Balayage', price: '$200+', time: '4 hr 35 min', alt: 'Long waves from behind, brown at the roots and ash blonde toward the ends.', photo: unsplash('Lera Kogan', 'person-with-grey-and-black-hair-KBoUUqE97r8') },
+  { id: 'classic', src: classic, kind: 'short', name: 'Classic cut', service: 'Classic Regular Haircut', price: '$30+', time: '40 min', alt: 'A barber working clippers up the back of a copper-colored haircut.', photo: pexels('Antoni Shkraba', 'shkrabaanthony') },
+  { id: 'line', src: line, kind: 'short', name: 'Fade with a line', service: 'Hair Designs', price: '$15+', time: '15 min', alt: 'Clippers finishing a curved line above the ear on a faded cut.', photo: pexels('Brian Silva', 'brian-silva-2158909901') },
+  { id: 'curls', src: curls, kind: 'short', name: 'Curls over a fade', service: 'Medium Skin Fade', price: '$35+', time: '50 min', alt: 'Dark curls above faded sides, seen close from behind.', photo: pexels('Matheus Wladeka', 'mths') },
+  { id: 'updo', src: updo, kind: 'long', name: 'Updo', service: 'Elegant Updo', price: '$80+', time: '1 hr 30 min', alt: 'Copper hair pinned up in loose rolled curls, seen from behind.', photo: unsplash('Enis Yavuz', 'a-woman-with-red-hair-is-getting-her-hair-done-Tzcj26-jHQI') },
+  { id: 'highlights', src: highlights, kind: 'long', name: 'Highlights', service: 'Color and Highlights', price: '$150+', time: '4 hr 30 min', alt: 'Long blonde hair with fine highlights, curled at the ends.', photo: unsplash('“Jessie Dee” Dabrowski', 'person-wearing-black-top-W6cwaL7PMSw') },
+  { id: 'waves', src: waves, kind: 'long', name: 'Cut with waves', service: 'Women’s Haircut', price: '$30+', time: '45 min', alt: 'Shoulder-length dark blonde hair cut in layers and styled in waves.', photo: unsplash('Crystal Clark', 'a-close-up-of-a-person-with-wavy-hair-z50YODyJU4c') },
 ];
-const large = await Promise.all(cuts.map(({ src }) => getImage({ src, width: 1200, format: 'webp', quality: 80 })));
+const large = await Promise.all(cuts.map(({ src }) => getImage({ src, width: Math.min(1600, src.width), format: 'webp', quality: 80 })));
+const medium = await Promise.all(cuts.map(({ src }) => getImage({ src, width: 860, format: 'webp', quality: 78 })));
+const ratio = (src: ImageMetadata) => (src.width / src.height).toFixed(3);
 ---
 <div class="palma" data-palma>
-  <section class="wall" data-vt aria-labelledby="wall-title">
+  <section class="wall" data-vt data-wall aria-labelledby="wall-title">
     <div class="top">
       <h2 id="wall-title">Point at the one you want</h2>
-      <Choice name="length" legend="Show cuts" checked="all" options={[{ value: 'all', label: 'All six' }, { value: 'short', label: 'Fades' }, { value: 'long', label: 'Long hair' }]} />
+      <Choice name="length" legend="Show cuts" checked="all" options={[{ value: 'all', label: 'All eight' }, { value: 'short', label: 'Short' }, { value: 'long', label: 'Long' }]} />
     </div>
     <ul class="cuts">
       {cuts.map((cut, i) => (
-        <li data-kind={cut.kind} style={`--i:${i}`}>
-          <a href={large[i]!.src} data-cut={cut.id} data-name={cut.name} data-service={cut.service} data-price={cut.price} data-time={cut.time} data-alt={cut.alt}>
-            <Image src={cut.src} alt={cut.alt} widths={[360, 640, 900]} sizes="(min-width: 900px) 30vw, 46vw" format="webp" quality={76} loading={i < 4 ? 'eager' : 'lazy'} />
+        <li data-kind={cut.kind} style={`--i:${i};--r:${ratio(cut.src)}`}>
+          <a href={large[i]!.src} data-cut={cut.id} data-name={cut.name} data-service={cut.service} data-price={cut.price} data-time={cut.time}>
+            <Image src={cut.src} alt={cut.alt} widths={[320, 520, 860]} sizes={`(min-width: 900px) ${cut.src.width > cut.src.height ? 32 : 24}vw, ${cut.src.width > cut.src.height ? 60 : 44}vw`} format="webp" quality={74} loading={i < 4 ? 'eager' : 'lazy'} />
             <span>{cut.name}</span>
           </a>
         </li>
       ))}
     </ul>
+    <p class="credit">Licensed stock photographs, not work by Palma Cutz. Photos by {cuts.map((cut, i) => <>{i > 0 && (i === cuts.length - 1 ? ' and ' : ', ')}<a href={cut.photo.link} rel="noopener">{cut.photo.by}</a></>)}, from Pexels and Unsplash.</p>
     <a class="cue js-only" href="#booking"><span>Book it</span><i aria-hidden="true"></i></a>
   </section>
 
@@ -57,7 +67,13 @@ const large = await Promise.all(cuts.map(({ src }) => getImage({ src, width: 120
   </section>
 
   <dialog class="box" data-box aria-label="Haircut gallery">
-    <div class="frame" data-frame><img src={large[0]!.src} loading="lazy" alt="" width="1200" height="1500" data-big /></div>
+    <ul class="track" data-track tabindex="0" aria-label="Pictures">
+      {cuts.map((cut, i) => (
+        <li data-slide={cut.id} style={`--r:${ratio(cut.src)}`}>
+          <img src={large[i]!.src} srcset={`${medium[i]!.src} 860w, ${large[i]!.src} ${Math.min(1600, cut.src.width)}w`} sizes={`min(100vw, calc((100vh - 100px) * ${ratio(cut.src)}))`} loading="lazy" decoding="async" draggable="false" alt={cut.alt} width={cut.src.width} height={cut.src.height} />
+        </li>
+      ))}
+    </ul>
     <div class="bar">
       <p aria-live="polite"><strong data-title></strong><span data-count></span></p>
       <div>
@@ -74,75 +90,149 @@ const large = await Promise.all(cuts.map(({ src }) => getImage({ src, width: 120
   const root = document.querySelector<HTMLElement>('[data-palma]')!;
   const $ = <T extends HTMLElement>(name: string) => root.querySelector<T>(name)!;
   const box = $<HTMLDialogElement>('[data-box]');
-  const big = $<HTMLImageElement>('[data-big]');
+  const track = $('[data-track]');
+  const wall = $('[data-wall]');
   const links = [...root.querySelectorAll<HTMLAnchorElement>('[data-cut]')];
   const shown = () => links.filter((link) => !link.parentElement!.hidden);
+  const slide = (link: HTMLAnchorElement) => $(`[data-slide="${link.dataset.cut}"]`);
+  const picture = (link: HTMLAnchorElement) => slide(link).querySelector('img')!;
   let now = links[0]!;
 
-  const view = (link: HTMLAnchorElement, way = 0) => {
-    now = link;
-    big.src = link.href;
-    big.alt = link.dataset.alt!;
-    $('[data-title]').textContent = link.dataset.name!;
-    $('[data-count]').textContent = `${shown().indexOf(link) + 1} of ${shown().length}`;
-    if (way && moving()) big.animate([{ opacity: 0, transform: `translateX(${way * 28}px)` }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    // The neighbours are fetched ahead so the next step never shows an empty frame.
-    for (const step of [-1, 1]) new Image().src = near(step).href;
+  /** Runs a change so the browser carries each named picture from its old place to its new one. */
+  const morph = (names: () => [HTMLElement, string][], change: () => unknown) => {
+    if (!moving() || !document.startViewTransition) { change(); return; }
+    let named = names();
+    const name = () => named.forEach(([element, value]) => { element.style.viewTransitionName = value; });
+    const clear = () => named.forEach(([element]) => { element.style.viewTransitionName = ''; });
+    wall.style.viewTransitionName = 'none';
+    name();
+    const run = document.startViewTransition(async () => { clear(); await change(); named = names(); name(); });
+    run.ready.catch(() => {});
+    run.finished.finally(() => { clear(); wall.style.viewTransitionName = ''; });
   };
-  const near = (step: number) => { const set = shown(); return set[(set.indexOf(now) + step + set.length) % set.length]!; };
-  const step = (way: number) => view(near(way), way);
 
-  links.forEach((link) => link.addEventListener('click', (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || !box.showModal) return;
-    event.preventDefault();
-    view(link);
-    box.showModal();
-  }));
-  root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((button) => button.addEventListener('click', () => step(Number(button.dataset.step))));
-  box.addEventListener('keydown', (event) => {
-    if (event.key === 'ArrowLeft') step(-1);
-    if (event.key === 'ArrowRight') step(1);
-  });
-  $('[data-close]').addEventListener('click', () => box.close());
-  box.addEventListener('click', (event) => { if (event.target === box) box.close(); });
-  box.addEventListener('close', () => now.focus({ preventScroll: true }));
-  let from: { x: number; y: number } | null = null;
-  const frame = $('[data-frame]');
-  frame.addEventListener('pointerdown', (event) => { if (event.isPrimary) from = { x: event.clientX, y: event.clientY }; });
-  frame.addEventListener('pointerup', (event) => {
-    if (!from) return;
-    const x = event.clientX - from.x;
-    if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(event.clientY - from.y) * 1.4) step(x < 0 ? 1 : -1);
-    from = null;
-  });
-  frame.addEventListener('pointercancel', () => (from = null));
-
-  root.querySelectorAll<HTMLInputElement>('input[name=length]').forEach((input) => input.addEventListener('change', () => {
-    for (const link of links) {
+  /* Filter: the pictures travel to their new places. */
+  root.querySelectorAll<HTMLInputElement>('input[name=length]').forEach((input) => input.addEventListener('change', () => morph(
+    () => shown().map((link) => [link.parentElement!, `cut-${link.dataset.cut}`]),
+    () => links.forEach((link) => {
       const item = link.parentElement!;
       item.hidden = input.value !== 'all' && item.dataset.kind !== input.value;
-      if (!item.hidden && moving()) item.animate([{ opacity: 0, transform: 'scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'cubic-bezier(.2,.7,.2,1)' });
-    }
+      slide(link).hidden = item.hidden;
+    }),
+  )));
+
+  /* Hover: move closer to wherever the mouse is. */
+  links.forEach((link) => link.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const area = link.getBoundingClientRect();
+    link.style.setProperty('--x', `${((event.clientX - area.left) / area.width) * 100}%`);
+    link.style.setProperty('--y', `${((event.clientY - area.top) / area.height) * 100}%`);
   }));
 
+  /* Full screen: a strip that follows the finger and settles on one picture. */
+  let aim = -1;
+  const label = () => {
+    const set = shown();
+    $('[data-title]').textContent = now.dataset.name!;
+    $('[data-count]').textContent = `${set.indexOf(now) + 1} of ${set.length}`;
+    // The neighbours are fetched ahead so the next step never shows an empty frame.
+    for (const way of [-1, 0, 1]) picture(near(way)).loading = 'eager';
+  };
+  const near = (way: number) => { const set = shown(); return set[(set.indexOf(now) + way + set.length) % set.length]!; };
+  const goTo = (link: HTMLAnchorElement, smooth: boolean) => {
+    now = link;
+    aim = shown().indexOf(link);
+    label();
+    track.scrollTo({ left: aim * track.clientWidth, behavior: smooth && moving() ? 'smooth' : 'instant' });
+  };
+  const step = (way: number) => {
+    const set = shown();
+    const next = near(way);
+    goTo(next, Math.abs(set.indexOf(next) - set.indexOf(now)) === 1);
+  };
+  track.addEventListener('scroll', () => {
+    const at = track.scrollLeft / Math.max(1, track.clientWidth);
+    if (aim >= 0) { if (Math.abs(at - aim) < 0.02) aim = -1; return; }
+    const link = shown()[Math.round(at)];
+    if (link && link !== now) { now = link; label(); }
+  }, { passive: true });
+  for (const type of ['touchstart', 'wheel'] as const) track.addEventListener(type, () => (aim = -1), { passive: true });
+  addEventListener('resize', () => box.open && goTo(now, false));
+
+  // A mouse can drag the strip too.
+  let drag: { x: number; left: number } | null = null;
+  track.addEventListener('pointerdown', (event) => {
+    if (event.pointerType !== 'mouse' || event.button) return;
+    aim = -1;
+    drag = { x: event.clientX, left: track.scrollLeft };
+    track.setPointerCapture(event.pointerId);
+    track.dataset.drag = '';
+  });
+  track.addEventListener('pointermove', (event) => { if (drag) track.scrollLeft = drag.left - (event.clientX - drag.x); });
+  const drop = (event: PointerEvent) => {
+    if (!drag) return;
+    const moved = event.clientX - drag.x;
+    const start = Math.round(drag.left / track.clientWidth);
+    drag = null;
+    const set = shown();
+    goTo(set[Math.min(set.length - 1, Math.max(0, Math.abs(moved) > 60 ? start - Math.sign(moved) : start))]!, true);
+    // Snapping comes back once the strip has settled, so it does not jump.
+    setTimeout(() => delete track.dataset.drag, moving() ? 450 : 0);
+  };
+  track.addEventListener('pointerup', drop);
+  track.addEventListener('pointercancel', drop);
+
+  /* Open and close: the picture grows out of the wall and returns to it. */
+  links.forEach((link) => {
+    const warm = () => (picture(link).loading = 'eager');
+    link.addEventListener('pointerenter', warm);
+    link.addEventListener('focus', warm);
+    link.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || !box.showModal) return;
+      event.preventDefault();
+      if (box.open) return;
+      warm();
+      slide(link).style.setProperty('--small', `url("${link.querySelector('img')!.currentSrc}")`);
+      morph(() => [[box.open ? picture(now) : link, 'cut-open']], async () => {
+        box.showModal();
+        goTo(link, false);
+        await Promise.race([picture(link).decode().catch(() => {}), new Promise((done) => setTimeout(done, 160))]);
+      });
+    });
+  });
+  const shut = (after?: () => void) => {
+    if (!box.open) return;
+    morph(() => [[box.open ? picture(now) : now, 'cut-open']], () => {
+      box.close();
+      now.focus({ preventScroll: true });
+      after ? after() : now.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    });
+  };
+  root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((button) => button.addEventListener('click', () => step(Number(button.dataset.step))));
+  box.addEventListener('keydown', (event) => {
+    const way = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (way) { event.preventDefault(); step(way); }
+  });
+  box.addEventListener('cancel', (event) => { event.preventDefault(); shut(); });
+  $('[data-close]').addEventListener('click', () => shut());
+
+  /* Booking: the choice carries its service, time and price. */
   const value = (name: string) => root.querySelector<HTMLInputElement>(`input[name=${name}]:checked`)!.value;
   const book = $<HTMLButtonElement>('[data-book]');
   const done = $('[data-done]');
-  const label = () => { book.textContent = `Hold ${value('day')} at ${value('hour')}`; done.textContent = ''; };
-  root.querySelectorAll('input[name=day], input[name=hour]').forEach((input) => input.addEventListener('change', label));
+  const refresh = () => { book.textContent = `Hold ${value('day')} at ${value('hour')}`; done.textContent = ''; };
+  root.querySelectorAll('input[name=day], input[name=hour]').forEach((input) => input.addEventListener('change', refresh));
   book.addEventListener('click', () => {
     done.textContent = `That is the whole path: ${$('[data-out=service]').textContent}, ${value('day')} at ${value('hour')}. Nothing was sent, because this is a demonstration.`;
   });
   $('[data-pick]').addEventListener('click', () => {
     for (const key of ['service', 'time', 'price']) $(`[data-out=${key}]`).textContent = now.dataset[key]!;
     links.forEach((link) => link.toggleAttribute('data-chosen', link === now));
-    label();
-    const booking = $('#booking');
-    box.addEventListener('close', () => {
-      booking.focus({ preventScroll: true });
-      booking.scrollIntoView({ behavior: moving() ? 'smooth' : 'instant', block: 'start' });
-    }, { once: true });
+    refresh();
     box.close();
+    const booking = $('#booking');
+    booking.focus({ preventScroll: true });
+    booking.scrollIntoView({ behavior: moving() ? 'smooth' : 'instant', block: 'start' });
   });
 </script>
 <style>
@@ -151,14 +241,19 @@ const large = await Promise.all(cuts.map(({ src }) => getImage({ src, width: 120
   .wall { padding: clamp(32px, 4vw, 64px) var(--edge) clamp(40px, 4vw, 64px); }
   .top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px var(--gap); margin-bottom: clamp(22px, 2.6vw, 40px); }
   .top h2 { max-width: 13em; font-size: clamp(2.25rem, 4.8vw, 4.75rem); }
-  .cuts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .cuts a { position: relative; display: block; overflow: hidden; background: #080808; text-decoration: none; }
-  .cuts :global(img) { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; transition: scale 0.9s var(--ease); }
+  /* Rows fill the width, and every picture keeps its own shape. */
+  .cuts { container-type: inline-size; display: flex; flex-wrap: wrap; gap: 8px; }
+  .cuts li { flex: var(--r) 1 calc(var(--r) * 100cqw / 2.28); aspect-ratio: var(--r); }
+  .cuts li[hidden] { display: none; }
+  .cuts a { position: relative; display: block; height: 100%; overflow: hidden; background: #080808; text-decoration: none; }
+  .cuts :global(img) { width: 100%; height: 100%; object-fit: cover; transform-origin: var(--x, 50%) var(--y, 50%); filter: brightness(0.92) saturate(0.94); transition: scale 0.7s var(--ease), filter 0.4s; }
   .cuts span { position: absolute; inset: auto 0 0; padding: 36px 14px 12px; background: linear-gradient(transparent, rgb(0 0 0 / 0.86)); font-weight: 560; }
   .cuts a[data-chosen]::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--gold); }
+  .credit { max-width: 78ch; margin-top: 18px; color: #b0ada7; font-size: 0.875rem; }
   .cuts li { animation: rise 0.8s var(--ease) calc(var(--i) * 70ms) backwards; }
   .top h2 { animation: rise 0.8s var(--ease) backwards; }
-  @media (hover: hover) { .cuts a:hover :global(img) { scale: 1.04; } }
+  @media (hover: hover) { .cuts a:hover :global(img) { scale: 1.45; filter: none; } .cuts a:hover { cursor: zoom-in; } }
+  @media (hover: hover) and (prefers-reduced-motion: reduce) { .cuts a:hover :global(img) { scale: 1; } }
   @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
   .cue { display: inline-flex; align-items: center; gap: 14px; min-height: 48px; margin-top: 20px; text-decoration: none; font-weight: 560; }
   .cue i { position: relative; width: 1px; height: 38px; overflow: hidden; background: #4d4537; }
@@ -177,11 +272,15 @@ const large = await Promise.all(cuts.map(({ src }) => getImage({ src, width: 120
   .small { max-width: 56ch; margin-top: 18px; color: #b0ada7; font-size: 0.9375rem; }
 
   .box { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: #080808; color: #f5f1e8; overscroll-behavior: contain; }
-  .box[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; animation: show 0.3s var(--ease); }
+  .box[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
   .box::backdrop { background: #080808; }
-  @keyframes show { from { opacity: 0; } }
-  .frame { min-height: 0; touch-action: pan-y pinch-zoom; user-select: none; }
-  .frame img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+  .track { container-type: size; display: flex; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; user-select: none; }
+  .track::-webkit-scrollbar { display: none; }
+  .track:focus-visible { outline-offset: -4px; }
+  .track[data-drag] { scroll-snap-type: none; cursor: grabbing; }
+  .track li { flex: 0 0 100cqw; display: grid; place-items: center; height: 100cqh; scroll-snap-align: center; scroll-snap-stop: always; }
+  .track li[hidden] { display: none; }
+  .track img { width: min(100cqw, 100cqh * var(--r)); height: auto; aspect-ratio: var(--r); background: var(--small, #111) 50% / cover; }
   .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; padding: 14px var(--edge) max(18px, env(safe-area-inset-bottom)); border-top: 1px solid #2c2923; }
   .bar p span { margin-left: 14px; color: #b0ada7; }
   .bar div { display: flex; gap: 8px; }
@@ -191,8 +290,8 @@ const large = await Promise.all(cuts.map(({ src }) => getImage({ src, width: 120
   svg { width: 22px; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; }
   @media (max-width: 599px) { .top :global(.choice) { width: 100%; } .bar .pick { flex: 1; } .bar div { width: 100%; } .cuts span { padding: 30px 10px 9px; font-size: 0.9688rem; } }
   @media (min-width: 900px) {
-    .cuts { grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .cuts :global(img) { aspect-ratio: 1; object-position: 50% 30%; }
+    .cuts { gap: 12px; }
+    .cuts li { flex-basis: calc(var(--r) * 100cqw / 4.25); }
     .booking { grid-template-columns: repeat(12, minmax(0, 1fr)); }
     .booking h2 { grid-column: 1 / 6; }
     .slip { grid-column: 7 / -1; }

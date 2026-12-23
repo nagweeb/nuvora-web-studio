@@ -15,7 +15,7 @@ const gpu = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
 const browser = await chromium.launch({ channel: 'chrome', headless: true, args: gpu });
 const slugs = ['exotic-sound-tint', 'princess-restaurant', 'robs-tires', 'klines-restaurant', 'palma-cutz-studio', 'k-bar', 'village-store-diner'];
 const names = ['Exotic Sound & Tint', 'Princess Restaurant', 'Rob’s Tires', 'Kline’s Restaurant', 'Palma Cutz Studio', 'K Bar', 'The Village Store & Diner'];
-const pages = ['', ...slugs.map((slug) => `work/${slug}/`), 'privacy/', 'terms/'];
+const pages = ['', 'work/', 'services/', 'about/', 'contact/', ...slugs.map((slug) => `work/${slug}/`), 'privacy/', 'terms/'];
 
 const tests = [];
 const test = (name, run, options = {}) => tests.push({ name, run, options });
@@ -33,8 +33,9 @@ for (const path of pages) {
     is(await page.locator('h1').count(), 1, 'h1 count');
     const title = await page.title();
     if (path === '') is(title, 'Nuvora Web Studio | Web Design & Development by Youssef Naguib', 'title');
-    if (path.startsWith('work/')) is(title, `${names[slugs.indexOf(path.split('/')[1])]} | Nuvora Web Studio`, 'title');
-    is(await page.locator('link[rel=canonical]').getAttribute('href'), `https://example.github.io${BASE}${path}`, 'canonical');
+    if (/^work\/./.test(path)) is(title, `${names[slugs.indexOf(path.split('/')[1])]} | Nuvora Web Studio`, 'title');
+    if (path.includes('village')) is(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex', 'kept out of search');
+    else is(await page.locator('link[rel=canonical]').getAttribute('href'), `https://example.github.io${BASE}${path}`, 'canonical');
     await page.waitForTimeout(400);
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice']).analyze();
     yes(!violations.length, violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target} ${n.any[0]?.message ?? ''}`).join(' ; ')}`).join('\n'));
@@ -64,8 +65,8 @@ test('links: every internal link and anchor resolves', async (page, go) => {
   yes(seen.size > 15, 'too few links found');
 }, still);
 test('links: seven live concepts, new tab, exact address', async (page, go) => {
-  await go('');
-  const live = await page.$$eval('#work a[target=_blank]', (all) => all.map((a) => [a.href, a.rel, a.textContent.includes('Open live concept')]));
+  await go('work/');
+  const live = await page.$$eval('main a[target=_blank]', (all) => all.map((a) => [a.href, a.rel, a.textContent.includes('Open live concept')]));
   is(live.length, 7, 'live links');
   yes(live.every(([href, rel, text]) => href.startsWith('https://nagweeb.github.io/') && rel === 'noopener' && text), 'a live link is wrong');
 }, still);
@@ -84,28 +85,54 @@ test('404: helpful page with the right status', async (page, go) => {
 }, { ...still, allow: /404/ });
 
 /* Moving around */
-test('home: open a project before the entrance ends, then Back', async (page, go) => {
+test('home: leave before the entrance ends, open a project, then Back twice', async (page, go) => {
   await go('');
+  await page.getByRole('link', { name: 'View my work' }).click();
+  await page.waitForURL('**/work/');
   await page.locator('[data-open="robs-tires"]').click();
   await page.waitForURL('**/work/robs-tires/');
+  await page.goBack();
+  await page.waitForURL('**/work/');
   await page.goBack();
   await page.waitForURL(url);
   yes(!(await page.evaluate(() => document.documentElement.classList.contains('intro'))), 'the entrance must not play again');
   yes(await page.locator('[data-word] img, [data-word] canvas').first().isVisible(), 'wordmark is gone');
-  await page.goForward(); await page.reload();
+  await page.goForward(); await page.goForward(); await page.waitForURL('**/work/robs-tires/'); await page.reload();
   is(await page.locator('h1').textContent(), 'Rob’s Tires', 'refresh');
 });
-test('home: entrance plays once and settles', async (page, go) => {
+test('home: entrance settles, then the projects take turns', async (page, go) => {
   await go('');
   await until(page, () => !/intro|playing/.test(document.documentElement.className));
-  const box = await page.locator('[data-crops]').boundingBox();
-  yes(box.height > 200, 'the car stage has no height');
-  await page.locator('.hero [data-replay]').click();
-  await page.waitForTimeout(5200);
-  yes(await page.evaluate(() => getComputedStyle(document.querySelector('[data-crops]')).clipPath === 'none'), 'the wipe never ended');
+  yes((await page.locator('[data-crops]').boundingBox()).height > 200, 'the stage has no height');
+  await page.waitForFunction(() => document.querySelector('[data-key="1"]').getAttribute('aria-pressed') === 'true', null, { timeout: 15000 });
+  await until(page, () => document.querySelector('[data-line]:not([hidden])').textContent.includes('Princess'));
+  await page.waitForTimeout(1400);
+  is(await page.locator('[data-slide]:not([data-idle])').count(), 1, 'pictures left on the stage');
 });
-test('home: previews change by click and by quick repeated clicks', async (page, go) => {
+test('home: letters choose a project, Pause holds it', async (page, go) => {
   await go('');
+  await until(page, () => 'rest' in document.querySelector('[data-word]').dataset);
+  await page.locator('[data-hold]').click();
+  is(await page.locator('[data-hold]').textContent(), 'Play', 'button');
+  for (const key of [5, 2, 6]) await page.locator(`[data-key="${key}"]`).click();
+  await until(page, () => !document.querySelector('[data-slide="6"]').hasAttribute('data-idle'));
+  await until(page, () => document.querySelector('[data-line]:not([hidden])').textContent.includes('Village'));
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(6500);
+  is(await page.locator('[data-key="6"]').getAttribute('aria-pressed'), 'true', 'moved on while paused');
+});
+test('home: the logo is a whole, plain picture while scrolling', async (page, go) => {
+  await go('');
+  await until(page, () => 'rest' in document.querySelector('[data-word]').dataset);
+  await page.mouse.move(400, 500); await page.mouse.wheel(0, 90);
+  await page.waitForTimeout(700);
+  const seen = await page.evaluate(() => [scrollY, getComputedStyle(document.querySelector('[data-word] canvas')).visibility, getComputedStyle(document.querySelector('[data-word] img')).opacity]);
+  yes(seen[0] > 20, 'did not scroll'); is(seen[1], 'hidden', 'live metal'); is(seen[2], '1', 'picture');
+  await page.mouse.wheel(0, -400); await page.waitForTimeout(500);
+  is(await page.evaluate(() => getComputedStyle(document.querySelector('[data-word] canvas')).visibility), 'visible', 'metal back at the top');
+});
+test('work: previews change by click and by quick repeated clicks', async (page, go) => {
+  await go('work/');
   for (const slug of ['k-bar', 'palma-cutz-studio', 'robs-tires']) await page.locator(`[data-pick="${slug}"]`).click();
   await until(page, () => !document.querySelector('[data-shot="robs-tires"]').hasAttribute('data-idle'));
   await page.waitForTimeout(700);
@@ -125,10 +152,10 @@ test('menu: opens, traps, closes by button, Escape and link', async (page, go) =
   yes(await open.evaluate((e) => e === document.activeElement), 'focus did not return');
   await open.click();
   await page.locator('#menu .big a', { hasText: 'About' }).click();
-  await page.waitForURL('**/#about');
+  await page.waitForURL('**/about/');
 }, phone);
-test('keyboard: skip link, then every stop on the home page has a visible focus', async (page, go) => {
-  await go('');
+test('keyboard: skip link, then every stop on the work page has a visible focus', async (page, go) => {
+  await go('work/');
   await page.keyboard.press('Tab');
   is(await page.evaluate(() => document.activeElement.textContent), 'Skip to content', 'first stop');
   await page.keyboard.press('Enter');
@@ -248,17 +275,20 @@ test('palma: filter, open, step, choose and book without sending', async (page, 
   page.on('request', (request) => request.method() !== 'GET' && sent.push(request.url()));
   await go('work/palma-cutz-studio/');
   await page.locator('input[name=length][value=long]').check({ force: true });
-  is(await page.locator('.cuts li:visible').count(), 3, 'long hair');
+  await page.waitForTimeout(700);
+  is(await page.locator('.cuts li:visible').count(), 4, 'long hair');
   const first = page.locator('[data-cut=balayage]');
   await first.click();
+  await page.waitForTimeout(800);
   is(await page.locator('[data-title]').textContent(), 'Balayage', 'open');
   await page.keyboard.press('ArrowRight');
   is(await page.locator('[data-title]').textContent(), 'Updo', 'arrow key');
   await page.locator('[data-step="-1"]').click();
-  is(await page.locator('[data-count]').textContent(), '1 of 3', 'count');
+  is(await page.locator('[data-count]').textContent(), '1 of 4', 'count');
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(700);
   yes(await first.evaluate((e) => e === document.activeElement), 'focus did not return to the picture');
-  await first.click(); await page.keyboard.press('ArrowRight');
+  await first.click(); await page.waitForTimeout(800); await page.keyboard.press('ArrowRight');
   await page.locator('[data-pick]').click();
   is(await page.locator('[data-out=service]').textContent(), 'Elegant Updo', 'service');
   is(await page.locator('[data-out=price]').textContent(), '$80+', 'price');
@@ -296,17 +326,37 @@ test('village: search stays in reach, filters, clears, switches sides', async (p
 }, phone);
 
 /* Preferences and failures */
-test('motion: the switch works, lasts, and stills every page', async (page, go) => {
+test('motion: on by default, no switch, follows the device while open', async (page, go) => {
   await go('');
-  await page.locator('.header [data-motion-toggle]').click();
-  for (const path of pages) {
-    await go(path);
-    await page.waitForTimeout(150);
-    is(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length), 0, `running animations on /${path}`);
-  }
-  await page.locator('.header [data-motion-toggle]').click();
-  yes(await page.evaluate(() => document.documentElement.classList.contains('motion')), 'did not switch back on');
+  const state = () => page.evaluate(() => /\b(motion|still)\b/.exec(document.documentElement.className)[1]);
+  is(await state(), 'motion', 'at first');
+  is(await page.locator('[data-motion-toggle]').count(), 0, 'switches');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await until(page, () => document.documentElement.classList.contains('still'));
+  yes(await page.locator('[data-word] img, [data-word] canvas').first().isVisible(), 'wordmark is gone');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await until(page, () => document.documentElement.classList.contains('motion'));
 });
+test('home: only the cover, and the note about concepts is on Terms', async (page, go) => {
+  await go('');
+  const text = await page.locator('body').innerText();
+  yes(!/Based in Maryland|commissioned|endorsed/.test(text), 'old lines are still there');
+  is(await page.locator('main section').count(), 1, 'sections on the home page');
+  await go('terms/');
+  yes(/None was commissioned/.test(await page.locator('main').innerText()), 'the note is missing on Terms');
+}, still);
+test('home: Get a free demo fills in the contact form', async (page, go) => {
+  await go('');
+  await page.getByRole('link', { name: 'Get a free demo' }).click();
+  await page.waitForURL('**/contact/**');
+  yes((await page.locator('#f-about').inputValue()).includes('free homepage demo'), 'not filled in');
+}, still);
+test('services: the demo link fills in the contact form', async (page, go) => {
+  await go('services/');
+  await page.getByRole('link', { name: 'Ask about a free homepage demo' }).click();
+  await page.waitForURL('**/contact/**');
+  yes((await page.locator('#f-about').inputValue()).includes('free homepage demo'), 'not filled in');
+}, still);
 test('reduced motion: everything is finished at once', async (page, go) => {
   for (const path of pages) {
     await go(path);
@@ -322,37 +372,27 @@ for (const path of pages) test(`no JavaScript /${path}: content and links are th
   if (path.includes('klines')) yes(await page.getByText('Belgian Waffle').isVisible(), 'menu is hidden');
   if (path.includes('klines')) is(await page.locator('.burger').evaluate((e) => getComputedStyle(e).visibility), 'visible', 'burger');
 }, { javaScriptEnabled: false });
-test('contact: checks, keeps your words, copies honestly', async (page, go) => {
-  await go('#contact');
+test('contact: checks, failure keeps everything, retry sends once', async (page, go) => {
+  const sent = [];
+  await page.route(/formspree\.io\/f\//, (route) => { sent.push(route.request().postData()); return route.fulfill({ status: sent.length === 1 ? 500 : 200, headers: { 'access-control-allow-origin': '*' }, body: '{}' }); });
+  await go('contact/');
   await page.locator('[data-send]').click();
   yes(await page.locator('#f-name').evaluate((e) => e === document.activeElement), 'focus not on the first problem');
   is(await page.locator('[data-error]:not(:empty)').count(), 3, 'messages');
   await page.locator('#f-name').fill('Test Person'); await page.locator('#f-email').fill('test@example'); await page.locator('#f-about').fill('A menu people can search.');
   await page.locator('[data-send]').click();
   is(await page.locator('[data-error]:not(:empty)').count(), 1, 'email message');
+  is(sent.length, 0, 'sent before it was right');
   await page.locator('#f-email').fill('test@example.com');
   await page.locator('[data-send]').click();
-  yes((await page.locator('[data-out]').inputValue()).includes('A menu people can search.'), 'inquiry missing');
-  yes(!/^Sent/.test(await page.locator('[data-status]').textContent()), 'claims it was sent');
-}, still);
-test('contact: failure keeps everything, retry sends once', async (page, go) => {
-  let tries = 0;
-  await page.route('https://form.test/**', (route) => (++tries === 1 ? route.fulfill({ status: 500 }) : route.fulfill({ status: 200, body: '{}' })));
-  await go('#contact');
-  await page.evaluate(() => {
-    const form = document.querySelector('[data-form]');
-    form.dataset.mode = 'send'; form.dataset.endpoint = 'https://form.test/x';
-    form.insertAdjacentHTML('beforeend', '<input name="_gotcha" hidden>');
-  });
-  await page.locator('#f-name').fill('Test Person'); await page.locator('#f-email').fill('test@example.com'); await page.locator('#f-about').fill('A menu.');
-  await page.locator('[data-send]').click();
   await until(page, () => document.querySelector('[data-status]').dataset.tone === 'bad');
-  is(await page.locator('#f-about').inputValue(), 'A menu.', 'words kept');
+  is(await page.locator('#f-about').inputValue(), 'A menu people can search.', 'words kept');
   is(await page.locator('[data-send]').textContent(), 'Try again', 'button');
   await page.locator('[data-send]').click();
   await until(page, () => document.querySelector('[data-status]').dataset.tone === 'good');
-  is(tries, 2, 'requests');
-}, { ...still, allow: /500|form\.test/ });
+  is(sent.length, 2, 'requests');
+  yes(['Test Person', 'test@example.com', 'A menu people can search.'].every((text) => sent[1].includes(text)), 'something was not sent');
+}, { ...still, allow: /500/ });
 
 /* Run, a few at a time */
 const queue = tests.filter(({ name }) => !only || new RegExp(only).test(name));
@@ -361,6 +401,8 @@ const work = async () => {
   for (let next = queue.shift(); next; next = queue.shift()) {
     const { name, run, options: { allow, ...options } } = next;
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+    // No test may ever reach the real form.
+    await context.route(/formspree\.io\/f\//, (route) => route.abort());
     const page = await context.newPage();
     page.setDefaultTimeout(12000);
     const errors = [];

@@ -3,13 +3,15 @@ import { Image } from 'astro:assets';
 import metal from '../assets/brand/n-small.png';
 import { projects } from '../data/projects';
 import { withBase } from '../lib/url';
-import MotionToggle from './MotionToggle.astro';
 interface Props { home?: boolean }
 const { home = false } = Astro.props;
 const links = [
-  { href: withBase('#work'), label: 'Work' },
-  { href: withBase('#about'), label: 'About' },
+  { href: withBase('work/'), label: 'Work' },
+  { href: withBase('services/'), label: 'Services' },
+  { href: withBase('about/'), label: 'About' },
 ];
+const contact = withBase('contact/');
+const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined);
 ---
 <header class="header">
   <a class="mark" href={withBase()} aria-label="Nuvora Web Studio home">
@@ -17,9 +19,8 @@ const links = [
     <span aria-hidden="true">{home ? 'Studio' : <>Nuvora <i>Web Studio</i></>}</span>
   </a>
   <nav class="bar" aria-label="Main">
-    <MotionToggle />
-    {links.map(({ href, label }) => <a class="plain" href={href}>{label}</a>)}
-    <a class="cta" href={withBase('#contact')}>Start a project</a>
+    {links.map(({ href, label }) => <a class="plain" href={href} aria-current={here(href)}>{label}</a>)}
+    <a class="cta button" href={contact} aria-current={here(contact)}>Start a project</a>
   </nav>
   <button type="button" class="open js-only" aria-haspopup="dialog" aria-controls="menu" data-menu-open>Menu</button>
 </header>
@@ -31,14 +32,13 @@ const links = [
   </div>
   <nav aria-label="Menu">
     <ul class="big">
-      {links.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}
-      <li><a href={withBase('#contact')}>Start a project</a></li>
+      {links.map(({ href, label }) => <li><a href={href} aria-current={here(href)}>{label}</a></li>)}
+      <li><a href={contact} aria-current={here(contact)}>Start a project</a></li>
     </ul>
     <ol class="all">
       {projects.map((project) => <li><a href={withBase(`work/${project.slug}/`)}><span class="num">{project.number}</span>{project.name}</a></li>)}
     </ol>
   </nav>
-  <MotionToggle />
 </dialog>
 
 <script>
@@ -66,8 +66,13 @@ const links = [
   .bar { display: flex; align-items: center; gap: clamp(18px, 2.4vw, 36px); font-size: 1rem; }
   .bar a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
   .plain { color: var(--titanium); transition: color 0.2s; }
-  .cta { padding-inline: 1.1em; border: 1px solid var(--rule-strong); border-radius: 3px; font-weight: 540; transition: border-color 0.2s; }
-  @media (hover: hover) { .plain:hover { color: var(--silver); } .cta:hover { border-color: var(--silver); } }
+  .bar .plain { position: relative; }
+  .plain[aria-current], .cta[aria-current] { color: var(--silver); }
+  .cta[aria-current] { border-color: var(--silver); }
+  /* The same lit edge that marks the chosen project. */
+  .plain[aria-current]::after { content: ''; position: absolute; inset: auto 0 5px; height: 1px; background: linear-gradient(90deg, var(--blue-lit), var(--silver) 60%); }
+  .bar .cta { padding-inline: 1.1em; }
+  @media (hover: hover) { .plain:hover { color: var(--silver); } }
   .open {
     display: none; min-height: 44px; padding: 0 1.1em; border: 1px solid var(--rule-strong); border-radius: 3px; background: none; font-size: 1rem; font-weight: 540;
   }
@@ -80,6 +85,7 @@ const links = [
   .menu a { text-decoration: none; }
   .big { padding-block: 20px 22px; border-bottom: 1px solid var(--rule); }
   .big a { display: flex; align-items: center; min-height: 58px; font-size: 2rem; font-weight: 620; letter-spacing: -0.03em; }
+  .big a[aria-current] { color: var(--blue-lit); }
   .all { padding-block: 14px; }
   .all a { display: flex; align-items: center; gap: 14px; min-height: 46px; color: var(--titanium); }
   .all .num { color: var(--muted); }

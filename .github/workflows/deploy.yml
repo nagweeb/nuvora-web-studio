@@ -23,8 +23,6 @@ jobs:
     env:
       SITE_URL: https://${{ github.repository_owner }}.github.io
       BASE_PATH: /${{ github.event.repository.name }}
-      # Remove this line when the site may appear in Google.
-      NOINDEX: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

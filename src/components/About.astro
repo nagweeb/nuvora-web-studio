@@ -12,19 +12,20 @@ const examples = [
   { slug: 'village-store-diner', text: 'For a country diner, it meant a menu search that never leaves your thumb.' },
 ];
 ---
-<section class="about wrap" id="about" aria-labelledby="about-title">
+<section class="about wrap" aria-labelledby="about-title">
   <div class="metal" data-n>
     <div class="scene" data-scene data-shop={shop} data-maps={maps}>
-      <Image src={n} alt="The Nuvora N, folded from brushed titanium with a blue light under its diagonal." widths={[480, 800, 1134]} sizes="(min-width: 900px) 40vw, 88vw" format="webp" quality={82} />
+      <Image src={n} alt="The Nuvora N, folded from brushed titanium with a blue light under its diagonal." widths={[480, 800, 1134]} loading="eager" sizes="(min-width: 900px) 40vw, 88vw" format="webp" quality={82} />
       <canvas aria-hidden="true"></canvas>
     </div>
   </div>
   <div class="text">
-    <h2 class="head" id="about-title">I’m Youssef.</h2>
+    <h1 class="head" id="about-title">I’m Youssef.</h1>
     <p class="lead">I run Nuvora Web Studio from Maryland. I design and build every website myself. I start with the thing your customer came to do, then design the page around it.</p>
     <ul>
       {examples.map(({ slug, text }) => <li><a href={withBase(`work/${slug}/`)}>{text}</a></li>)}
     </ul>
+    <p class="next"><a class="link" href={withBase('services/')}>What you can ask me for</a> <a class="link" href={withBase('contact/')}>Start a project</a></p>
   </div>
 </section>
 <script>
@@ -45,7 +46,7 @@ const examples = [
   }
 </script>
 <style>
-  .about { display: grid; gap: 28px var(--gap); padding-top: var(--chapter); }
+  .about { display: grid; gap: 28px var(--gap); padding-block: var(--page-top) var(--chapter); }
   .metal { position: relative; aspect-ratio: 1; max-width: 400px; margin-inline: -5%; overflow: hidden; }
   .scene { position: absolute; inset: 0; }
   .scene :global(img), .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 50%; mix-blend-mode: lighten; }
@@ -57,6 +58,7 @@ const examples = [
   ul { margin-top: 34px; border-bottom: 1px solid var(--rule); }
   li { border-top: 1px solid var(--rule); }
   li a { display: block; padding: 17px 0; color: var(--titanium); text-decoration: none; transition: color 0.2s; }
+  .next { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 26px; }
   @media (hover: hover) { li a:hover { color: var(--silver); text-decoration: underline; text-decoration-color: var(--rule-strong); } }
   @media (min-width: 900px) {
     .about { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }

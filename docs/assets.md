@@ -10,8 +10,23 @@ What the built site contains, where it came from, and what was left out.
 | Titanium N | `src/assets/brand/n*`, favicon, touch icon | Youssef's supplied logo picture (`art/source/n-titanium.png`), cut out |
 | Coupe, interior, wheels, speaker | `src/assets/car/` | Own Blender models (`art/blender/car.py`, `car-side.py`, `sub.py`), light graded in `scripts/make-car-assets.py`. Not a real make or model |
 | Milkshake and pour | `src/assets/princess/`, `public/princess/pour.mp4` | Own Blender model (`art/blender/shake.py`) |
-| Haircuts | `src/assets/palma/` | Own Blender models (`art/blender/hair.py`). Not photographs of people |
-| Previews and share pictures | `src/assets/posters/`, `public/og/` | Taken from this site by `scripts/make-posters.mjs` |
+| Honey jars | `src/assets/posters/village-store-diner.png` | Own Blender model (`art/blender/honey.py`, label from `label.mjs`). Not the store's product |
+| Previews and share pictures | `src/assets/posters/`, `public/og/` | Taken from this site by `scripts/make-posters.mjs`, except the honey jars and the three Palma photographs |
+
+## Licensed stock photographs
+
+Used in the Palma Cutz gallery and its previews, credited there, and described as stock, not as the studio's work. Downloaded December 22, 2026. The [Pexels License](https://www.pexels.com/license/) and the [Unsplash License](https://unsplash.com/license) allow free commercial use and changes, without required credit. No picture shows a full face. Do not sell the pictures on their own or suggest the people in them recommend anyone.
+
+| File in `src/assets/palma/` | Photographer | Source |
+| --- | --- | --- |
+| `high.jpg` | Ali Aliev | [Pexels 12074386](https://www.pexels.com/photo/back-view-of-man-with-black-hair-12074386/) |
+| `classic.jpg` | Antoni Shkraba | [Pexels 4625626](https://www.pexels.com/photo/man-getting-a-haircut-4625626/) |
+| `line.jpg` | Brian Silva | [Pexels 39559270](https://www.pexels.com/photo/barber-perfecting-a-fade-haircut-close-up-39559270/) |
+| `curls.jpg` | Matheus Wladeka | [Pexels 6487911](https://www.pexels.com/photo/mans-close-crop-hairstyle-6487911/) |
+| `balayage.jpg` | Lera Kogan | [Unsplash KBoUUqE97r8](https://unsplash.com/photos/person-with-grey-and-black-hair-KBoUUqE97r8) |
+| `updo.jpg` | Enis Yavuz | [Unsplash Tzcj26-jHQI](https://unsplash.com/photos/a-woman-with-red-hair-is-getting-her-hair-done-Tzcj26-jHQI) |
+| `highlights.jpg` | "Jessie Dee" Dabrowski | [Unsplash W6cwaL7PMSw](https://unsplash.com/photos/person-wearing-black-top-W6cwaL7PMSw) |
+| `waves.jpg` | Crystal Clark | [Unsplash z50YODyJU4c](https://unsplash.com/photos/a-close-up-of-a-person-with-wavy-hair-z50YODyJU4c) |
 
 ## Carried over from the seven concepts
 
@@ -32,7 +47,7 @@ What the built site contains, where it came from, and what was left out.
 | Exotic | The shop's vehicle photos, the photo gallery with its filters and zoom | Own 3D coupe |
 | Princess | The restaurant's and guests' photos, the photo of the old storefront | Own 3D milkshake |
 | Kline's | Restaurant sign, building and mug photos, other guests' food photos | Burger animation only |
-| Palma | The studio's Instagram, Google and Booksy photos | Own 3D haircuts |
+| Palma | The studio's Instagram, Google and Booksy photos | Licensed stock photographs |
 | K Bar | Food and building photos | Type, ticket and stamp |
 | Village | Food and building photos | Drawn map and menu |
 

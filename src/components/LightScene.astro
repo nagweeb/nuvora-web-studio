@@ -1,28 +1,21 @@
 ---
 /** The coupe under one moving light. My own model and render, with the timing of the original hero. */
 import { getImage } from 'astro:assets';
-import tall from '../assets/car/tall.png';
-import tallMaps from '../assets/car/tall-maps.png';
-import tallShop from '../assets/car/tall-shop.png';
 import wide from '../assets/car/wide.png';
 import wideMaps from '../assets/car/wide-maps.png';
 import wideShop from '../assets/car/wide-shop.png';
 import { projects } from '../data/projects';
 
 interface Props { eager?: boolean; sizes?: string }
-const { eager = false, sizes = '(min-width: 900px) 68vw, 200vh' } = Astro.props;
+const { eager = false, sizes = '(min-width: 900px) 68vw, 116vw' } = Astro.props;
 const set = async (src: ImageMetadata, widths: number[], format: 'avif' | 'webp') =>
   (await getImage({ src, widths, format, quality: format === 'avif' ? 62 : 78, width: widths.at(-1)! })).srcSet.attribute;
 const layer = async (src: ImageMetadata, quality: number) => (await getImage({ src, format: 'webp', quality })).src;
-const phone = '(max-width: 899px) and (max-aspect-ratio: 1/1)';
-const w = [900, 1300, 1800, 2400];
-const t = [480, 760, 1000, 1240];
+const w = [640, 900, 1300, 1800, 2400];
 const fallback = await getImage({ src: wide, width: 1600, format: 'webp', quality: 78 });
 ---
-<div class="scene" data-scene data-tall={phone} data-shop={await layer(wideShop, 76)} data-maps={await layer(wideMaps, 90)} data-shop-tall={await layer(tallShop, 76)} data-maps-tall={await layer(tallMaps, 90)}>
+<div class="scene" data-scene data-shop={await layer(wideShop, 76)} data-maps={await layer(wideMaps, 90)}>
   <picture>
-    <source media={phone} type="image/avif" srcset={await set(tall, t, 'avif')} sizes="103vw" />
-    <source media={phone} type="image/webp" srcset={await set(tall, t, 'webp')} sizes="103vw" />
     <source type="image/avif" srcset={await set(wide, w, 'avif')} sizes={sizes} />
     <source type="image/webp" srcset={await set(wide, w, 'webp')} sizes={sizes} />
     <img src={fallback.src} width="2400" height="1200" alt={projects[0]!.alt} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} />
@@ -37,5 +30,6 @@ const fallback = await getImage({ src: wide, width: 1600, format: 'webp', qualit
   .scene[data-light='on'] canvas { opacity: 1; }
   .scene[data-light='resting'] canvas { opacity: 0; transition: opacity 0.4s; }
   :global(.intro) .scene:not([data-light]) img { opacity: 0; }
-  @media (max-width: 899px) and (max-aspect-ratio: 1/1) { img { object-position: 0 78%; } }
+  /* The whole car fits the frame on a phone. */
+  @media (max-width: 899px) { img { object-position: 88% 74%; } }
 </style>

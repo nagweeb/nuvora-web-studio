@@ -7,7 +7,7 @@ import surface from '../data/wordmark-surface.json';
 const vertex = `attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}`;
 const fragment = `precision highp float;varying vec2 v;
 uniform sampler2D map;uniform vec2 edge[7];uniform float rise[7];
-uniform float lift,base,lamp,power,level,tilt,on,aspect;
+uniform float lift,base,lamp,power,level,tilt,on,aspect,chosen,focus;
 void main(){
   float slot=0.,up=1.;
   for(int i=0;i<7;i++){if(v.x>=edge[i].x-.0016&&v.x<edge[i].y+.0016){slot=float(i);up=rise[i];}}
@@ -27,6 +27,9 @@ void main(){
   float wide=exp(-d*d/3.4);
   float face=level*(.105+.075*(1.-u.y))+power*(key*.62+wide*.085);
   face*=1.+grain*.62;
+  // While projects take turns, the letter of the one on show is lit and the others step back.
+  float hit=1.-smoothstep(0.,1.,abs(slot-chosen));
+  face*=mix(1.,.62+.46*hit,focus);
   vec2 to=normalize(vec2((p.x-lamp)*.34+tilt,.8));
   float facing=dot(slope,to);
   float rim=smoothstep(.18,.95,facing),shade=smoothstep(.1,.9,-facing);
@@ -35,16 +38,23 @@ void main(){
   vec3 c=titanium*face*(1.-shade*.72)+vec3(1.,.99,.97)*rim*near*(.16*level+.62*power);
   if(slot>5.5){
     vec3 glass=vec3(.004,.022,.98);
-    float body=.62+.38*(1.-u.y)*2.;
+    float body=(.62+.38*(1.-u.y)*2.)*mix(1.,.5+.75*hit,focus);
     c=mix(c*.55,glass*body*(1.-shade*.55)+vec3(.30,.42,1.)*rim*.55+vec3(.05,.10,.5)*key*.5,on);
   }
   c=mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(1./2.4))-.055,step(.0031308,c));
   gl_FragColor=vec4(min(c,1.)*cover,cover);
 }`;
 
-export interface MetalFrame { rise: number[]; lamp: number; power: number; level: number; tilt: number; on: number }
+export interface MetalFrame { rise: number[]; lamp: number; power: number; level: number; tilt: number; on: number; chosen: number; focus: number }
 /** The state the poster was photographed in. */
-export const rested: MetalFrame = { rise: [1, 1, 1, 1, 1, 1, 1], lamp: 0.92, power: 1, level: 1, tilt: 0, on: 1 };
+export const rested: MetalFrame = { rise: [1, 1, 1, 1, 1, 1, 1], lamp: 0.92, power: 1, level: 1, tilt: 0, on: 1, chosen: 0, focus: 0 };
+/** Where the light stands to fall on one letter. Seven characters, the dot included. */
+export const over = (letter: number) => {
+  const [from, to] = surface.edges[letter]!;
+  return ((from! + to!) / 2) * (surface.width / surface.height) + Math.sin(letter * 2.4) * 0.17;
+};
+/** Left and width of each letter, as a share of the picture. */
+export const slots = surface.edges;
 
 export async function metal(canvas: HTMLCanvasElement, source: string) {
   const image = new Image();
@@ -70,7 +80,7 @@ export async function metal(canvas: HTMLCanvasElement, source: string) {
   for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   const u = (name: string) => gl.getUniformLocation(program, name);
-  const at = { rise: u('rise'), lift: u('lift'), lamp: u('lamp'), power: u('power'), level: u('level'), tilt: u('tilt'), on: u('on') };
+  const at = { rise: u('rise'), lift: u('lift'), lamp: u('lamp'), power: u('power'), level: u('level'), tilt: u('tilt'), on: u('on'), chosen: u('chosen'), focus: u('focus') };
   gl.uniform2fv(u('edge'), surface.edges.flat());
   gl.uniform1f(u('base'), surface.baseline);
   gl.uniform1f(u('aspect'), surface.width / surface.height);
@@ -97,7 +107,7 @@ export async function metal(canvas: HTMLCanvasElement, source: string) {
     draw(frame: MetalFrame) {
       fit();
       gl.uniform1fv(at.rise, frame.rise);
-      for (const name of ['lamp', 'power', 'level', 'tilt', 'on'] as const) gl.uniform1f(at[name], frame[name]);
+      for (const name of ['lamp', 'power', 'level', 'tilt', 'on', 'chosen', 'focus'] as const) gl.uniform1f(at[name], frame[name]);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };

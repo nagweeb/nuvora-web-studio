@@ -29,6 +29,7 @@
   --edge: max(var(--gutter), calc((100vw - var(--max)) / 2));
   --gap: clamp(16px, 2vw, 32px);
   --chapter: clamp(88px, 11vw, 176px);
+  --page-top: clamp(36px, 5vw, 84px);
   --header: 64px;
 
   /* The angle of the N, used by every wipe. */
@@ -61,7 +62,7 @@ img { height: auto; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a, button, label, input, select { touch-action: manipulation; }
-h1, h2, h3 { font-weight: 640; letter-spacing: -0.032em; line-height: 1.02; text-wrap: balance; }
+h1, h2, h3 { font-weight: 560; letter-spacing: -0.032em; line-height: 1.04; text-wrap: balance; }
 p { text-wrap: pretty; }
 a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; text-decoration-color: var(--rule-strong); }
 ::selection { background: var(--blue); color: #fff; }
@@ -91,18 +92,24 @@ a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1p
   font-weight: 560;
   letter-spacing: -0.008em;
   text-decoration: none;
-  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  transition: border-color 0.35s, color 0.25s;
+}
+/* Electric blue crosses the button at the angle of the N. */
+.button { position: relative; overflow: hidden; isolation: isolate; }
+.button::before {
+  content: ''; position: absolute; z-index: -1; inset: -1px -45%;
+  background: var(--blue); clip-path: polygon(0 0, 82% 0, 100% 100%, 18% 100%);
+  transform: translateX(-104%); transition: transform 0.55s var(--out);
 }
 .button.solid {
   border-color: transparent;
   background: linear-gradient(100deg, #cfccc6, #f4f3f0 38%, #bdb9b2 74%, #dcdad5) 0 0 / 220% 100% #cfccc6;
   color: #0a0b0c;
-  transition: background-position 0.55s var(--out);
 }
 @media (hover: hover) {
   .link:hover { text-decoration-color: currentColor; }
-  .button:hover { border-color: var(--silver); }
-  .button.solid:hover { background-position: 82% 0; }
+  .button:hover { border-color: var(--blue); color: #fff; }
+  .button:hover::before { transform: none; }
 }
 .button:active { transform: translateY(1px); }
 .button[aria-disabled='true'] { opacity: 0.6; cursor: progress; }
@@ -115,6 +122,7 @@ a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1p
 @media (forced-colors: active) { .button { border-color: ButtonText; } }
 
 @view-transition { navigation: auto; }
+::view-transition { pointer-events: none; }
 ::view-transition-group(*) { animation-duration: 0.42s; animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.24s; }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
