@@ -1,12 +1,11 @@
 ---
 import Hero from '../components/Hero.astro';
 import Closing from '../components/home/Closing.astro';
-import Film from '../components/home/Film.astro';
-import Person from '../components/home/Person.astro';
 import Playground from '../components/home/Playground.astro';
 import Process from '../components/home/Process.astro';
 import Selected from '../components/home/Selected.astro';
 import Services from '../components/home/Services.astro';
+import Studio from '../components/home/Studio.astro';
 import { site } from '../config/site';
 import Base from '../layouts/Base.astro';
 import { withBase } from '../lib/url';
@@ -18,7 +17,7 @@ const facts = {
     { '@type': 'WebSite', '@id': `${home}#website`, url: home, name: site.name, description: site.description, inLanguage: 'en', publisher: { '@id': `${home}#studio` } },
     {
       '@type': 'Organization', '@id': `${home}#studio`, name: site.name, url: home, logo: new URL(withBase('apple-touch-icon.png'), Astro.site).href,
-      description: site.descriptor, founder: { '@type': 'Person', name: site.author }, areaServed: { '@type': 'State', name: site.region },
+      description: site.description, areaServed: { '@type': 'State', name: site.region },
     },
   ],
 };
@@ -26,11 +25,10 @@ const facts = {
 <Base title={site.title} description={site.description} home>
   <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(facts).replace(/</g, '\\u003c')} />
   <Hero />
-  <Film />
   <Selected />
   <Playground />
   <Services />
   <Process />
-  <Person />
+  <Studio />
   <Closing />
 </Base>

@@ -1,6 +1,6 @@
 # Nuvora Web Studio
 
-Portfolio of Youssef Naguib. Seven independent concepts, each with one interaction rebuilt to try on the page, and a home page led by a scroll-controlled film. Live at https://nagweeb.github.io/nuvora-web-studio/. Astro, TypeScript and plain CSS. No analytics or cookies. The only outside request is the contact form, when someone sends it.
+Website of Nuvora Web Studio, an independent web design and development studio in Maryland. Seven independent concepts, each with one interaction rebuilt to try on the page, and a home page that opens with a film of liquid metal. Live at https://nagweeb.github.io/nuvora-web-studio/. Astro, TypeScript and plain CSS. Without a Google Analytics ID there are no cookies and no analytics, and the only outside request is the contact form, when someone sends it.
 
 ## Run it
 
@@ -12,6 +12,7 @@ npm run dev       # http://localhost:4321
 npm run build     # type check, then the finished site in dist/
 npm run preview   # looks at dist/
 npm test          # browser tests, needs Chrome installed
+node scripts/test-consent.mjs     # analytics and consent, with a made-up ID
 npm run links     # are the seven live concepts still up?
 node scripts/measure.mjs phone    # lab speed of dist/, or: desktop
 node scripts/screenshots.mjs      # review pictures in docs/screenshots
@@ -36,10 +37,9 @@ Changing service? Set `endpoint` and `service` in the same file. With `endpoint`
 
 Google may list the site. To hide it, add `NOINDEX: '1'` next to `SITE_URL` in the workflow. The Village Store page is always hidden.
 
-## Get found on Google
+## Analytics and Search Console
 
-1. In [Google Search Console](https://search.google.com/search-console), add the address, verify it, and submit `sitemap-index.xml`.
-2. Ask for the home page to be indexed. New sites usually take a few weeks.
+Both are built in and off until their two values are added as repository variables: `PUBLIC_GA_MEASUREMENT_ID` and `PUBLIC_GOOGLE_SITE_VERIFICATION`. Steps, and where to read the numbers: [docs/analytics.md](docs/analytics.md).
 
 In a GitHub Pages sub-folder Google ignores `robots.txt`, so submitting the sitemap matters. A domain of its own is better for search.
 
@@ -59,16 +59,17 @@ Adding a tool that stores or sends anything (analytics, a map, a booking widget)
 
 ## Change the film
 
-`art/blender/film.py` holds the whole scene, for Blender 4.5: shapes, light, camera and timing. Logo and captures go in, frames come out in `art/out/film`.
+`art/blender/film.py` holds the whole scene, for Blender 4.5: shapes, light, camera and timing. The logo and the captures go in, 469 frames per version come out. Frames 0 to 378 are the film, 379 to 468 the loop it rests on.
 
 ```
-blender -b -P art/blender/film.py -- art/out/film/wide wide 0:288:1 36 1920
-blender -b -P art/blender/film.py -- art/out/film/tall tall 1:288:2 36 900
-python scripts/pack-film.py wide 1600 62
-python scripts/pack-film.py tall 720 68
+blender -b -P art/blender/film.py -- art/out/film4/wide wide 0:469:1 22 2240
+blender -b -P art/blender/film.py -- art/out/film4/tall tall 0:469:1 24 1040
+python scripts/encode-film.py wide art/out/film4/wide
+python scripts/encode-film.py tall art/out/film4/tall
+node scripts/make-share.mjs art/out/film4/wide/216.png
 ```
 
-The first two take about an hour together on a recent graphics card. Finished frames are skipped, so a stopped render continues. If the final panels move, update `src/data/film.json` too. The film files end in `.data` because download managers block `.bin` in the browser.
+The first two take one to two hours together on a recent graphics card. Do not run more than two at once: this scene can overload the computer. Finished frames are skipped, so a stopped render continues. The encoder (needs the Python packages imageio-ffmpeg, Pillow and NumPy) also writes the still pictures and `src/data/film.json`, the corners of the seven links.
 
 ## Notes
 

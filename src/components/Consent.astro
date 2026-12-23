@@ -1,0 +1,36 @@
+---
+/** Asks once, only when analytics is set up in this build. Nothing loads before Accept. The same notice opens again from the footer. */
+import { withBase } from '../lib/url';
+---
+<section class="consent" data-consent hidden aria-label="Analytics cookies">
+  <p>We use optional analytics cookies to understand how visitors use Nuvora and improve the website. You can accept or decline them. <a href={withBase('privacy/')}>Privacy policy</a></p>
+  <div><button type="button" class="button" data-choice="granted">Accept analytics</button><button type="button" class="button" data-choice="denied">Reject analytics</button></div>
+</section>
+<script>
+  import { choice, configured, decide, listen, type Choice } from '../scripts/measure';
+  if (configured) {
+    const notice = document.querySelector<HTMLElement>('[data-consent]')!;
+    const opener = document.querySelector<HTMLButtonElement>('[data-consent-open]');
+    listen();
+    if (!choice()) notice.hidden = false;
+    let back = false;
+    notice.addEventListener('click', (event) => {
+      const button = (event.target as Element).closest<HTMLElement>('[data-choice]');
+      if (!button) return;
+      decide(button.dataset.choice as Choice);
+      notice.hidden = true;
+      if (back) opener?.focus();
+      back = false;
+    });
+    opener?.addEventListener('click', () => { back = true; notice.hidden = false; notice.querySelector<HTMLElement>('button')!.focus(); });
+  }
+</script>
+<style>
+  /* Upper right, below the menu: the lower half of the opening belongs to its button. */
+  .consent { position: fixed; z-index: 15; top: calc(var(--header) + 12px); right: max(16px, env(safe-area-inset-right)); display: grid; gap: 14px; width: min(400px, 100vw - 32px); padding: 18px; border: 1px solid #7b7f86; border-radius: 6px; background: var(--coal); font-size: 1rem; line-height: 1.45; animation: in 0.4s var(--out); }
+  .consent p { color: var(--titanium); }
+  .consent a { padding-block: 10px; color: var(--silver); }
+  .consent div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .consent .button { min-height: 46px; padding: 0 0.5em; }
+  @keyframes in { from { opacity: 0; transform: translateY(-8px); } }
+</style>

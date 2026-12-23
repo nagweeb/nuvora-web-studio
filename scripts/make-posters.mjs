@@ -1,5 +1,6 @@
 // Preview pictures (1800 x 1200) and share images (1200 x 630), taken from the scenes on the built site.
 // The Palma pictures are three of its stock photographs side by side, made by hand.
+// The home page's share picture comes from the film: scripts/make-share.mjs.
 // The Village Store picture is a render of its own: art/blender/honey.py.
 // Run `npm run build`, `npm run preview`, then: node scripts/make-posters.mjs
 import { chromium } from 'playwright-core';
@@ -32,7 +33,6 @@ if (!only.length || only.includes('og')) {
   await Promise.all([
     ...Object.entries(scenes).map(([slug, css]) => shoot(`work/${slug}/`, css, og, `public/og/${slug}.jpg`)),
     shoot('work/exotic-sound-tint/', '.frame{position:fixed!important;inset:0!important;z-index:999!important;width:100vw!important;height:100vh!important;max-height:none!important}', og, 'public/og/exotic-sound-tint.jpg', (page) => page.locator('.frame').scrollIntoViewIfNeeded()),
-    shoot('', 'header,.actions,.replay,.pitch,figcaption,.where{display:none!important} .hero{display:block!important;position:fixed!important;inset:0!important;z-index:99;background:#060708;padding:46px 60px!important;min-height:0!important} .who{display:flex;justify-content:space-between;margin-top:22px} .by{margin:0!important} .show{position:absolute!important;left:210px;right:-40px;bottom:-60px;width:auto!important}', og, 'public/og/home.jpg'),
   ]);
 }
 await browser.close();

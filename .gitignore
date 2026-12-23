@@ -10,3 +10,4 @@ qa/
 __pycache__/
 .test-send/
 art/render.sh
+.test-ga/

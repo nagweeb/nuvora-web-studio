@@ -1,0 +1,43 @@
+// The analytics choice, on a build made with a made-up ID. Google is never contacted: every request to it is answered here.
+import { execSync } from 'node:child_process';
+import { chromium } from 'playwright-core';
+import { serve } from './serve.mjs';
+const BASE = '/nuvora-web-studio/', ID = 'G-TEST000000';
+execSync('npx astro build --outDir .test-ga --silent', { stdio: 'inherit', env: { ...process.env, BASE_PATH: BASE, SITE_URL: 'https://example.github.io', PUBLIC_GA_MEASUREMENT_ID: ID, PUBLIC_GOOGLE_SITE_VERIFICATION: 'made-up-token' } });
+const { url, close } = await serve('.test-ga', BASE);
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const fail = []; const yes = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fail.push(what); };
+for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
+  const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' }); const asked = [];
+  await context.route(/google/, (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: `document.cookie='nuvora_ga=1; path=${BASE}';document.cookie='nuvora_ga_TEST000000=1; path=${BASE}'` }); });
+  await context.route(/formspree/, (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
+  await context.addCookies([{ name: '_ga_other_site', value: '1', url: new URL('/', url).href }]);
+  const page = await context.newPage(); const at = `${size.width}: `;
+  const names = async () => (await context.cookies()).map((c) => c.name).sort().join();
+  const events = () => page.evaluate(() => (window.dataLayer ?? []).map((a) => [...a]).filter((a) => a[0] === 'event'));
+  await page.goto(url); await page.waitForTimeout(400);
+  yes(asked.length === 0 && (await names()) === '_ga_other_site', at + 'nothing loads and no cookie is set before a choice');
+  const cover = await page.evaluate(() => { const a = document.querySelector('[data-consent]').getBoundingClientRect(), b = document.querySelector('[data-start]').getBoundingClientRect(); return !(a.bottom < b.top || a.top > b.bottom || a.left > b.right || a.right < b.left); });
+  yes(!cover, at + 'the notice does not cover Start a project');
+  const [one, two] = await page.locator('[data-choice]').evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b); return [r.width, r.height, s.color, s.backgroundColor, s.borderColor, s.fontSize].join(); }));
+  yes(one === two, at + 'Accept and Reject look the same');
+  await page.screenshot({ path: `qa/out/consent-${size.width}.png` });
+  await page.getByRole('button', { name: 'Reject analytics' }).click(); await page.reload(); await page.waitForTimeout(300);
+  yes(asked.length === 0 && await page.locator('[data-consent]').isHidden(), at + 'Reject is remembered and nothing loads');
+  await page.locator('[data-consent-open]').click(); await page.getByRole('button', { name: 'Accept analytics' }).click(); await page.waitForTimeout(400);
+  yes(asked.length === 1 && asked[0].includes(ID), at + 'Accept loads the tag once');
+  const layer = await page.evaluate(() => window.dataLayer.map((a) => [...a]));
+  yes(layer[0][1] === 'default' && layer[0][2].analytics_storage === 'denied' && layer[1][1] === 'update' && layer[1][2].analytics_storage === 'granted' && !('ad_storage' in layer[1][2]), at + 'consent comes first, and advertising stays off');
+  await page.locator('#tab-tint').click(); await page.locator('#tab-shake').click(); await page.locator('#tab-tint').click();
+  yes(new Set((await events()).map((e) => JSON.stringify(e))).size === (await events()).length, at + 'no event is sent twice');
+  await page.goto(`${url}contact/?about=demo&email=private%40example.com`);
+  await page.locator('#f-name').fill('Private Person'); await page.locator('#f-email').fill('private@example.com'); await page.locator('[data-send]').click(); await page.waitForTimeout(400);
+  const sent = JSON.stringify(await page.evaluate(() => window.dataLayer.map((a) => [...a])));
+  yes(/form_begin/.test(sent) && /generate_lead/.test(sent) && !/form_failed/.test(sent), at + 'the form reports start and success');
+  yes(!/private|test person|%40|@/i.test(sent), at + 'nothing personal is in any event or address');
+  await page.locator('[data-consent-open]').click(); await page.getByRole('button', { name: 'Reject analytics' }).click(); await page.waitForTimeout(200);
+  yes((await names()) === '_ga_other_site,nuvora_analytics', at + `withdrawing removes this site's cookies and no others (${await names()})`);
+  yes((await page.locator('meta[name=google-site-verification]').count()) === 0, at + 'verification tag only on the home page');
+  await context.close();
+}
+await browser.close(); close(); console.log(fail.length ? `${fail.length} failed` : 'all passed'); process.exit(fail.length ? 1 : 0);

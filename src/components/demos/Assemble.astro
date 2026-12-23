@@ -11,9 +11,9 @@ import jars from '../../assets/posters/village-store-diner.png';
       <div class="piece photo" style="--x:36%;--y:-6%;--r:5deg;--d:240ms"><Image src={jars} alt="" widths={[500, 900]} sizes="(min-width: 900px) 34vw, 60vw" format="webp" quality={78} loading="lazy" /></div>
       <div class="piece bar" style="--x:0%;--y:-240%;--r:0deg;--d:0ms"><span class="ink">Hollow Hill</span><span class="ink nav">Honey</span><span class="ink nav">Visit</span></div>
       <div class="piece title" style="--x:-70%;--y:0%;--r:-4deg;--d:90ms"><span class="ink">Raw honey from<br />our own hives</span></div>
-      <div class="piece copy" style="--x:-60%;--y:60%;--r:3deg;--d:160ms"><span class="ink">Four kinds this season. Pick up at the farm on Saturdays.</span></div>
+      <div class="piece copy" style="--x:-60%;--y:60%;--r:3deg;--d:160ms"><span class="ink">Four kinds, jarred this season.</span></div>
       <div class="piece cta" style="--x:-30%;--y:420%;--r:-6deg;--d:320ms"><span class="ink">See what’s in season</span></div>
-      <div class="piece foot" style="--x:0%;--y:180%;--r:0deg;--d:400ms"><span class="ink">Sat 9 to 2</span><span class="ink">Wildflower, clover, basswood, buckwheat</span></div>
+      <div class="piece foot" style="--x:0%;--y:180%;--r:0deg;--d:400ms"><span class="ink">Sat 9 to 2</span><span class="ink">Pick up at the farm</span></div>
     </div>
   </div>
   <button type="button" class="again js-only" data-again>Build it again</button>
@@ -51,12 +51,27 @@ import jars from '../../assets/posters/village-store-diner.png';
   .photo :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; transition: opacity 0.9s, scale 1.4s var(--out); }
   .bar { inset: 0 0 auto; display: flex; align-items: center; gap: 3cqw; height: 8cqw; padding: 0 5cqw; font-size: max(2.1cqw, 9px); }
   .bar span:first-child { margin-right: auto; font-size: 2.6cqw; font-family: 'Libre Caslon Display', Georgia, serif; }
-  .title { left: 5cqw; top: 15cqw; width: 43cqw; height: 16cqw; font: 400 7.2cqw / 1.06 'Libre Caslon Display', Georgia, serif; letter-spacing: -0.02em; white-space: nowrap; }
+  .title { left: 5cqw; top: 16cqw; width: 37cqw; height: 14cqw; font: 400 6.2cqw / 1.08 'Libre Caslon Display', Georgia, serif; letter-spacing: -0.02em; white-space: nowrap; }
   .title .ink, .copy .ink { display: block; }
   .copy { left: 5cqw; top: 34cqw; width: 33cqw; height: 6.4cqw; color: #d8ccb0; font-size: max(2.05cqw, 9px); line-height: 1.45; }
   .cta { left: 5cqw; top: 43cqw; display: grid; place-items: center; width: 24cqw; height: 6cqw; background: #e4a92f; color: #1d1503; font-size: max(2cqw, 9px); font-weight: 600; }
   .foot { inset: auto 0 0; display: flex; align-items: center; justify-content: space-between; height: 7.5cqw; padding: 0 5cqw; background: #24321f; font-size: max(1.9cqw, 9px); }
   .foot span:last-child { font-size: 1.9cqw; }
+
+  /* On a phone the same page is designed upright, so every word stays readable. */
+  @media (max-width: 640px) {
+    .page { aspect-ratio: 3 / 4; }
+    .bar { height: 48px; padding: 0 16px; gap: 14px; font-size: 14px; }
+    .bar span:first-child { font-size: 18px; }
+    .photo { inset: 0 0 calc(148px + 22cqw); }
+    .photo::after { content: ''; position: absolute; inset: 0 0 auto; height: 84px; background: linear-gradient(rgb(13 12 9 / 0.94) 30%, transparent); }
+    .photo :global(img) { object-position: 50% 50%; }
+    .title { left: 16px; top: auto; bottom: 136px; width: calc(100% - 32px); height: 22cqw; font-size: 10cqw; }
+    .copy { left: 16px; top: auto; bottom: 108px; width: calc(100% - 32px); height: auto; font-size: 14px; }
+    .cta { left: 16px; top: auto; bottom: 52px; width: calc(100% - 32px); height: 46px; font-size: 15px; }
+    .foot { height: 38px; padding: 0 16px; font-size: 13px; }
+    .foot span:last-child { font-size: 13px; }
+  }
 
   /* 0 and 1: pieces wait outside as outlines. 2: they land. 3: type sets. 4: color and photograph. */
   [data-step='0'] .piece, [data-step='0'] .ink, [data-step='0'] :global(img), [data-step='0'] .page { transition: none; }

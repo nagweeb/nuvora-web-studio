@@ -1,53 +1,41 @@
 ---
-/** The N again, whole this time. Its parts close as the section arrives, and its light follows the pointer. */
+/** The last word belongs to the visitor: the free concept, what it is, and one button. The metal is back where it began. */
 import { Picture } from 'astro:assets';
-import still from '../../assets/film/closed.png';
+import metal from '../../assets/film/metal.png';
+import { demo } from '../../data/services';
 import { withBase } from '../../lib/url';
 ---
-<section class="closing" aria-labelledby="closing-title" data-closing data-model={withBase('n/')}>
-  <div class="metal" data-metal>
-    <Picture src={still} alt="" widths={[700, 1200, 1700]} sizes="(min-width: 900px) 92vw, 150vw" formats={['avif', 'webp']} quality={72} loading="lazy" />
-    <canvas aria-hidden="true"></canvas>
-  </div>
+<section class="closing" aria-labelledby="closing-title">
+  <div class="metal"><Picture src={metal} alt="" widths={[700, 1200, 1700]} sizes="(min-width: 900px) 64vw, 130vw" formats={['avif', 'webp']} quality={74} loading="lazy" /></div>
   <div class="words wrap">
-    <h2 id="closing-title">Let’s build something worth visiting.</h2>
-    <p>See what’s possible for your business with a free homepage concept.</p>
-    <a class="button solid" href={withBase('contact/?about=demo')}>Request a free demo <span aria-hidden="true">↗</span></a>
+    <h2 id="closing-title">{demo.title}</h2>
+    <p class="lead">{demo.text}</p>
+    <a class="button solid" href={withBase('contact/?about=demo')}>{demo.ask} <span aria-hidden="true">↗</span></a>
+    <dl>{demo.facts.map(({ q, a }) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
   </div>
 </section>
-<script>
-  import { moving } from '../../scripts/prefs';
-  import { rest } from '../../scripts/rest';
-  const section = document.querySelector<HTMLElement>('[data-closing]')!;
-  new IntersectionObserver(async ([entry], near) => {
-    if (!entry!.isIntersecting || !moving()) return;
-    near.disconnect();
-    const code = import('../../scripts/titanium');
-    await rest();
-    try { await (await code).titanium(section, section.querySelector<HTMLElement>('[data-metal]')!); } catch { /* The picture stays. */ }
-  }, { rootMargin: '500px 0px' }).observe(section);
-</script>
 <style>
-  .closing { position: relative; display: grid; align-items: center; min-height: min(92svh, 1000px); margin-top: var(--chapter); overflow: hidden; }
-  .metal { position: absolute; inset: 0; }
-  .metal :global(img), .metal canvas { position: absolute; }
-  .metal :global(img) { transition: opacity 0.5s; }
-  .metal canvas { inset: 0; width: 100% !important; height: 100% !important; opacity: 0; transition: opacity 0.5s; }
-  .closing[data-ready] canvas { opacity: 1; }
-  .closing[data-ready] .metal :global(img) { opacity: 0; }
+  .closing { position: relative; margin-top: var(--chapter); overflow: hidden; }
+  .metal { position: absolute; }
+  .metal :global(img) { width: 100%; height: auto; }
   .words { position: relative; width: 100%; }
-  h2 { max-width: 9.5em; font-size: clamp(2.75rem, 1.4rem + 5.4vw, 7rem); font-weight: 520; letter-spacing: -0.05em; line-height: 0.96; }
-  p { max-width: 30ch; margin: 24px 0 30px; font-size: var(--t-lead); line-height: 1.36; color: var(--silver); }
+  h2 { max-width: 9.4em; font-size: clamp(2.5rem, 1.4rem + 4.6vw, 6rem); font-weight: 520; letter-spacing: -0.045em; line-height: 0.98; }
+  .lead { max-width: 36ch; margin: 24px 0 30px; font-size: var(--t-lead); line-height: 1.38; }
+  dl { display: grid; gap: 22px var(--gap); margin-top: clamp(40px, 5vw, 84px); padding-top: 22px; border-top: 1px solid var(--rule-strong); }
+  dt { font-weight: 560; }
+  dd { max-width: 40ch; margin-top: 4px; color: var(--titanium); }
   @media (max-width: 899px) {
-    .closing { align-items: end; min-height: 0; }
-    .words { padding-top: 88vw; padding-bottom: 64px; }
-    .metal :global(img) { top: 0; left: -28vw; width: 156vw; max-width: none; height: auto; }
-    .metal canvas { height: 92vw !important; }
-    p { margin: 16px 0 22px; }
+    .metal { top: 0; left: -22vw; width: 144vw; }
+    .words { padding-top: 62vw; padding-bottom: 64px; }
+    .button { width: 100%; }
   }
   @media (min-width: 900px) {
-    .metal :global(img) { top: 50%; right: -20vw; width: auto; height: 100%; max-width: none; aspect-ratio: 16 / 9; translate: 0 -50%; }
-    .words { padding-block: 60px; }
-    h2 { max-width: 7.2em; }
+    .metal { top: 0; right: -6vw; width: 66vw; }
+    .words { padding-block: clamp(60px, 7vw, 130px) clamp(56px, 6vw, 104px); }
+    dl { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @supports (animation-timeline: view()) {
+    :global(.motion) .metal { animation: near linear both; animation-timeline: view(); }
+    @keyframes near { from { translate: 0 50px; } to { translate: 0 -50px; } }
   }
 </style>

@@ -1,5 +1,6 @@
 ---
 import { contact } from '../config/site';
+import { demo } from '../data/services';
 import { withBase } from '../lib/url';
 const mode = contact.endpoint ? 'send' : contact.email ? 'email' : 'copy';
 const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my inquiry' }[mode];
@@ -7,7 +8,8 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
 <section class="contact wrap" aria-labelledby="contact-title">
   <div class="ask">
     <h1 class="head" id="contact-title">What should your website&nbsp;do?</h1>
-    <p>Tell me in your own words. A sentence is enough to start.</p>
+    <p>Your own words are fine. A sentence is enough to start.</p>
+    <dl data-demo-facts hidden>{demo.facts.map(({ q, a }) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
     {mode === 'copy' && (
       <p class="honest">This page cannot send messages yet. Write your inquiry here, copy it, and reply with it wherever you got this link.</p>
     )}
@@ -36,7 +38,7 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
     </div>
     {mode === 'send' && <p class="trap" aria-hidden="true"><label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off" /></label></p>}
     <div class="end">
-      <p class="privacy">{mode === 'send' ? 'I use what you write only to answer you. ' + contact.service.name + ' delivers it to me.' : 'Nothing leaves this page until you send it yourself.'} <a href={withBase('privacy/')}>How I handle it</a></p>
+      <p class="privacy">{mode === 'send' ? 'What you write is used only to answer you. ' + contact.service.name + ' delivers it.' : 'Nothing leaves this page until you send it yourself.'} <a href={withBase('privacy/')}>How it is handled</a></p>
       <button class="button solid js-only" type="submit" data-send>{label}</button>
     </div>
     <p class="status" role="status" data-status></p>
@@ -49,7 +51,10 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
 </section>
 
 <script>
+  import { track, trackOnce } from '../scripts/measure';
   const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  // Only that the form was started, sent or failed. Never what is in it.
+  form.addEventListener('input', () => trackOnce('form_begin'), { once: true });
   const status = form.querySelector<HTMLElement>('[data-status]')!;
   const send = form.querySelector<HTMLButtonElement>('[data-send]')!;
   const ready = form.querySelector<HTMLElement>('[data-ready]')!;
@@ -60,8 +65,8 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
 
   const problem = (name: string): string => {
     const text = value(name);
-    if (name === 'name') return text ? '' : 'Add your name so I know who I am writing to.';
-    if (name === 'email') return !text ? 'Add an email so I can answer you.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text) ? '' : 'Check this address. It should look like name@example.com.';
+    if (name === 'name') return text ? '' : 'Add your name, so the reply can start with it.';
+    if (name === 'email') return !text ? 'Add an email, so there is somewhere to reply.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text) ? '' : 'Check this address. It should look like name@example.com.';
     return text ? '' : 'Write a sentence about what you need.';
   };
   const mark = (name: string) => {
@@ -108,7 +113,7 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
       ready.hidden = false;
       const done = await copy(out.value);
       if (!done) out.select();
-      tell(done ? 'Copied. Now paste it into a message to me.' : 'Your browser blocked copying. The text is selected below, so you can copy it yourself.', done ? 'good' : '');
+      tell(done ? 'Copied. Now paste it into a message.' : 'Your browser blocked copying. The text is selected below, so you can copy it yourself.', done ? 'good' : '');
       return;
     }
     if (mode === 'email') {
@@ -128,10 +133,12 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
         signal: AbortSignal.timeout(15000),
       });
       if (!response.ok) throw new Error(String(response.status));
+      track('generate_lead');
       form.reset();
-      tell('Sent. I will answer at the email you gave me.', 'good');
+      tell('Sent. The reply will come to the email you gave.', 'good');
       send.textContent = label;
     } catch {
+      track('form_failed');
       tell('That did not go through. Everything you wrote is still here, so please try again.', 'bad');
       send.textContent = 'Try again';
     }
@@ -144,12 +151,14 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
     if (await copy(button.dataset.copyEmail!)) button.textContent = 'Copied';
   });
   const openers: Record<string, string> = {
-    demo: 'I would like to ask about a free homepage demo.',
+    demo: 'I would like to request a free homepage concept.',
     website: 'I would like to ask about a new website.',
     redesign: 'I would like to ask about a redesign of my current website.',
     custom: 'I would like to ask about a custom feature for my website.',
   };
-  const opener = openers[new URLSearchParams(location.search).get('about') ?? ''];
+  const about = new URLSearchParams(location.search).get('about') ?? '';
+  const opener = openers[about];
+  if (about === 'demo') document.querySelector<HTMLElement>('[data-demo-facts]')!.hidden = false;
   if (opener && !value('about')) field('about').value = opener;
 </script>
 
@@ -157,6 +166,10 @@ const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my 
   .contact { display: grid; gap: 40px var(--gap); padding-block: var(--page-top) var(--chapter); }
   .ask > p { max-width: 34ch; margin-top: 22px; color: var(--titanium); font-size: var(--t-lead); line-height: 1.38; }
   .ask > p.honest { max-width: 44ch; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: var(--t-body); line-height: 1.5; }
+  dl { max-width: 46ch; margin-top: 30px; }
+  dl > div { padding-block: 14px; border-top: 1px solid var(--rule); }
+  dt { font-weight: 560; }
+  dd { margin-top: 2px; color: var(--titanium); }
   .mail { display: flex; flex-wrap: wrap; gap: 0 22px; }
   .mail button { padding: 0; border: 0; background: none; text-decoration: underline; }
   form { display: grid; gap: 22px; }

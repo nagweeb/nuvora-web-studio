@@ -1,5 +1,8 @@
 ---
-/** The same made-up grill, before and after a redesign. Both pages are real markup, so they stay sharp. A real slider moves the edge. */
+/**
+ * The same made-up grill, before and after a redesign. Both pages are real markup on one fixed canvas, so they stay sharp and
+ * nothing reflows while the divider moves. Narrow canvases get their own upright composition.
+ */
 import '@fontsource/anton/latin-400.css';
 import { Image } from 'astro:assets';
 import burger from '../../assets/details/burger.jpg';
@@ -7,28 +10,31 @@ interface Props { id: string }
 const { id } = Astro.props;
 ---
 <div class="demo" data-compare style="--at:50%">
-  <div class="pair">
+  <div class="pair" data-pair>
     <div class="page after" aria-hidden="true">
-      <div class="shot"><Image src={burger} alt="" widths={[500, 900]} sizes="(min-width: 900px) 30vw, 55vw" format="webp" quality={78} loading="lazy" /></div>
-      <p class="brand">CORNER GRILL</p>
-      <p class="big">HOT OFF<br />THE FLAT<br />TOP</p>
-      <p class="open"><b>Open until 9</b> Burgers from $8</p>
+      <p class="brand">Corner Grill</p>
+      <p class="hours">Open until 9</p>
+      <p class="big">Hot off<br />the flat top</p>
+      <div class="shot"><Image src={burger} alt="" widths={[500, 900]} sizes="(min-width: 900px) 30vw, 90vw" format="webp" quality={78} loading="lazy" /></div>
+      <p class="price">Burgers from $8</p>
       <p class="go"><span>See the menu</span><span>Call to order</span></p>
     </div>
     <div class="page before" aria-hidden="true">
-      <div class="banner">~ Welcome To The Corner Grill Web Site ~</div>
+      <p class="banner">~ Welcome To The Corner Grill Web Site ~</p>
       <div class="cols">
-        <div class="side"><u>Home</u><u>Our Menu (PDF)</u><u>Directions</u><u>Guest Book</u><u>Links</u></div>
+        <p class="side"><u>Home</u><u>Our Menu (PDF)</u><u>Directions</u><u>Guest Book</u><u>Links</u></p>
         <div class="main">
           <p><b>Welcome!</b></p>
           <Image src={burger} alt="" widths={[200]} sizes="140px" format="webp" quality={60} loading="lazy" />
-          <p>Thank you for visiting our web site. The Corner Grill is a restaurant serving burgers, fries and other items. Please click on the links at the left to view information about our restaurant including our menu which requires Acrobat Reader. For hours please telephone the restaurant during business hours.</p>
+          <p>Thank you for visiting our web site. Please click on the links at the left to view our menu, which requires Acrobat Reader.</p>
+          <p class="extra">For hours please telephone the restaurant during business hours.</p>
           <p><u>Click here for menu</u></p>
-          <p class="small">Best viewed in 800 x 600. Last updated 3/14/2009</p>
         </div>
       </div>
+      <p class="small">Best viewed in 800 x 600. Last updated 3/14/2009</p>
     </div>
     <span class="edge" aria-hidden="true"></span>
+    <span class="grip" aria-hidden="true"><svg viewBox="0 0 28 16" width="28" height="16"><path d="M8 2 2 8l6 6M20 2l6 6-6 6" /></svg></span>
     <input id={id} type="range" min="0" max="100" value="50" aria-label="Move between the outdated page and the redesign" aria-valuetext="Half and half" data-edge />
   </div>
   <p class="names" aria-hidden="true"><span>Before</span><span>After</span></p>
@@ -36,46 +42,98 @@ const { id } = Astro.props;
 <script>
   document.querySelectorAll<HTMLElement>('[data-compare]').forEach((demo) => {
     const edge = demo.querySelector<HTMLInputElement>('[data-edge]')!;
-    const move = () => {
-      const at = Number(edge.value);
-      demo.style.setProperty('--at', `${at}%`);
-      edge.setAttribute('aria-valuetext', at > 95 ? 'The outdated page' : at < 5 ? 'The redesign' : `${at}% outdated page, ${100 - at}% redesign`);
+    const pair = demo.querySelector<HTMLElement>('[data-pair]')!;
+    const show = (at: number) => {
+      demo.style.setProperty('--at', `${Number(at.toFixed(2))}%`);
+      demo.dataset.side = at > 88 ? 'before' : at < 12 ? 'after' : '';
+      edge.setAttribute('aria-valuetext', at > 95 ? 'The outdated page' : at < 5 ? 'The redesign' : `${Math.round(at)}% outdated page, ${Math.round(100 - at)}% redesign`);
     };
-    edge.addEventListener('input', move);
-    move();
+    edge.addEventListener('input', () => show(Number(edge.value)));
+    // Dragging works from anywhere on the picture. On a touch screen a vertical swipe still scrolls the page.
+    let from: number | null = null;
+    let sliding = false;
+    const to = (x: number) => {
+      const { left, width } = pair.getBoundingClientRect();
+      const at = Math.min(100, Math.max(0, ((x - left) / width) * 100));
+      edge.value = String(Math.round(at));
+      show(at);
+    };
+    pair.addEventListener('pointerdown', (event) => {
+      if (event.button) return;
+      from = event.clientX;
+      sliding = event.pointerType === 'mouse';
+      pair.setPointerCapture(event.pointerId);
+      if (sliding) to(event.clientX);
+    });
+    pair.addEventListener('pointermove', (event) => {
+      if (from === null) return;
+      if (!sliding && Math.abs(event.clientX - from) > 5) sliding = true;
+      if (sliding) to(event.clientX);
+    });
+    pair.addEventListener('pointerup', (event) => { if (from !== null) to(event.clientX); from = null; edge.focus({ preventScroll: true }); });
+    pair.addEventListener('dragstart', (event) => event.preventDefault());
+    pair.addEventListener('pointercancel', () => { from = null; });
+    show(Number(edge.value));
   });
 </script>
 <style>
-  .pair { position: relative; aspect-ratio: 16 / 10.7; overflow: hidden; container-type: inline-size; border-radius: 6px; box-shadow: 0 0 0 1px #3a3d42; }
-  .page { position: absolute; inset: 0; overflow: hidden; }
-  .before { clip-path: inset(0 calc(100% - var(--at)) 0 0); background: #ece3c4; color: #000; font: max(1.75cqw, 7px) / 1.35 'Times New Roman', Times, serif; }
-  .banner { margin: 1.4cqw; padding: 1.6cqw; border: 0.5cqw outset #c88; background: linear-gradient(#a33, #611); color: #ff6; font: italic bold 3.4cqw / 1.2 'Times New Roman', serif; text-align: center; }
-  .cols { display: grid; grid-template-columns: 22cqw 1fr; gap: 2cqw; margin: 0 1.4cqw; }
-  .side { display: grid; align-content: start; gap: 1.2cqw; padding: 1.6cqw; border: 0.3cqw inset #cb9; background: #d9cb9b; }
+  .pair { position: relative; aspect-ratio: 16 / 10.7; overflow: hidden; container-type: inline-size; border-radius: 6px; box-shadow: 0 0 0 1px #3a3d42; cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .page { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+
+  /* The outdated page */
+  .before { display: flex; flex-direction: column; gap: 1.4cqw; padding: 1.4cqw; clip-path: inset(0 calc(100% - var(--at)) 0 0); background: #ece3c4; color: #000; font: max(1.9cqw, 11px) / 1.35 'Times New Roman', Times, serif; }
+  .banner { padding: 1.4cqw; border: 4px outset #c88; background: linear-gradient(#a33, #611); color: #ff6; font: italic bold 3.3cqw / 1.2 'Times New Roman', serif; text-align: center; }
+  .cols { display: grid; flex: 1; grid-template-columns: 24% minmax(0, 1fr); gap: 2cqw; min-height: 0; }
+  .side { display: flex; flex-direction: column; gap: 1.4cqw; padding: 1.6cqw; border: 2px inset #cb9; background: #d9cb9b; }
   .before u { color: #00c; }
-  .main { text-align: center; }
-  .main p { margin-bottom: 1.4cqw; }
-  .main b { font-size: 2.8cqw; }
-  .main :global(img) { width: 17cqw; height: 11cqw; margin: 0 auto 1.4cqw; border: 0.4cqw ridge #996; object-fit: cover; }
-  .main .small { color: #555; font-size: 1.4cqw; }
+  .main { display: grid; align-content: space-evenly; justify-items: center; min-width: 0; text-align: center; }
+  .main p { max-width: 46cqw; }
+  .main b { font-size: 1.5em; }
+  .main :global(img) { width: 19cqw; height: 12.5cqw; border: 3px ridge #996; object-fit: cover; }
+  .small { color: #4a4433; font-size: 0.92em; text-align: center; }
 
-  .after { background: #16110d; color: #fdf6ea; }
-  /* The words stand on the right, so both halves can be read from the start. */
-  .shot { position: absolute; inset: 0 34% 0 0; }
-  .shot::after { content: ''; position: absolute; inset: 0; background: linear-gradient(270deg, #16110d, transparent 52%); }
+  /* The redesign. The words stand on the right, so both halves can be read from the start. */
+  .after { display: grid; grid-template: auto minmax(0, 1fr) auto auto / 53% auto 1fr; column-gap: 4cqw; padding-right: 4cqw; background: #16110d; color: #fdf6ea; line-height: 1.2; }
+  .shot { position: relative; grid-area: 1 / 1 / -1 / 2; }
   .shot :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
-  .after p { position: absolute; left: 57cqw; }
-  .brand { top: 4cqw; font: 400 3cqw / 1 Anton, sans-serif; letter-spacing: 0.02em; color: #ffb52e; }
-  .big { top: 13cqw; font: 400 9cqw / 1.06 Anton, sans-serif; }
-  .open { top: 45.5cqw; font-size: max(2.2cqw, 8px); white-space: nowrap; color: #e2d3bd; }
-  .open b { margin-right: 1.4cqw; color: #fff; font-weight: 640; }
-  .go { bottom: 6cqw; display: flex; gap: 1.6cqw; font-size: max(2cqw, 8px); white-space: nowrap; font-weight: 640; }
-  .go span { padding: 1.7cqw 2.6cqw; background: #ffb52e; color: #1c1206; }
-  .go span + span { background: none; box-shadow: inset 0 0 0 1px #fdf6ea; color: #fdf6ea; }
+  .brand { grid-area: 1 / 2; padding-top: 4.4cqw; font: 400 max(2.9cqw, 15px) / 1 Anton, sans-serif; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; color: #ffb52e; }
+  .hours { grid-area: 1 / 3; align-self: end; justify-self: end; font-size: max(1.9cqw, 12px); font-weight: 600; white-space: nowrap; }
+  .big { grid-area: 2 / 2 / 3 / 4; align-self: center; font: 400 8.1cqw / 1.08 Anton, sans-serif; text-transform: uppercase; white-space: nowrap; }
+  .price { grid-area: 3 / 2 / 4 / 4; color: #e2d3bd; font-size: max(2.3cqw, 14px); }
+  .go { grid-area: 4 / 2 / 5 / 4; display: grid; grid-template-columns: 1fr 1fr; gap: 1.4cqw; padding: 2.4cqw 0 4.4cqw; font-size: max(1.95cqw, 12px); font-weight: 640; }
+  .go span { display: grid; place-items: center; min-height: max(6.4cqw, 40px); padding: 4px; text-align: center; white-space: nowrap; }
+  .go span:first-child { background: #ffb52e; color: #1c1206; }
+  .go span:last-child { box-shadow: inset 0 0 0 1px #fdf6ea; }
 
-  .edge { position: absolute; top: 0; bottom: 0; left: var(--at); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
-  .edge::after { content: ''; position: absolute; top: 50%; left: 50%; width: 46px; height: 30px; translate: -50% -50%; border-radius: 3px; background: linear-gradient(100deg, #cfccc6, #f4f3f0 38%, #bdb9b2); box-shadow: 0 2px 10px rgb(0 0 0 / 0.5); clip-path: polygon(0 50%, 26% 0, 26% 38%, 74% 38%, 74% 0, 100% 50%, 74% 100%, 74% 62%, 26% 62%, 26% 100%); }
-  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+  .edge, .grip { position: absolute; pointer-events: none; }
+  .edge { top: 0; bottom: 0; left: clamp(1px, var(--at), 100% - 1px); width: 2px; margin-left: -1px; background: linear-gradient(#fff, #c9ccd1 40% 60%, #fff); box-shadow: 0 0 0 1px rgb(0 0 0 / 0.28); }
+  /* The line reaches both sides. The grip stops at the frame, so it is always whole and always reachable. */
+  .grip { top: 50%; left: clamp(26px, var(--at), 100% - 26px); display: grid; place-items: center; width: 48px; height: 48px; margin: -24px 0 0 -24px; border: 1px solid #fff; border-radius: 50%; background: linear-gradient(118deg, #aeb2b8, #f5f5f7 42%, #9b9fa6); box-shadow: 0 3px 14px rgb(0 0 0 / 0.55); transition: scale 0.2s var(--out); }
+  .grip path { fill: none; stroke: #0a0b0c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .pair:active .grip { scale: 0.94; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
   .pair:has(input:focus-visible) { outline: 2px solid var(--blue-lit); outline-offset: 3px; }
-  .names { display: flex; justify-content: space-between; padding-top: 12px; color: var(--titanium); }
+  .names { display: flex; justify-content: space-between; padding-top: 12px; color: var(--silver); font-weight: 540; }
+  .names span { transition: color 0.25s; }
+  [data-side='before'] .names span:last-child, [data-side='after'] .names span:first-child { color: var(--muted); }
+
+  @media (max-width: 640px) {
+    .pair { aspect-ratio: 5 / 7; }
+    .after { grid-template: auto auto minmax(0, 1fr) auto auto / 1fr auto; gap: 0; padding: 0; }
+    .brand { grid-area: 1 / 1; padding: 16px 0 0 16px; font-size: 18px; }
+    .hours { grid-area: 1 / 2; padding: 0 16px 1px 0; font-size: 14px; }
+    .big { grid-area: 2 / 1 / 3 / 3; padding: 12px 16px 14px; font-size: 16.6cqw; line-height: 1.06; }
+    .shot { grid-area: 3 / 1 / 4 / 3; }
+    .shot :global(img) { position: absolute; inset: 0; object-position: 50% 56%; }
+    .price { grid-area: 4 / 1 / 5 / 3; padding: 12px 16px 0; font-size: 16px; font-weight: 560; }
+    .go { grid-area: 5 / 1 / 6 / 3; gap: 8px; padding: 10px 16px 16px; font-size: clamp(13px, 4.4cqw, 16px); }
+    .go span { min-height: 46px; }
+
+    .before { gap: 8px; padding: 8px; font-size: clamp(12px, 4cqw, 15px); }
+    .banner { padding: 6px; font-size: 5.4cqw; }
+    .cols { grid-template-columns: 31% minmax(0, 1fr); gap: 8px; }
+    .side { gap: 10px; padding: 8px 6px; }
+    .main p { max-width: none; }
+    .main :global(img) { width: 34cqw; height: 23cqw; }
+  }
 </style>

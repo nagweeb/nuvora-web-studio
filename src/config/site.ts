@@ -1,13 +1,11 @@
 /** Everything about the studio that may change lives in this one file. */
 export const site = {
   name: 'Nuvora Web Studio',
-  wordmark: 'Nuvora',
-  descriptor: 'Independent Web Design & Development',
-  author: 'Youssef Naguib',
+  descriptor: 'Independent web design & development',
   region: 'Maryland',
-  title: 'Nuvora Web Studio | Web Design & Development by Youssef Naguib',
+  title: 'Nuvora Web Studio | Custom Web Design & Development',
   description:
-    'I am Youssef Naguib. I design and build websites for local businesses in Maryland. Spin a wheel, compare window tint and explore seven interactive concepts.',
+    'Independent web design and development studio based in Maryland, building custom websites, interactive experiences and digital tools for businesses.',
 };
 
 /**
@@ -21,4 +19,12 @@ export const contact = {
   endpoint: 'https://formspree.io/f/myejbwvl',
   /** Named on the privacy page. Change it if you ever use another service. */
   service: { name: 'Formspree', privacy: 'https://formspree.io/legal/privacy-policy/' },
+};
+
+/** Both come from the build environment and are off while empty. See docs/analytics.md. */
+export const google = {
+  /** Google Analytics 4, like G-XXXXXXXXXX. */
+  analytics: /^G-[A-Z0-9]{4,}$/.test(import.meta.env.PUBLIC_GA_MEASUREMENT_ID ?? '') ? (import.meta.env.PUBLIC_GA_MEASUREMENT_ID as string) : '',
+  /** The content of Search Console's HTML tag. */
+  verification: (import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION ?? '') as string,
 };

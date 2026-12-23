@@ -1,15 +1,16 @@
-"""The home film. Liquid titanium gathers, spikes, rises into the Nuvora N, opens, and hands over the seven websites.
-   blender -b -P film.py -- <out dir> <wide|tall> <first:last:step or 1,2,3> <samples> <width>       288 frames, 24 a second
-   The liquid is shaped in code (moving height fields and a distance field of the logo), it is not a fluid simulation."""
+"""The opening film. Liquid titanium gathers, answers a moving magnet, stands up as the Nuvora N, opens, and hands over the seven websites.
+   blender -b -P film.py -- <out dir> <wide|tall> <first:last:step or 1,2,3> <samples> <width>       469 frames, 30 a second
+   Frames 0 to 378 are the film, 379 to 468 a loop of the finished scene. wide is 7:3 (its middle 16:9 holds everything), tall is 5:8 (its middle half-as-wide-as-high holds everything).
+   The liquid is shaped in code (moving height fields and distance fields), it is not a fluid simulation."""
 import bpy, bmesh, sys, json, math, os, random
 import numpy as np, openvdb
 from mathutils import Matrix, Vector, Euler, Quaternion
-OUT,KIND,FR,SPP,W=sys.argv[sys.argv.index('--')+1:]; W=int(W); TALL=KIND=='tall'; H=W*16//9 if TALL else W*9//16; HERE=os.path.dirname(os.path.abspath(__file__)); SRC=os.path.join(HERE,'../../src/')
+OUT,KIND,FR,SPP,W=sys.argv[sys.argv.index('--')+1:];  OUT=os.path.abspath(OUT); W=int(W); TALL=KIND=='tall'; H=W*8//5 if TALL else round(W*3/7/2)*2; HERE=os.path.dirname(os.path.abspath(__file__)); SRC=os.path.join(HERE,'../../src/')
 os.makedirs(OUT,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'
 pr=bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type='HIP'; pr.get_devices()
 for d in pr.devices: d.use=d.type=='HIP' and 'RX' in d.name
-cy=sc.cycles; cy.device='GPU'; cy.samples=int(SPP); cy.use_denoising=True; cy.max_bounces=6; cy.glossy_bounces=5; cy.seed=1; cy.sample_clamp_indirect=6
+cy=sc.cycles; cy.device='GPU'; cy.samples=int(SPP); cy.use_denoising=True; cy.max_bounces=6; cy.glossy_bounces=5; cy.seed=1; cy.sample_clamp_indirect=6; cy.use_adaptive_sampling=True; cy.adaptive_threshold=.02; cy.adaptive_min_samples=6; cy.denoising_use_gpu=True
 sc.render.use_persistent_data=True; sc.view_settings.view_transform='Standard'; sc.render.resolution_x,sc.render.resolution_y=W,H; sc.render.image_settings.file_format='PNG'
 
 def ease(t,a,b):
@@ -45,7 +46,14 @@ def brushed(name,color,rough,angle,bend=.0,along=(1,0)):
     else: l.new(b.outputs[0],p.inputs['Normal'])
     return m
 D=1/math.sqrt(2)
-LIQ=mat('liquid',(.52,.515,.505),1,.055)
+LIQ=mat('liquid',(.56,.555,.545),1,.055)
+def lifting(m):
+    n=m.node_tree.nodes; l=m.node_tree.links; p=n['Principled BSDF']; g=n.new('ShaderNodeNewGeometry'); sp=n.new('ShaderNodeSeparateXYZ'); l.new(g.outputs['Position'],sp.inputs[0])
+    tx=n.new('ShaderNodeTexNoise'); tx.inputs['Scale'].default_value=2.6; tx.inputs['Detail'].default_value=3; mp=n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.3,1.3,.45); l.new(g.outputs['Position'],mp.inputs[0]); l.new(mp.outputs[0],tx.inputs[0])
+    a=n.new('ShaderNodeMath'); a.operation='MULTIPLY_ADD'; a.inputs[1].default_value=.42; a.inputs[2].default_value=-.21; l.new(tx.outputs[0],a.inputs[0]); b=n.new('ShaderNodeMath'); b.operation='ADD'; l.new(sp.outputs[2],b.inputs[0]); l.new(a.outputs[0],b.inputs[1])
+    mr=n.new('ShaderNodeMapRange'); mr.interpolation_type='SMOOTHERSTEP'; mr.inputs[3].default_value=0; mr.inputs[4].default_value=1; l.new(b.outputs[0],mr.inputs[0]); t=n.new('ShaderNodeBsdfTransparent'); mx=n.new('ShaderNodeMixShader'); ax_=n.new('ShaderNodeMath'); ax_.operation='ABSOLUTE'; l.new(sp.outputs[0],ax_.inputs[0]); near_=n.new('ShaderNodeMapRange'); near_.interpolation_type='SMOOTHSTEP'; near_.inputs[1].default_value=1.06; near_.inputs[2].default_value=1.22; near_.inputs[3].default_value=1; near_.inputs[4].default_value=0; l.new(ax_.outputs[0],near_.inputs[0])   # beads thrown out to the side stay solid
+    both=n.new('ShaderNodeMath'); both.operation='MULTIPLY'; l.new(mr.outputs[0],both.inputs[0]); l.new(near_.outputs[0],both.inputs[1]); l.new(both.outputs[0],mx.inputs[0]); l.new(p.outputs[0],mx.inputs[1]); l.new(t.outputs[0],mx.inputs[2]); l.new(mx.outputs[0],n['Material Output'].inputs[0]); return mr
+LINE=lifting(LIQ)
 FRONT=brushed('front',(.66,.645,.62),.27,-math.pi/4,1.05,(D,-D)); SIDE=brushed('side',(.60,.585,.565),.29,math.radians(35),.75,(0,1)); FOLD=brushed('fold',(.62,.61,.585),.28,math.radians(40),1.1,(D,D))
 CHROME=mat('chrome',(.46,.46,.47),1,.17); STEEL=mat('steel',(.30,.30,.31),1,.24); INK=mat('ink',(.035,.036,.042),.85,.36); GLOW=mat('glow',(0,0,0),0,.5,(.018,.075,1),0); COPPER=mat('copper',(.52,.33,.22),1,.25)
 BLUE=(.018,.075,1)
@@ -165,7 +173,12 @@ for i in range(8):
             cx,cz=P(x,250+i*56); core.append(disc('pin',.030,.06,CHROME if i%2 else COPPER,(cx,-.005,cz),.012,0,28)); core.append(disc('collar',.045,.02,STEEL,(cx,.008,cz),.031,0,28))
 for i in range(9):
     cx,cz=P(268+0,430+i*52); w=.10; core.append(plate('rib',[(cx-w,cz-.006),(cx+w,cz-.006),(cx+w,cz+.006),(cx-w,cz+.006)],.002,.03,STEEL,.002,1))
-heart=group('core',core+rotors)
+rods=[]
+for x,y in ((250,262),(452,452),(640,640),(840,824)):   # guides of the front band, along the depth
+    cx,cz=P(x,y); a_=disc('sleeve',.040,1,STEEL,(cx,0,cz),.026,0,40); b_=disc('piston',.023,1,CHROME,(cx,0,cz),0,0,40); rods.append((a_,b_,'y'))
+for x,y,k in ((330,560,-1),(330,790,-1),(742,300,1),(742,480,1)):   # guides of the two legs, sideways
+    cx,cz=P(x,y); a_=disc('sleeve',.034,1,STEEL,(cx,.06,cz),.022,0,40); b_=disc('piston',.019,1,CHROME,(cx,.06,cz),0,0,40); rods.append((a_,b_,k))
+heart=group('core',core+rotors+[o for a,b,_ in rods for o in (a,b)])
 emblem=group('emblem',[left,front,back,right,heart])
 
 # ---------- the liquid: one distance field for the puddle, the droplets, the needles and the rising N, so everything that touches flows together
@@ -183,15 +196,23 @@ in_=d2s<.012; far=np.where(in_,1e3,0.).astype(np.float32); ix=(np.arange(len(ax)
 col=np.min(far[:,None,:]+np.abs(iz[None,:,None]-iz[None,None,:]),2); dep=np.stack([np.sqrt(np.min((ix-x)[:,None]**2+col**2,0)) for x in ix]); d2s=np.where(in_,np.where(dep>.024,.012-dep,np.maximum(np.minimum(d2s,.012),.012-dep)),d2s).astype(np.float32)
 d2b=soften(d2s,9)-.03; d2p=soften(d2s,6)
 rnd=random.Random(4)
-# needles stand on a dome and fan out from it, long in the middle, short at the rim, no two alike
-needles=[]
-for i in range(64):
-    q=math.sqrt((i+.6)/64); a=i*2.39996+rnd.uniform(-.12,.12); q=min(1,q*(1+rnd.uniform(-.04,.04)))
-    needles.append((q,a,rnd.random(),rnd.random(),rnd.uniform(-.10,.10)))
+# spikes sit in the loose honeycomb a ferrofluid makes: thick ones, and thin ones in the gaps between them
+spikes=[]
+for j in range(-5,6):
+    for i in range(-7,8):
+        x_=(i+.5*(j%2))*.185+rnd.uniform(-.030,.030); y_=j*.175+rnd.uniform(-.026,.026)
+        if x_*x_+y_*y_<.94: spikes.append((x_,y_,rnd.random(),rnd.random(),True))
+        x_+=.0925+rnd.uniform(-.02,.02); y_+=.060+rnd.uniform(-.02,.02)
+        if x_*x_+y_*y_<1.0 and rnd.random()<.62: spikes.append((x_,y_,rnd.random(),rnd.random(),False))
+CX=0.
 # the outline of the puddle: a body and uneven lobes round it
-lobes=[(.99,.16,.25,.92),(.71,.52,.23,.60),(.10,.62,.27,.70),(-.62,.47,.26,.80),(-1.08,.06,.24,.95),(-.80,-.40,.25,.72),(-.14,-.58,.24,.62),(.52,-.50,.28,.82),(1.20,-.16,.17,.70)]
-drops=[(1.52,-.52,.095,10),(1.66,.22,.060,20),(1.16,.74,.075,30),(-.42,.92,.055,16),(-1.46,.50,.085,26),(-1.68,-.18,.045,8),(-1.30,-.66,.105,34),(-.36,-.86,.050,22),(.82,-.90,.070,38),(1.44,-.80,.040,30),(-1.62,-.50,.038,40)]
-sprays=[(rnd.uniform(0,6.28),rnd.uniform(.25,.95),rnd.uniform(.018,.034),rnd.uniform(62,82),rnd.uniform(.45,1.15)) for _ in range(15)]
+lobes=[(.92,.10,.34,.95),(.58,.44,.26,.45),(-.10,.52,.34,.60),(-.70,.34,.30,.80),(-.98,-.10,.20,.62),(-.62,-.42,.34,.80),(.06,-.50,.22,.42),(.60,-.36,.30,.70)]
+# x, y, radius, when it sets off, how long it is on its way: a few heavy ones, some small ones, none alike
+drops=[(1.50,-.56,.200,-6,30),(-1.52,.10,.155,4,30),(-1.02,-.74,.105,14,26),(1.62,.34,.085,10,28),(.44,-.96,.060,20,24),(-1.70,-.46,.050,22,26),(1.20,.80,.110,2,30),(-.58,.92,.075,8,28),(1.06,-.92,.036,30,20),(-1.34,-.86,.030,30,20)]
+hits=[(x*.62,y*.62,r,t0+n*.72) for x,y,r,t0,n in drops]   # where and when each one lands, which sends a ring across the surface
+sprays=[(rnd.uniform(0,6.28),rnd.uniform(.25,.95),rnd.uniform(.014,.040),rnd.uniform(84,96),rnd.uniform(.35,1.0)) for _ in range(9)]
+jets=[(-1.20,-.06,.52,.042,122,46,-.10),(1.24,.02,.60,.048,131,50,.42),(-1.48,.16,.30,.028,146,36,-.35),(1.02,-.34,.30,.030,157,34,.20),(-1.12,.10,.44,.040,166,44,-.22),(1.42,.10,.36,.034,176,38,.30),(-.98,-.38,.24,.026,184,28,.1)]
+sprays+=[(3.35,1.42,.030,128,.55),(2.95,1.25,.020,133,.42),(.18,1.45,.034,140,.62),(-.20,1.30,.018,146,.40),(3.25,1.50,.026,170,.50),(.05,1.40,.024,180,.48)]
 def smin(a,b,k): k=k*1.5; h_=np.maximum(k-np.abs(a-b),0)/k; return np.minimum(a,b)-h_*h_*h_*k/6   # smooth to the second order, or reflections crease
 def smax(a,b,k): h_=np.clip(.5+.5*(a-b)/k,0,1); return b+(a-b)*h_+k*h_*(1-h_)
 def near(cx,cyy,cz,r):
@@ -200,71 +221,104 @@ def near(cx,cyy,cz,r):
     return tuple(s)
 def join(f,s,d,k): f[s]=smin(f[s],d.astype(np.float32),k)
 def DOME(t):
-    """height and half widths of the swelling the needles stand on"""
-    g=ease(t,40,72); return .06+.30*g, .98-.10*g, .66-.06*g
+    """height and half widths of the swelling the spikes stand on"""
+    g=ease(t,40,72); return .05+.20*g, .98-.06*g, .66-.02*g
+def poles(t):
+    """two magnets under the floor. They wander, so the crown leans, thins out on one side and comes back on the other"""
+    u=ease(t,48,92); return (-.46+.78*u+.05*math.sin(t*.11),.06*math.sin(t*.09),1.0*ease(t,46,62)),(.52-.30*u,-.10+.12*u,.82*ease(t,60,80))
 def liquid_at(t):
-    if t>172: skin.hide_render=tip.hide_render=True; return
+    if t>232: skin.hide_render=tip.hide_render=True; return
     skin.hide_render=False
-    g=ease(t,44,82); up=ease(t,88,122); gone=ease(t,124,168); sway=lambda k,s: math.sin(t*s+k)
-    # --- the puddle: outline first, then a rounded lip all the way round, wider than its own foot, like mercury
-    F=np.exp(-((gxs/1.04)**2+(gy/.56)**2)**1.35)*1.15
+    g=ease(t,40,80); up=ease(t,90,122); gone=ease(t,203,231); wide_=ease(t,112,146); LINE.inputs[1].default_value=2.7-2.62*ease(t,134,172)-.3*gone; LINE.inputs[2].default_value=LINE.inputs[1].default_value+.62; sway=lambda k,s: math.sin(t*s+k)
+    calm=ease(t,112,140)*(1-ease(t,150,176)); LIQ.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.055+.10*calm
+    # --- the body of liquid: an uneven outline, a rounded lip wider than its own foot like mercury, and real height
+    gs=1+.46*wide_*(1-.4*gone); gxs=gx/PW/(gs+.22*wide_*(1-.4*gone)*(not TALL)); gys=gy/gs
+    F=np.exp(-((gxs/.98)**2+(gys/.54)**2)**1.25)*1.2
     for i,(x,y,r,a) in enumerate(lobes):
-        w_=a*(1-.55*g)*(1+.10*sway(i*1.7,.055)); F=F+w_*np.exp(-(((gxs-x*(1-.12*g)-.02*sway(i,.05))/1.25)**2+(gy-y*(1-.10*g))**2)/(r*r))
-    F=F-(.40+.06*up+1.1*gone**1.3); Fx,Fy=np.gradient(F,ax[1]-ax[0],ay[1]-ay[0]); d2=np.clip(-F/np.sqrt(Fx*Fx+Fy*Fy+.10*F*F+.02),-1,1)
-    if t>128: d2=np.maximum(d2,-.6)
-    rr=np.sqrt(gxs**2+(gy*1.5)**2); inside=smooth(-d2/.34); amp=.0035+.0065*ease(t,22,46)*(1-ease(t,64,84))
-    rip=.8*amp*np.sin(rr*10-t*.27+1.5*np.sin(gx*1.7+gy*1.1+t*.03))*np.exp(-rr*1.1)+.0055*np.sin(gx*2.9+gy*1.7+t*.055)*np.sin(gy*4.1-gx*1.2-t*.048)+.003*np.sin(gx*6.3-gy*3.1-t*.08)
-    T=(.135-.045*up)*(1-.75*gone); dh,dx_,dy_=DOME(t); sw=ease(t,38,70)*(1-ease(t,88,106))
-    top=T+inside*rip+sw*dh*np.exp(-((gxs/(dx_*.72))**2+(gy/(dy_*.76))**2)**1.25)+inside*.02*np.exp(-rr*rr/.5)*math.sin(t*.12)*(1-g)
-    R=.066*(1-.6*gone); half=np.maximum(top,.02)*.5; Rm=np.minimum(half,R); foot=.014
-    lip=.19*(1-.55*gone)*(1-.35*up)*np.minimum(1,half/.05); f=np.sqrt((np.maximum(d2+lip,0)/lip*Rm)[:,:,None]**2+np.maximum(np.abs(Zg-half[:,:,None]+foot)-(half-Rm)[:,:,None],0)**2)-Rm[:,:,None]
-    f=np.where(f>-.0005,f,np.maximum(np.maximum(d2[:,:,None]*.4,Zg-top[:,:,None]+foot),-.4)).astype(np.float32)
-    # --- droplets roll in, lean toward the body, neck and are swallowed
-    for (x,y,r,t0) in drops:
-        k=ease(t,t0,t0+30)
-        if k>=1: continue
-        x_,y_=x*PW*(1-k*.55),y*(1-k*.62); s=near(x_,y_,r*.7,r*3); st=1+.22*math.sin(math.pi*k)
-        ca,sa=x/math.hypot(x,y),y/math.hypot(x,y); u=(Xg[s[0]]-x_)*ca+(Yg[:,s[1]]-y_)*sa; v=-(Xg[s[0]]-x_)*sa+(Yg[:,s[1]]-y_)*ca
-        join(f,s,np.sqrt((u/st)**2+v**2+((Zg[:,:,s[2]]-r*.70)/.80)**2)*.86-r*.86,.075)
-    # --- needles
+        w_=a*(1-.55*g)*(1+(.16+.5*wide_*(i%3==1))*sway(i*1.7,.060)); F=F+w_*np.exp(-(((gxs-x*(1-.10*g)-.04*sway(i,.05))/1.2)**2+(gys-y*(1-.08*g)-.02*sway(i*2,.045))**2)/(r*r))
+    F=F+wide_*.17*(np.sin(gxs*4.1+gys*3.0+t*.021)*np.cos(gys*6.3-gxs*1.9-t*.017)+.7*np.sin(gxs*7.7-gys*5.1-t*.026)*np.exp(-gxs**2*.4))
+    F=F-(.42+.34*up*(1-wide_)+1.15*gone**1.3); Fx,Fy=np.gradient(F,ax[1]-ax[0],ay[1]-ay[0]); d2=np.clip(-F/np.sqrt(Fx*Fx+Fy*Fy+.10*F*F+.02)*gs,-1,1); gxs=gx/PW
+    inside=smooth(-d2/.42); full=smooth(-d2/.62)
+    # slow swells under the skin, and one ring for every droplet that lands
+    rip=.017*np.sin(gx*2.3+gy*1.5+t*.075)*np.sin(gy*3.3-gx*1.1-t*.060)+.007*np.sin(gx*5.2-gy*2.7-t*.12)
+    for hx,hy,hr,th in hits:
+        a=t-th
+        if 0<a<44: rr=np.sqrt((gxs-hx)**2+((gy-hy)*1.25)**2); w0=.030*a; rip=rip+min(.034,.20*hr)*math.exp(-a/15)*smooth(np.array(a/4.))*np.cos((rr-w0)*17)*np.exp(-((rr-w0*.8)/.26)**2)
+    if wide_>0:   # once the letter stands, the pool works: long folded waves running outward from its feet
+        w1=gx*4.4+1.3*np.sin(gy*3.1+t*.05)-t*.13*np.sign(gx+1e-6); fold=1-np.abs(np.sin(w1*.5+.8*np.sin(gy*5+gx*1.3+t*.04))); fold2=1-np.abs(np.sin(gx*3.1-gy*6.2+t*.085+1.1*np.sin(gx*2+t*.03)))
+        rip=rip*(1-.4*wide_)+wide_*(.092*fold**2.0+.066*fold2**2.2-.028)*(.40+.60*smooth((np.abs(gx)-.2)/.9))*(1-.8*gone)
+    T=(.155-.050*up-.030*wide_)*(1-.75*gone); dh,dx_,dy_=DOME(t); sw=ease(t,38,68)*(1-ease(t,96,114))
+    heave=.075*(1-g)*(1-up)*np.exp(-((gxs-.30*math.sin(t*.050-.6))**2/.42+(gy+.05)**2/.16))
+    top=T+inside*rip*(1-.8*gone)+full*.055*(1-up)+heave*inside+sw*dh*np.exp(-((gxs/(dx_*.72))**2+(gy/(dy_*.76))**2)**1.25)
+    R=.078*(1-.6*gone); half=np.maximum(top,.02)*.5; Rm=np.minimum(half,R); foot=.014
+    lip=.21*(1-.55*gone)*(1-.35*up)*np.minimum(1,half/.05); qe=((d2+lip)/lip*Rm)[:,:,None]; qz=np.abs(Zg-half[:,:,None]+foot)-(half-Rm)[:,:,None]
+    f=(np.sqrt(np.maximum(qe,0)**2+np.maximum(qz,0)**2)+np.minimum(np.maximum(qe,qz),0)-Rm[:,:,None]).astype(np.float32); f=np.maximum(f,-.4)
+    # --- droplets roll in, slow at first, then pulled: they stretch, neck and are swallowed
+    for (x,y,r,t0,n) in drops:
+        k=min(1,max(0,(t-t0)/n)); k=k**2.1
+        if t>=t0+n: continue
+        x_,y_=x*PW*(1-k*.50),y*(1-k*.50); s=near(x_,y_,r*.7,r*3.2); st=1+.45*k*(1-k)*2; ca,sa=x/math.hypot(x,y),y/math.hypot(x,y); u=(Xg[s[0]]-x_)*ca+(Yg[:,s[1]]-y_)*sa; v=-(Xg[s[0]]-x_)*sa+(Yg[:,s[1]]-y_)*ca
+        flat=.80-.55*max(0,r-.06)+.05*math.sin(t*.33+x*5)*(r/.2); sink=r*(1-.6*k**3)
+        join(f,s,np.sqrt((u/st)**2+(v*(1+.10*k))**2+((Zg[:,:,s[2]]-sink*flat*.92)/flat)**2)*.86-sink*.86,.05+.09*min(1,r/.12))
+    # --- spikes: height, girth and lean all come from the two moving magnets
     tips.clear()
-    if 52<t<118:
-        for (q,a,z1,z2,bend) in needles:
-            s0=54+q*13+z1*7; gr=settle(t,s0,s0+21)*(1-ease(t,86+(1-q)*3+z2*4,97+(1-q)*3+z2*3))
-            if gr<=.01: continue
-            bx,by=q*math.cos(a)*dx_*.86*PW,q*math.sin(a)*dy_*.90; bz=T+sw*dh*math.exp(-((bx/PW/(dx_*.72))**2+(by/(dy_*.76))**2)**1.25)-.05
-            n_=Vector((.98*q*math.cos(a)+bend*.8,.80*q*math.sin(a)+bend*.6,1.02-.42*q*q)).normalized()
-            L=((.86-.42*q**1.6)*(.78+.40*z2))*gr*(1+.02*math.sin(t*.55+z1*40)); r0=.070+.022*z1; 
-            c=Vector((bx,by,bz))+n_*L*.5; s=near(c.x,c.y,c.z,L*.5+.12)
-            px,py,pz=Xg[s[0]]-bx,Yg[:,s[1]]-by,Zg[:,:,s[2]]-bz; h_=np.clip((px*n_.x+py*n_.y+pz*n_.z)/max(L,.03),0,1); cv=.05*L*bend*8*h_*h_
-            dd=np.sqrt((px-h_*L*n_.x-cv)**2+(py-h_*L*n_.y)**2+(pz-h_*L*n_.z)**2)-(r0*(1-h_)**1.02*min(1,gr*1.6)+.0045)
-            bristle(Vector((bx,by,bz)),n_,L,cv0:=.05*L*bend*8,r0*min(1,gr*1.6)); join(f,s,dd*.92,.065+.05*ease(t,86,98))
-    # --- the body that rises: the swelling turns into the logo from the floor up, first full and soft, then drawn tight
-    if t>84:
-        sharp=ease(t,108,131); d2n=d2b*(1-sharp)+d2s*sharp; deep=smooth(-d2p/.17); thick=.026*(1-sharp)+.012
-        wob=(.016*(1-.72*sharp))*np.sin(Zg*4.1-t*.15+1.4*np.sin(Xg*2.2+t*.045)+Yg*2)+(.006*(1-.6*sharp))*np.sin(Zg*9.5+Xg*4.0-t*.26)
-        fn=smax(d2n[:,None,:],np.abs(Yg+.01)-.185-(.115*(1-sharp)+.012*(1-ease(t,130,146)))*deep[:,None,:],.10*(1-sharp)+.03)-thick+wob
-        k=smooth(((t-86)-Zg*10.5-2.6*np.sin(Xg*4.6+1.0)*np.cos(Yg*3))/(15+2*Zg)); mound=np.sqrt((Xg/PW/.95)**2+(Yg/.52)**2+((Zg-.02)/.42)**2)-1; fa=mound*.42+.10*(1-ease(t,84,92))
-        body=fa*(1-k)+fn*k; dr=ease(t,131,164)
-        if dr>0:
-            lvl=2.05-2.35*dr; drip=.20*np.abs(np.sin(Xg*6.4+1.1+Yg*4))**2.2+.07*np.sin(Xg*15+2); body=smax(body,(Zg-lvl-drip*math.sin(math.pi*min(1,dr*1.05)))*.62,.045)
-        f=smin(f,body.astype(np.float32),.13-.09*ease(t,128,156))
-    # --- a few beads break off and fall back
-    for (a,r,s_,t0,hh) in sprays:
-        u=(t-t0)/(26+hh*13)
+    if 46<t<120:
+        P2=poles(t); drop=1-ease(t,88,103); sx=dx_*.92; sy=dy_*.95
+        for (qx,qy,z1,z2,big) in spikes:
+            m=[a_*math.exp(-(((qx-px_)/.50)**2+((qy-py_)/.40)**2)) for px_,py_,a_ in P2]; now=m[0]+m[1]
+            late=[a_*math.exp(-(((qx-px_)/.50)**2+((qy-py_)/.40)**2)) for px_,py_,a_ in poles(t-3-4*z1)]; now=.45*now+.55*sum(late)
+            gr=max(0,now-.09-.14*z2*(1-big))/.70; gr=min(1.12,gr)*drop
+            if gr<=.02: continue
+            L=((.30+.50*z1**1.4) if big else (.10+.13*z1))*gr**.85*(1+.03*math.sin(t*.42+z1*40)); r0=(.074+.050*z2 if big else .034+.018*z2)*min(1,gr*2.2)*(1+.25*gr)
+            bx,by=qx*sx*PW,qy*sy; bz=T+sw*dh*math.exp(-((bx/PW/(dx_*.72))**2+(by/(dy_*.76))**2)**1.25)-.045
+            tot=m[0]+m[1]+.05; lx=sum(a*(qx-q[0]) for a,q in zip(m,P2))/tot; ly=sum(a*(qy-q[1]) for a,q in zip(m,P2))/tot   # away from the nearest pole, as field lines run
+            n_=Vector((1.05*lx+.16*(z2-.5),.9*ly+.14*(z1-.5),1.0)).normalized(); bend=(z2-.5)*.9+.5*lx
+            c=Vector((bx,by,bz))+n_*L*.5; s=near(c.x,c.y,c.z,L*.5+.16); cv0=.16*L*bend
+            px,py,pz=Xg[s[0]]-bx,Yg[:,s[1]]-by,Zg[:,:,s[2]]-bz; h_=np.clip((px*n_.x+py*n_.y+pz*n_.z)/max(L,.03),0,1); cv=cv0*h_*h_
+            dd=np.sqrt((px-h_*L*n_.x-cv)**2+(py-h_*L*n_.y)**2+(pz-h_*L*n_.z)**2)-(r0*(1-h_)**1.35+.006)
+            bristle(Vector((bx,by,bz)),n_,L,cv0,r0); join(f,s,dd*.90,.075+.06*ease(t,90,104))
+    # --- the body: the mass draws together into one block, stands up, and the two openings of the letter are pressed in from both sides
+    if t>86:
+        rise=ease(t,91,121); sharp=ease(t,116,141); hgt=.16+(1.775-.16)*rise; wd=.52+.43*ease(t,92,117); wob=(.020*(1-ease(t,112,138)))*np.sin(Zg*3.6-t*.17+1.2*np.sin(Xg*2.0+t*.05)+Yg*2)
+        rad=(.46-.20*ease(t,100,118))*(1-sharp)+.035; rad=min(rad,max(.08,hgt*.62)); belly=.12*(1-ease(t,96,128))*np.exp(-((Zg-.25)/.4)**2)
+        qx_=np.abs(Xg/(PW+(1-PW)*ease(t,92,118))-CX)-(wd+belly-rad); qz_=np.maximum(Zg-(hgt-rad)-.05*(1-sharp)*np.cos(Xg*1.7),-9); d_block=np.sqrt(np.maximum(qx_,0)**2+np.maximum(qz_,0)**2)+np.minimum(np.maximum(qx_,qz_),0)-rad
+        press=ease(t,101,130)
+        # how thick the metal may be where the letter has its openings: from full to nothing, with a soft shoulder that tightens
+        gap=smooth((d2p[:,None,:]+.055*(1-sharp))/(.20-.145*sharp)); th=.185+(.10+.20*(1-ease(t,96,118)))*(1-sharp)*smooth(-d_block/.62)+.012*(1-ease(t,140,158)); th=th*(1-gap)+(.30*(1-press)-.10*press)*gap
+        body=smax(d_block,(np.abs(Yg+.01)-th)*(.80 if sharp<1 else 1),(.10+.10*(1-ease(t,100,118)))*(1-sharp)+.03)-.012
+        if sharp>0: exact=smax(d2s[:,None,:],np.abs(Yg+.01)-.185-.012*(1-ease(t,140,158)),.03)-.012; body=body*(1-sharp)+exact*sharp
+        body=body+wob; body=body+.34*(1-ease(t,87,98)); dr=0
+        if t>140: body=smax(body,(Zg-(2.2-1.12*ease(t,150,176)-1.33*gone))*.8,.10)   # above the soft line nothing is left to see
+        flare=ease(t,126,150)*(1-ease(t,200,220))
+        if flare>0: body=body-flare*np.exp(-np.maximum(Zg-.08,0)/.15)*(.080+.030*np.sin(Xg*8.3+1.3*np.sin(Zg*5-t*.09)+t*.03)+.012*np.sin(Xg*17+Yg*6+t*.02))   # the metal runs down into its own pool
+        f=smin(f,body.astype(np.float32),.16+.10*ease(t,128,150)*(1-ease(t,200,214))-.13*ease(t,204,222))
+    # --- jets: the pool throws up a thread with a bead on its tip, which falls back
+    for (jx,jy,jh,jr,t0,n,lean) in jets:
+        u=(t-t0)/n
         if not 0<u<1: continue
-        r_=r*(1-.45*smooth(u)); a_=a+u*.9; zc=.16+hh*1.02*math.sin(math.pi*u)**.85; x_,y_=r_*math.cos(a_)*1.05*PW,r_*math.sin(a_)*.62; s=near(x_,y_,zc,s_*3); join(f,s,np.sqrt((Xg[s[0]]-x_)**2+(Yg[:,s[1]]-y_)**2+((Zg[:,:,s[2]]-zc)/(1+.25*math.cos(math.pi*u)))**2)-s_,.03)
+        h_t=jh*4*u*(1-u)*(1.15-.3*u); x0,y0=jx*PW,jy; thin=1-.55*u; s=(slice(*np.searchsorted(ax,(x0-.45,x0+.45))),slice(*np.searchsorted(ay,(y0-.35,y0+.35))),slice(0,int(np.searchsorted(az,h_t+.35))))
+        zz=Zg[:,:,s[2]]; hh=np.clip(zz/max(h_t,.05),0,1); cx=x0+lean*h_t*hh**1.7; rr_=(.016+.125*(1-hh)**3.2*min(1,h_t*3))*thin*min(1,h_t*6)
+        d_=np.sqrt((Xg[s[0]]-cx)**2+(Yg[:,s[1]]-y0)**2+np.maximum(zz-h_t,0)**2)-rr_; join(f,s,d_*.8,.07)
+        bx_=x0+lean*h_t*1.03; zb=h_t+.03+(.10*max(0,u-.42)/.58 if u>.42 else 0); st=1+.35*math.cos(math.pi*min(1,u*1.4)); join(f,s,np.sqrt((Xg[s[0]]-bx_)**2+(Yg[:,s[1]]-y0)**2+((zz-zb)/st)**2)-jr*min(1,u*5),.045)
+    # --- a few beads break off as the crown collapses, and fall back
+    for (a,r,s_,t0,hh) in sprays:
+        u=(t-t0)/(17+hh*11)
+        if not 0<u<1: continue
+        r_=r*(1-.35*u*(r<1.1)); zc=.12+hh*.95*4*u*(1-u); x_,y_=r_*math.cos(a)*1.05*PW,r_*math.sin(a)*.62; s=near(x_,y_,zc,s_*3); join(f,s,np.sqrt((Xg[s[0]]-x_)**2+(Yg[:,s[1]]-y_)**2+((Zg[:,:,s[2]]-zc)/(1+.35*abs(1-2*u)))**2)-s_,.035)
     tips_up(); f[0]=f[-1]=1; f[:,0]=f[:,-1]=1; f[:,:,-1]=1
     gr=openvdb.FloatGrid(1.0); gr.copyFromArray(np.minimum(f,1).astype(np.float32)); p,q=gr.convertToQuads(0.0)
     old=ame[0]; m=bpy.data.meshes.new('skin'); ame[0]=m
     if len(p):
         p=p*VS+np.array([ax[0],ay[0],az[0]],np.float32); q=q[:,::-1]
+        # the grid leaves faint steps on thin rims: a few passes that smooth without shrinking (Taubin)
+        a_=q.ravel(); b_=np.roll(q,-1,1).ravel(); c_=np.maximum(np.bincount(a_,minlength=len(p)),1)[:,None]; p=p.astype(np.float64)
+        for l_ in (.5,-.52)*4: p=p+l_*(np.stack([np.bincount(a_,p[b_,k],len(p)) for k in range(3)],1)/c_-p)
         m.vertices.add(len(p)); m.vertices.foreach_set('co',p.astype(np.float32).ravel()); m.loops.add(q.size); m.loops.foreach_set('vertex_index',q.astype(np.int32).ravel()); m.polygons.add(len(q)); m.polygons.foreach_set('loop_start',np.arange(len(q))*4); m.polygons.foreach_set('use_smooth',np.ones(len(q),bool)); m.update(calc_edges=True)
     m.materials.append(LIQ); skin.data=m; bpy.data.meshes.remove(old)
 tips=[]; RING=np.linspace(0,1,33)**.9; TURN=np.linspace(0,2*math.pi,20,endpoint=False)
 def bristle(b,n,L,cv,r0):
     """the clean surface of one needle; its foot is lost in the field above, which makes the soft fillet"""
-    u=n.orthogonal().normalized(); v=n.cross(u); rad=np.append(r0*(1-RING)**1.02+.0095,0.); h_=np.append(RING,1+.013/max(L,.05)); h_[-1]=min(h_[-1],1.4)
+    u=n.orthogonal().normalized(); v=n.cross(u); rad=np.append(r0*(1-RING)**1.35+.0085,0.); h_=np.append(RING,1+.013/max(L,.05)); h_[-1]=min(h_[-1],1.4)
     c=np.outer(h_*L,np.array(n))+np.array(b); c[:,0]+=cv*h_*h_; tips.append(c[:,None,:]+rad[:,None,None]*(np.cos(TURN)[None,:,None]*np.array(u)+np.sin(TURN)[None,:,None]*np.array(v)))
 tme=[bpy.data.meshes.new('tips')]; tip=obj('tips',tme[0],LIQ)
 def tips_up():
@@ -282,16 +336,16 @@ panels=[]
 for i,slug in enumerate(SLUGS):
     me_=bpy.data.meshes.new(slug); h_=.625/2; me_.from_pydata([(-.5,-h_,0),(.5,-h_,0),(.5,h_,0),(-.5,h_,0)],[],[(0,1,2,3)]); uv=me_.uv_layers.new(); 
     for k,c_ in enumerate(((0,0),(1,0),(1,1),(0,1))): uv.data[k].uv=c_
-    m=mat('p'+slug,(0,0,0),0,.22,coat=.0); n=m.node_tree.nodes; l=m.node_tree.links; im=n.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(os.path.abspath(os.path.join(SRC,f'assets/captures/{slug}-desktop.png'))); im.extension='EXTEND'; l.new(im.outputs[0],n['Principled BSDF'].inputs['Emission Color']); n['Principled BSDF'].inputs['Emission Strength'].default_value=0
-    f=obj(slug,me_,m); f.location.z=.0068
+    m=mat('p'+slug,(0,0,0),0,.16,coat=.0); n=m.node_tree.nodes; l=m.node_tree.links; im=n.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(os.path.abspath(os.path.join(SRC,f'assets/captures/{slug}-desktop.png'))); im.extension='EXTEND'; l.new(im.outputs[0],n['Principled BSDF'].inputs['Emission Color']); n['Principled BSDF'].inputs['Emission Strength'].default_value=0
+    f=obj(slug,me_,m); f.location.z=.0158
     c=bpy.data.curves.new('edge','CURVE'); c.dimensions='2D'; c.fill_mode='BOTH'; s=c.splines.new('POLY'); s.points.add(3); s.use_cyclic_u=True
     for p,(x,y) in zip(s.points,((-.5,-h_),(.5,-h_),(.5,h_),(-.5,h_))): p.co=(x,y,0,1)
-    c.extrude=.004; c.bevel_depth=.0025; e_=obj('edge',c,STEEL); panels.append((group('panel',[f,e_]),m))
+    c.extrude=.011; c.bevel_depth=.0045; e_=obj('edge',c,STEEL); panels.append((group('panel',[f,e_]),m))
 
 # ---------- the room
 fl=bpy.data.meshes.new('floor'); fl.from_pydata([(-40,-20,0),(40,-20,0),(40,60,0),(-40,60,0)],[],[(0,1,2,3)]); FL=mat('floor',(.010,.0105,.012),0,.20,coat=.35); obj('floor',fl,FL)
 # far away the floor turns into the dark of the page, so there is no horizon
-n=FL.node_tree.nodes; l=FL.node_tree.links; g=n.new('ShaderNodeNewGeometry'); ln=n.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; mr=n.new('ShaderNodeMapRange'); mr.interpolation_type='SMOOTHERSTEP'; mr.inputs[1].default_value=1.9; mr.inputs[2].default_value=6.2
+n=FL.node_tree.nodes; l=FL.node_tree.links; g=n.new('ShaderNodeNewGeometry'); ln=n.new('ShaderNodeVectorMath'); ln.operation='LENGTH'; mr=n.new('ShaderNodeMapRange'); mr.interpolation_type='SMOOTHERSTEP'; mr.inputs[1].default_value=.9; mr.inputs[2].default_value=3.6; mr.inputs[3].default_value=.56
 e=n.new('ShaderNodeEmission'); e.inputs[0].default_value=(.0018,.0021,.0024,1); mx=n.new('ShaderNodeMixShader'); l.new(g.outputs['Position'],ln.inputs[0]); l.new(ln.outputs['Value'],mr.inputs[0]); l.new(mr.outputs[0],mx.inputs[0]); l.new(n['Principled BSDF'].outputs[0],mx.inputs[1]); l.new(e.outputs[0],mx.inputs[2]); l.new(mx.outputs[0],n['Material Output'].inputs[0])
 w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.0015,.0017,.0020,1)
 lamps=[]
@@ -319,55 +373,82 @@ for x,y in ((-.62,.10),(-.2,-.18),(.22,.16),(.62,-.10),(0,.02)):
     l=bpy.data.lights.new('b','POINT'); l.color=(.06,.14,1); l.shadow_soft_size=.16; l.energy=0; o=bpy.data.objects.new('b',l); sc.collection.objects.link(o); o.location=(x*PW,y,.30); blues.append(l)
 SL=bpy.data.lights.new('slit','AREA'); SL.shape='RECTANGLE'; SL.size=1.5; SL.size_y=.03; SL.color=(.05,.13,1); SL.energy=0; so=bpy.data.objects.new('slit',SL); sc.collection.objects.link(so); so.parent=back; so.location=(-.02,-.075,.75); so.rotation_euler=Euler((math.radians(-78),math.radians(45),0)); so.visible_camera=False
 
-cam=bpy.data.cameras.new('c'); C=bpy.data.objects.new('c',cam); sc.collection.objects.link(C); sc.camera=C; cam.sensor_fit='HORIZONTAL'; cam.lens=86 if TALL else 45; FW=36/cam.lens
+cam=bpy.data.cameras.new('c'); C=bpy.data.objects.new('c',cam); sc.collection.objects.link(C); sc.camera=C; cam.sensor_fit='HORIZONTAL'
+# the core is the part every screen shows: 16:9 of the wide frame, a strip half as wide as high of the tall one
+CORE=.40 if TALL else .80; FRAME=CORE*(W/(H/2) if TALL else W/(H*16/9)); cam.lens=36/FRAME; HIGH=FRAME*H/W
+def put(k): cam.shift_y=k*H/W   # moves the picture up by a share of its height, without tilting anything
 def camera_at(t):
-    k=ease(t,0,150); o_=ease(t,178,212)*(1-ease(t,228,266)); e=ease(t,218,280); r=(7.1+.15*k if TALL else 6.15+1.1*k)-.75*o_-.3*e; a=math.radians(-9*(1-k)+7*o_); z=1.50-.35*k+.45*o_-.15*e+(.25 if TALL else 0)*(1-k)
-    look=Vector((0,0,.40+.48*k-.02*e)); C.location=(r*math.sin(a),-r*math.cos(a),z); C.rotation_euler=(look-C.location).to_track_quat('-Z','Y').to_euler()
+    a1=ease(t,56,118); a2=ease(t,170,251); a3=ease(t,211,247)*(1-ease(t,259,301)); slow=min(1,t/LOOP)
+    if TALL: r=6.5+.55*a1-.25*ease(t,150,221)+.55*a2; z=1.62-.42*a1+.12*a2; lz=.22+.55*a1; up=.015+.115*a1+.075*a2
+    else: r=4.75+2.05*a1-.28*ease(t,150,221)+.42*a2; z=1.52-.40*a1+.18*a2; lz=.24+.56*a1; up=.0+.082*a1+.01*a2
+    a=math.radians(-13+13*ease(slow,0,.62)+7*a3); look=Vector((0,0,lz)); C.location=(r*math.sin(a),-r*math.cos(a),z+.30*a3); C.rotation_euler=(look-C.location).to_track_quat('-Z','Y').to_euler(); put(-up)
 
-# ---------- where the seven come to rest, as shares of the frame: left, top, width
-if TALL: REST=[(.12,.170,.76)]+[(.12 if i%2==0 else .51,.462+(i//2)*.150,.37) for i in range(6)]
-else:
-    w3,g=.276,.016; w4=(3*w3+2*g-3*g)/4; x0=(1-3*w3-2*g)/2; REST=[(x0+i*(w3+g),.135,w3) for i in range(3)]+[(x0+i*(w4+g),.135+w3*.625*16/9+g*16/9+.055,w4) for i in range(4)]
-def emblem_at(t):
-    o_=out(t,180,210)*(1-.45*ease(t,220,250)); spin=ease(t,174,222)
-    emblem.hide_render=t<129
-    for ch in emblem.children_recursive: ch.hide_render=t<129
-    hover=.10*ease(t,176,206); away=ease(t,222,276)
-    emblem.matrix_world=Matrix.Translation((0,1.9*away,hover+.16*away))@Matrix.Rotation(math.radians(-34*math.sin(math.pi*min(1,spin*.86))-6*spin+18*away),4,'Z')@Matrix.Rotation(math.radians(-5*o_),4,'X')
-    front.location=(.02*o_,-.62*o_,.05*o_); left.location=(-.26*o_,-.16*o_,0); right.location=(.26*o_,-.10*o_,.03*o_); back.location=(0,-.24*o_,.0); heart.location=(0,.06*o_,0)
-    front.rotation_euler.y=math.radians(3*o_)
-    for i,g_ in enumerate(rotors): g_.rotation_euler.y=(1 if i%2 else -1)*(ease(t,180,262)*5.2)*(1.3 if i!=1 else 1); g_.location.y=.052*(1-ease(t,180,194))-.10*o_*(1+.6*(i==1))   # closed, they rest behind the back plate
-    on=ease(t,138,160); pulse=1+.35*math.sin(t*.16)*o_; dim=1-.84*away
-    knob(GLOW,'Emission Strength',9*on*pulse*dim); SPILL.inputs[1].default_value=(.5+2.1*ease(t,178,200))*on*dim; SL.energy=2.2*on*dim*(1-min(1,o_*1.6))
-    for i,l_ in enumerate(blues): l_.energy=9*ease(t,66+i*2,84+i*2)*(1-ease(t,82,97))
-    RIM.energy=7*(1+.6*ease(t,60,84))*(1-ease(t,96,130))
-    for l_,p in lamps[:5]: l_.energy=p*(1-.80*away)*(1-.45*ease(t,126,160))
-    for pw,p in CARDS: pw.inputs[1].default_value=p*(1-.80*away)*(1-.5*ease(t,140,166))
-    for k_ in TEXES: k_.inputs[1].default_value=.80*(1-.86*away)*(.25+.75*ease(t,134,160))
+LOOP=315; LAST=378   # the film ends here; what follows is the finished scene, breathing
+def emblem_at(t,ph):
+    """ph runs from 0 to 1 through the loop; nothing may differ between its ends"""
+    o_=out(t,219,253); spin=ease(t,217,271); wave=math.sin(2*math.pi*ph)
+    emblem.hide_render=t<133
+    for ch in emblem.children_recursive: ch.hide_render=t<133
+    away=ease(t,255,307); o2=o_*(1-.30*away)
+    emblem.matrix_world=Matrix.Translation((0,.35*away,.035*ease(t,219,251)))@Matrix.Rotation(math.radians(-24*math.sin(math.pi*spin)-5*spin),4,'Z')
+    sl=o_*(1-.62*away)*.165; front.location=(sl,-.50*o2,sl); left.location=(-.24*o2,-.05*o2,0); right.location=(.24*o2,-.05*o2,0); back.location=(0,-.02*o2,.0); heart.location=(0,0,0); front.rotation_euler.y=0
+    for a_,b_,k in rods:
+        shown=o_>.02 and t>=133
+        for q in (a_,b_): q.hide_render=not shown
+        if k=='y':
+            L=.50*o2+.02; a_.scale.y=L*.52; a_.location.y=.03-L*.26; b_.scale.y=L; b_.location.y=.0-L*.5
+        else:
+            L=.24*o2+.06; x_=a_['x'] if 'x' in a_ else a_.location.x; a_['x']=x_
+            for q,m_ in ((a_,.55),(b_,1.)): q.rotation_euler.z=math.pi/2; q.scale.y=L*m_; q.location.x=x_+k*L*m_*.5
+    for i,g_ in enumerate(rotors):
+        # the middle one drives, its neighbours answer; in the loop each moves on by exactly one spoke
+        d=1 if i%2 else -1; g_.rotation_euler.y=d*(TURN_AT(t)+ph*math.pi/3); g_.location.y=.052*(1-ease(t,223,237))-.12*o_*(1+.25*(i==1))
+    on=ease(t,142,166); dim=1-.42*away; k=1+.16*wave*(ph>0)
+    knob(GLOW,'Emission Strength',7.5*on*dim*k*(1+.5*ease(t,221,241)*(1-ease(t,245,277)))); SPILL.inputs[1].default_value=(.5+1.5*ease(t,221,243))*on*dim*k; SL.energy=2.2*on*dim*(1-min(1,o_*1.6))
+    for i,l_ in enumerate(blues): l_.energy=7*ease(t,64+i*2,82+i*2)*(1-ease(t,86,102))
+    RIM.energy=8*(1+.5*ease(t,58,82))*(1-ease(t,98,134))
+    for l_,p in lamps[:5]: l_.energy=p*(1-.45*away)*(1-.42*ease(t,132,168))
+    for pw,p in CARDS: pw.inputs[1].default_value=p*(1-.45*away)*(1+.35*ease(t,92,112)-.45*ease(t,150,186))
+    # a soft light crosses the finished letter once while it is held, and again in each turn of the loop
+    s_=ease(t,170,221) if t<LOOP else ph; amt=math.sin(math.pi*s_)**2; SWEEP.location.x=-3.4+6.8*s_; SWEEP.data.energy=(150 if t<LOOP else 80)*amt; SWEEP.rotation_euler=(Vector((SWEEP.location.x*.15,0,.9))-SWEEP.location).to_track_quat('-Z','Y').to_euler()
+    for k_ in TEXES: k_.inputs[1].default_value=.80*(1-.40*away)*(.25+.75*ease(t,138,166))
+def TURN_AT(t):
+    # speeds up, then runs on evenly at the speed the loop keeps: a sixth of a turn in 75 units
+    v=math.pi/3/75; a=max(0,t-225); return v*(a+2.2*26*(1-math.exp(-a/26)))
+
+# ---------- the seven: a shallow arc on the floor in front of the letter, or on a phone two, three, two under it
+SLOT=(1,3,5,0,2,4,6)
+def rest_of(i):
+    """where a site ends up, how it is turned and how wide it is"""
+    camera_at(LOOP); bpy.context.view_layer.update(); cq=C.matrix_world.to_quaternion(); cp=C.matrix_world.translation; k=SLOT[i]-3
+    if TALL:
+        row,col,n=((0,0,2),(0,1,2),(1,1,3),(1,0,3),(1,2,3),(2,0,2),(2,1,2))[i]; dist=2.3; wide=.298*CORE*dist; x=(col-(n-1)/2)*.318; y=.535+row*.104
+        at=cp+cq@Vector((x*CORE*dist,(.5-y)*HIGH*dist+cam.shift_y*FRAME*dist,-dist)); return at,cq@Euler((0,math.radians(-x*26),0)).to_quaternion(),wide
+    y=-1.55-.115*abs(k)**1.55; d=C.location.y*-1+y; wide=(.1195+.0046*abs(k))*CORE*d; x=(k*.1335+.0012*k*abs(k))*CORE*d
+    return Vector((x,y,.075+wide*.3125)),(Matrix.Rotation(math.radians(-k*9.5),4,'Z')@Matrix.Rotation(math.radians(86),4,'X')).to_quaternion(),wide
 def panels_at(t):
-    cq=C.matrix_world.to_quaternion(); cp=C.matrix_world.translation; right_=cq@Vector((1,0,0)); up_=cq@Vector((0,1,0)); fwd=cq@Vector((0,0,-1)); dist=2.55 if TALL else 3.4; fw=FW*dist; fh=fw*H/W
+    rests=[rest_of(i) for i in range(7)]; camera_at(t); bpy.context.view_layer.update(); cq=C.matrix_world.to_quaternion(); fwd=cq@Vector((0,0,-1))
     for i,(p,m) in enumerate(panels):
-        # They leave in order from left to right. The three of the top row stand between the four of the bottom row, so no two paths cross.
-        slot=(1,3,5,0,2,4,6)[i] if not TALL else (0,1,2,3,4,5,6)[i]; a=205+slot*2.5; u=ease(t,a,a+30); fwd_=ease(t,a+7,a+33); t1=(241+slot*1.2 if TALL else (241 if i<3 else 249)+abs(slot-3)*1.1); v=ease(t,t1,t1+31); vs=ease(t,t1+(4 if TALL or i>2 else 9),t1+33); hide=t<a
+        k=SLOT[i]-3; order=abs(k)*2+(k>0); a=251+(6-order)*2.6 if not TALL else 251+(6-i)*2.6; u=ease(t,a,a+44); hide=t<a
         p.hide_render=hide
         for ch in p.children: ch.hide_render=hide
         if hide: continue
-        x,y,ww=REST[i]; rest=cp+fwd*dist+right_*((x+ww/2-.5)*fw)+up_*((.5-y-ww*.625/2*W/H)*fh)
-        if TALL:   # a smaller, deeper version of the wall
-            deep=4.6; f_=FW*deep; fan=cp+fwd*deep+right_*((x+ww/2-.5)*f_*.92)+up_*(((.5-y-ww*.625/2*W/H)*f_*H/W)*.80); yaw=-14*(x+ww/2-.5)*2; big=ww*f_*.70
-        else:      # a curved row that wraps round the viewer, evenly spaced across the frame
-            sx=(slot-3)*.128; deep=4.45-.9*abs((slot-3)/3)**2; f_=FW*deep; fan=cp+fwd*deep+right_*(sx*f_)+up_*((.5-.665)*f_*H/W); yaw=-(slot-3)*7.5; big=.115*f_
-        # each one waits upright behind the folded band, slides out from under its edge, then comes toward the viewer
-        E=emblem.matrix_world; start=E@Vector((-.44+.145*slot,-.40,1.38-.155*slot))
-        mid=Vector((start.x+(fan.x-start.x)*u,start.y+(fan.y-start.y)*fwd_,start.z+(fan.z-start.z)*ease(t,a+3,a+33))); mid.z+=.05*math.sin(math.pi*u); loc=mid.lerp(rest,v)-fwd*(.22*math.sin(math.pi*v))
-        qs=E.to_quaternion()@Euler((math.radians(90),0,0)).to_quaternion(); qf=cq@Euler((0,math.radians(yaw),0)).to_quaternion(); q_=qs.slerp(qf,ease(t,a+2,a+32)).slerp(cq,v)
-        sw=(.29+(big-.29)*ease(t,a+5,a+32))*(1-vs)+ww*fw*vs
+        at,q1,wide=rests[i]; slot=SLOT[i]; E=emblem.matrix_world
+        # waits edge on behind the front band, slides out past its edge along the floor of the opening, then swings open like a page
+        start=E@Vector((-.42+.14*slot,-.30,1.34-.150*slot)); go=ease(t,a,a+42); fx=ease(t,a,a+34); fy=ease(t,a+3,a+42); fz=ease(t,a+5,a+44)
+        loc=Vector((start.x+(at.x-start.x)*fx,start.y+(at.y-start.y)*fy,start.z+(at.z-start.z)*fz)); side=1 if k>0 or (k==0) else -1
+        fold=math.radians(82)*side*(1-settle(t,a+7,a+44)); q0=E.to_quaternion()@Euler((math.radians(90),0,0)).to_quaternion()
+        q_=q0.slerp(q1,ease(t,a+4,a+40))@Euler((0,fold,0)).to_quaternion(); sw=.36+(wide-.36)*ease(t,a+4,a+42)
         p.matrix_world=Matrix.Translation(loc)@q_.to_matrix().to_4x4()@Matrix.Scale(sw,4)
-        m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=(.15+.65*ease(t,a+4,a+30))*(1-v)+1.0*v
+        m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.22+.74*ease(t,a+2,a+30)
+SW=bpy.data.lights.new('sweep','AREA'); SW.shape='RECTANGLE'; SW.size=.5; SW.size_y=3.6; SW.energy=0; SW.color=(1,.985,.965); SWEEP=bpy.data.objects.new('sweep',SW); sc.collection.objects.link(SWEEP); SWEEP.location=(-3.4,-4.6,2.2); SWEEP.visible_camera=False
 frames=[int(v) for v in FR.split(',')] if ':' not in FR else list(range(*[int(v) for v in FR.split(':')]))
-if not TALL or True: json.dump(REST,open(os.path.join(OUT,'rest.json'),'w'))
-for t in frames:
-    path=os.path.join(OUT,f'{t:03d}.png')
+for n in frames:
+    path=os.path.join(OUT,f'{n:03d}.png')
     if os.path.exists(path): continue
-    liquid_at(t); camera_at(t); bpy.context.view_layer.update(); emblem_at(t); panels_at(t); bpy.context.view_layer.update()
+    t=min(LOOP,n/1.2); ph=0 if n<=LAST else ((n-LAST)%90)/90
+    liquid_at(t); camera_at(t); bpy.context.view_layer.update(); emblem_at(t,ph); bpy.context.view_layer.update(); panels_at(t); bpy.context.view_layer.update()
+    if n>=LAST:   # where the page lays its links: four corners each, as shares of the frame
+        from bpy_extras.object_utils import world_to_camera_view as see
+        json.dump({SLUGS[i]:[[round(v.x,5),round(1-v.y,5)] for v in (see(sc,C,p.matrix_world@Vector(q)) for q in ((-.5,.3125,.016),(.5,.3125,.016),(.5,-.3125,.016),(-.5,-.3125,.016)))] for i,(p,_) in enumerate(panels)},open(os.path.join(OUT,'rest.json'),'w'))
     sc.render.filepath=path; bpy.ops.render.render(write_still=True)

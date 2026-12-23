@@ -1,5 +1,5 @@
 ---
-import { services } from '../data/services';
+import { demo, services } from '../data/services';
 import { withBase } from '../lib/url';
 import Assemble from './demos/Assemble.astro';
 import Compare from './demos/Compare.astro';
@@ -8,7 +8,7 @@ import Process from './home/Process.astro';
 ---
 <section class="offer wrap" aria-labelledby="offer-title">
   <h1 class="head" id="offer-title">Built around your business.</h1>
-  {services.map(({ id, about, title, text, demo, ask }) => (
+  {services.map(({ id, about, title, text, demo: cue, ask }) => (
     <article id={id}>
       <div class="words">
         <h2>{title}</h2>
@@ -16,20 +16,21 @@ import Process from './home/Process.astro';
         <a class="button" href={withBase(`contact/?about=${about}`)}>{ask}</a>
       </div>
       <div class="show">
-        <p class="cue js-only">{demo}</p>
+        <p class="cue js-only">{cue}</p>
         {id === 'design' ? <Assemble /> : id === 'redesign' ? <Compare id="edge" /> : <Mug id="mug" />}
       </div>
     </article>
   ))}
-  <p class="note">The honey farm, the grill and the mug are examples I made up for this page.</p>
+  <p class="note">The honey farm, the grill and the mug are made-up examples.</p>
 </section>
 <Process />
 <section class="demo wrap" aria-labelledby="demo-title">
-  <h2 class="head" id="demo-title">Not sure yet?</h2>
   <div>
-    <p>See what’s possible for your business with a free homepage concept.</p>
-    <a class="button solid" href={withBase('contact/?about=demo')}>Request a free demo <span aria-hidden="true">↗</span></a>
+    <h2 class="head" id="demo-title">{demo.title}</h2>
+    <p class="lead">{demo.text}</p>
+    <a class="button solid" href={withBase('contact/?about=demo')}>{demo.ask} <span aria-hidden="true">↗</span></a>
   </div>
+  <dl>{demo.facts.map(({ q, a }) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
 </section>
 <style>
   .offer { padding-top: var(--page-top); }
@@ -41,14 +42,18 @@ import Process from './home/Process.astro';
   .cue { margin-bottom: 12px; color: var(--titanium); }
   .note { margin-top: 48px; color: var(--muted); }
   .demo { display: grid; gap: 20px var(--gap); padding-block: var(--chapter); }
-  .demo p { max-width: 30ch; margin-bottom: 24px; font-size: var(--t-lead); line-height: 1.38; }
+  .demo h2 { font-size: clamp(2.25rem, 1.3rem + 3.2vw, 4.5rem); }
+  dl > div { padding-block: 18px; border-top: 1px solid var(--rule); }
+  dt { font-weight: 560; }
+  dd { max-width: 46ch; margin-top: 4px; color: var(--titanium); }
+  .demo .lead { max-width: 34ch; margin: 22px 0 26px; font-size: var(--t-lead); line-height: 1.38; }
   @media (min-width: 900px) {
     article, .demo { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
     .words { grid-column: 1 / 6; }
     .show { grid-column: 6 / -1; }
     article:nth-of-type(2) .words { grid-column: 9 / -1; }
     article:nth-of-type(2) .show { grid-column: 1 / 8; grid-row: 1; }
-    .demo h2 { grid-column: 1 / 7; }
-    .demo div { grid-column: 7 / -1; }
+    .demo > div { grid-column: 1 / 7; }
+    .demo dl { grid-column: 8 / -1; }
   }
 </style>

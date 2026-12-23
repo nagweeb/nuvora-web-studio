@@ -4,7 +4,7 @@ One row per animation. Source paths start at `skills/openmaic/`. Every scene has
 
 The film's liquid is shaped in code (moving surfaces merged as one skin, with ripples and spikes as formulas) and rendered with path tracing. It is not a fluid simulation.
 
-Project scenes appear on `/work/<project>/`. The Exotic light sequence also plays in the home hero, on the first turn.
+Project scenes appear on `/work/<project>/`.
 
 | Project | Animation | Source | Trigger | Duration | Easing | Layers | Final state | Replay | Phone | Motion off |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -32,19 +32,17 @@ Project scenes appear on `/work/<project>/`. The Exotic light sequence also play
 | Village | Hand-drawn map settles | `village-store-diner/src` | Page load | 1.6 s from 103% | cubic-bezier(.22,1,.36,1) | SVG map | In place | None | Same | Off |
 | Village | Text rises | Same | Page load | 0.9 s, 12 px | Same | Text | In place | None | Same | Off |
 | Village | Menu search | `src/pages/menu.astro` | Typing | Instant | None | List | Matching dishes | Clear button | Search stays under the header | Same |
-| Studio | Metal wordmark lights up | New: `src/scripts/metal.ts` | Fresh visit; skipped if not ready in 1.5 s | Letters 300 ms, 30 ms apart; light settles by 2 s | Cubic ease out | WebGL surface | Lit from the left | None | Smaller surface | Picture of the same frame |
-| Studio | Seven letters, seven projects | New: `Hero.astro`, `metal.ts` | Every 5.6 s, or a letter. Waits for the mouse, the keyboard, a hidden tab and scrolling | Light walks to the letter while the picture opens in 950 ms after 160 ms, then a 7 s push-in | Damped; cubic ease out | WebGL surface, seven 34° cuts | Chosen project | Letters, Pause button | Same | Letters work, nothing turns by itself |
-| Studio | Name while scrolling | New: `Hero.astro` | Scrolling | None | None | Plain picture instead of WebGL | Moves with the page | None | Same | Same |
+| Studio | Opening film: liquid metal, N, seven websites | New: `art/blender/film.py`, `src/components/Hero.astro`, `src/scripts/opening.ts` | Page load, by itself. Scrolling never drives it | 12.6 s once, then a 3 s loop. Pauses off screen and in a hidden tab | In the render | Two muted videos over stills, 30 pictures a second; desktop and upright versions | Seven real links over the seven panels | Pause button; reload the page. Coming back within the visit shows the finished picture | Own upright film | Finished picture with its links; no film is loaded |
+| Studio | Light follows the pointer | New: `src/scripts/glint.ts`, `Hero.astro` | Mouse over the opening | Follows the hand | Damped | Small WebGL layer that adds blue light to the metal; two glints on the button's outline | Fades out | Move again | Not used on touch | Off |
+| Studio | Selected work | New: `home/Selected.astro` | Scroll position | As scrolled | Linear | Phone frame, wheel | In place | None | Same | Still |
+| Studio | Playground | New: `home/Playground.astro`, from the project scenes | Tab, then the piece's own button | As each project | As each project | One piece at a time; leaving a piece stops it | As each project | Button | Same | Tint, wheel, haircuts work; shake and burger show finished |
+| Studio | A page assembles | New: `demos/Assemble.astro` | Seen | About 2 s | As CSS | Outlines, then type, color and picture | Finished page | Button | Own upright page | Finished page |
+| Studio | Before and after | New: `demos/Compare.astro` | Slider | Follows the hand | None | Two real pages, the same size, one cut at the edge | Where it is left | Drag, tap, or arrow keys | Same | Same |
+| Studio | Page that changes width | New: `home/Studio.astro` | Slider | Follows the hand | None | One real sample page | Where it is left | Drag, or arrow keys | Same | Same |
 | Studio | Buttons turn blue | New: `global.css` | Hover | As CSS | As CSS | Slanted blue sheet | Blue button | None | Not used on touch | Instant change |
 | Studio | Slanted opening | New: `src/scripts/wipe.ts` | Hero entrance, choosing a project | 700 ms after 150 ms; 460 ms in the list | Cubic ease out | Seven 34° crops of one picture | Whole picture | Choose again | Same | Instant change |
 | Studio | Preview to project page | New: browser view transition | Opening a project | 420 ms | As CSS | The project picture | Project page | None | Same | Plain page change |
-| Studio | From liquid to seven websites | New: `art/blender/film.py`, `src/components/home/Film.astro` | Scroll position; or Play | Pinned for 2.2 screens (1.9 on a phone). Play runs it in 12 s | Follows the scroll with light damping | 288 rendered frames, desktop and portrait versions, in four files (three on a phone) that sharpen in time | Seven real links over the seven panels | Replay button; scroll up runs it backward | Own portrait film, 144 frames | One finished picture with its links; the frames are never loaded |
-| Studio | Phones float past desktops, the tire rolls | New: `home/Selected.astro` | Scroll position | As scrolled | Linear | Phone frame 44 px each way, wheel 7° each way | In place | None | Same | Still |
-| Studio | Playground | New: `home/Playground.astro`, from the project scenes | Tab, then the piece's own button | As each project | As each project | One piece at a time; leaving a piece stops it | As each project | Button | Same | Tint, wheel, haircuts work; shake and burger show finished |
-| Studio | A page assembles | New: `demos/Assemble.astro` | Seen | About 2 s | As CSS | Outlines, then type, color and picture | Finished page | Button | Same | Finished page |
-| Studio | Before and after | New: `demos/Compare.astro` | Slider | Follows the hand | None | Two real pages | Where it is left | Drag, or arrow keys | Same | Same |
 | Studio | Mug | New: `demos/Mug.astro`, `src/scripts/mug.ts` | Typing, glaze, drag, button | About 0.5 s | Damped | WebGL model | As chosen | Same controls | Same | Instant change |
 | Studio | Process line lights up | New: `home/Process.astro` | Scroll position | As scrolled | None | Blue line over a metal line | Lit | None | Upright line | Lit |
-| Studio | Closing N | New: `home/Closing.astro`, `src/scripts/titanium.ts` | Scroll closes its parts; the pointer moves its light | As scrolled | Damped | WebGL model of the film's N | Whole N | Scroll | No pointer light | Picture |
 
 The car light, the tint, the wheel, the burger, the stamp and the menu search use the timing of the original code. Pictures that could not be cleared were replaced, as listed in [assets.md](assets.md).

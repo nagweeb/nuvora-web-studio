@@ -19,14 +19,30 @@ import Choice from '../Choice.astro';
 const poster = await getImage({ src: wheel, widths: [480, 720, 1000], width: 720, format: 'webp', quality: 82 });
 const glass = await getImage({ src: tinted, width: 2000, format: 'webp', quality: 84 });
 const toys = [
-  { id: 'wheel', label: 'Turn the wheel', short: 'Wheel', how: 'Drag it, or use the buttons.', from: 'Rob’s Tires', slug: 'robs-tires' },
+  { id: 'wheel', label: 'Turn the wheel', short: 'Wheel', how: 'Drag it and let go, or use the buttons.', from: 'Rob’s Tires', slug: 'robs-tires' },
   { id: 'tint', label: 'Tint the glass', short: 'Tint', how: 'The number is how much light gets through.', from: 'Exotic Sound & Tint', slug: 'exotic-sound-tint' },
   { id: 'shake', label: 'Pour a milkshake', short: 'Milkshake', how: 'Poured, topped and served in under four seconds.', from: 'Princess Restaurant', slug: 'princess-restaurant' },
   { id: 'burger', label: 'Stack a burger', short: 'Burger', how: 'Five layers and one steak knife.', from: 'Kline’s Restaurant', slug: 'klines-restaurant' },
-  { id: 'cuts', label: 'Pick a haircut', short: 'Haircut', how: 'Swipe, or step through with the arrows.', from: 'Palma Cutz Studio', slug: 'palma-cutz-studio' },
+  { id: 'cuts', label: 'Pick a haircut', short: 'Haircut', how: 'Choose a look, then ask for it by name when you book. Stock photographs.', from: 'Palma Cutz Studio', slug: 'palma-cutz-studio' },
 ];
 const shades = [['Factory', 1], ['50%', 0.54], ['35%', 0.37], ['20%', 0.19], ['5%', 0.03]] as const;
-const cuts = [[high, 'A high skin fade from behind.'], [balayage, 'Long waves, brown at the roots and ash blonde toward the ends.'], [classic, 'Clippers working up the back of a copper-colored haircut.'], [line, 'A curved line being cut above the ear.'], [updo, 'Copper hair pinned up in loose rolled curls.'], [curls, 'Dark curls above faded sides.'], [highlights, 'Long blonde hair with fine highlights.'], [waves, 'Shoulder-length hair styled in waves.']] as const;
+const looks = [
+  { group: 'Clipper cuts', items: [
+    { id: 'high', name: 'High skin fade', src: high, alt: 'A high skin fade from behind.', note: 'Skin at the sides, blended high, with length kept on top.' },
+    { id: 'classic', name: 'Classic taper', src: classic, alt: 'Clippers working up the back of a copper-colored haircut.', note: 'Short at the neck and longer toward the crown.' },
+    { id: 'line', name: 'Line design', src: line, alt: 'A curved line being cut above the ear.', note: 'One line cut into a fade, so bring a picture of the shape.' },
+    { id: 'curls', name: 'Curls, faded sides', src: curls, alt: 'Dark curls above faded sides.', note: 'The curls stay. Only the sides are taken down.' },
+  ] },
+  { group: 'Color', items: [
+    { id: 'balayage', name: 'Ash balayage', src: balayage, alt: 'Long waves, brown at the roots and ash blonde toward the ends.', note: 'Painted by hand and dark at the root, so it grows out softly.' },
+    { id: 'highlights', name: 'Fine highlights', src: highlights, alt: 'Long blonde hair with fine highlights.', note: 'Thin sections of light through the whole length.' },
+  ] },
+  { group: 'Styling', items: [
+    { id: 'updo', name: 'Pinned updo', src: updo, alt: 'Copper hair pinned up in loose rolled curls.', note: 'Rolled and pinned for one evening.' },
+    { id: 'waves', name: 'Soft waves', src: waves, alt: 'Shoulder-length hair styled in waves.', note: 'Shoulder length, set in loose waves.' },
+  ] },
+];
+const all = looks.flatMap(({ items }) => items);
 ---
 <section class="play" aria-labelledby="play-title" data-toys data-on="wheel">
   <div class="top wrap">
@@ -50,9 +66,17 @@ const cuts = [[high, 'A high skin fade from behind.'], [balayage, 'Long waves, b
     <div class="toy shake" id="toy-shake" role="tabpanel" aria-labelledby="tab-shake" data-toy="shake" data-video={withBase('princess/pour.mp4')}><Shake lazy /></div>
     <div class="toy burger" id="toy-burger" role="tabpanel" aria-labelledby="tab-burger" data-toy="burger" data-burger="still"><Burger lazy /></div>
     <div class="toy cuts" id="toy-cuts" role="tabpanel" aria-labelledby="tab-cuts" data-toy="cuts">
-      <ul data-strip tabindex="0" aria-label="Haircuts">
-        {cuts.map(([src, alt]) => <li><Image src={src} alt={alt} widths={[420, 800]} sizes="(min-width: 900px) 34vw, 70vw" format="webp" quality={76} loading="lazy" style={`aspect-ratio:${src.width}/${src.height}`} /></li>)}
-      </ul>
+      <div class="photos">
+        {all.map(({ id, src, alt }, i) => <Image class="look" data-look={id} data-shown={i === 0 ? '' : undefined} src={src} alt={alt} widths={[480, 900, 1400]} sizes="(min-width: 900px) 56vw, 100vw" format="webp" quality={78} loading="lazy" />)}
+      </div>
+      <div class="book js-only">
+        {looks.map(({ group, items }) => (
+          <fieldset><legend>{group}</legend>
+            {items.map(({ id, name, note }) => <label><input type="radio" name="look" value={id} checked={id === 'high'} data-note={note} /><span>{name}</span></label>)}
+          </fieldset>
+        ))}
+        <p class="note" role="status" data-look-note>{all[0]!.note}</p>
+      </div>
     </div>
   </div>
 
@@ -62,7 +86,6 @@ const cuts = [[high, 'A high skin fade from behind.'], [balayage, 'Long waves, b
       <div data-does="tint"><Choice name="play-shade" legend="Tint shade" checked="Factory" options={shades.map(([label, through]) => ({ value: label, label, data: { through } }))} /></div>
       <div data-does="shake"><button type="button" class="button" data-pour-again>Pour it</button></div>
       <div data-does="burger"><button type="button" class="button" data-drop-again>Drop it</button></div>
-      <div data-does="cuts" class="row"><button type="button" class="button" data-cut="-1">Previous</button><button type="button" class="button" data-cut="1">Next</button></div>
     </div>
     {toys.map(({ id, how, from, slug }) => <p data-does={id}>{how} <a href={withBase(`work/${slug}/`)}>From {from}</a></p>)}
   </div>
@@ -122,19 +145,18 @@ const cuts = [[high, 'A high skin fade from behind.'], [balayage, 'Long waves, b
   };
   $('[data-drop-again]').addEventListener('click', () => void drop());
 
-  /* Haircuts */
-  const strip = $('[data-strip]');
-  const cuts = [...strip.children] as HTMLElement[];
-  const step = (by: number) => {
-    const start = parseFloat(getComputedStyle(strip).paddingLeft);
-    const mid = strip.scrollLeft + start;
-    const at = cuts.reduce((best, cut, i) => (Math.abs(cut.offsetLeft - mid) < Math.abs(cuts[best]!.offsetLeft - mid) ? i : best), 0);
-    // At the far end the last ones share a position, so Next goes back to the first.
-    const ended = by > 0 && strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 4;
-    const to = cuts[ended ? 0 : (at + by + cuts.length) % cuts.length]!;
-    strip.scrollTo({ left: to.offsetLeft - start, behavior: moving() ? 'smooth' : 'auto' });
-  };
-  root.querySelectorAll<HTMLElement>('[data-cut]').forEach((button) => button.addEventListener('click', () => step(Number(button.dataset.cut))));
+  /* Haircuts: one photograph at a time. The new one is decoded first, then fades in over the old one. */
+  const photos = [...root.querySelectorAll<HTMLImageElement>('[data-look]')];
+  let asked = '';
+  root.querySelectorAll<HTMLInputElement>('[name="look"]').forEach((input) => input.addEventListener('change', async () => {
+    asked = input.value;
+    $('[data-look-note]').textContent = input.dataset.note!;
+    const next = photos.find((photo) => photo.dataset.look === input.value)!;
+    next.loading = 'eager';
+    await next.decode().catch(() => {});
+    if (asked !== input.value) return;
+    for (const photo of photos) { photo.toggleAttribute('data-under', photo.hasAttribute('data-shown') && photo !== next); photo.toggleAttribute('data-shown', photo === next); }
+  }));
 
   /* The five take the stage in turn. Leaving a piece stops it. */
   function choose(id: string, start = true) {
@@ -198,10 +220,37 @@ const cuts = [[high, 'A high skin fade from behind.'], [balayage, 'Long waves, b
 
   .burger { --stage: var(--h); isolation: isolate; }
 
-  .cuts ul { display: flex; gap: clamp(10px, 1.2vw, 20px); height: 100%; padding: 0 var(--edge); scroll-padding-inline: var(--edge); overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .cuts ul:focus-visible { outline-offset: -4px; }
-  .cuts li { flex: none; height: 100%; scroll-snap-align: start; }
-  .cuts :global(img) { height: 100%; width: auto; max-width: 88vw; object-fit: cover; }
+  .cuts { display: grid; background: var(--coal); }
+  .photos { position: relative; overflow: hidden; }
+  .photos :global(.look) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; opacity: 0; }
+  .photos :global(.look[data-under]) { opacity: 1; }
+  .photos :global(.look[data-shown]) { z-index: 1; opacity: 1; animation: look 0.55s var(--out); }
+  @keyframes look { from { opacity: 0; transform: scale(1.025); } }
+  .book { display: grid; align-content: center; gap: clamp(10px, 1.6vh, 20px); }
+  .book legend { padding: 0; color: var(--muted); }
+  .book label { position: relative; display: flex; align-items: center; min-height: 44px; color: var(--titanium); font-size: clamp(1.125rem, 0.9rem + 0.9vw, 1.75rem); font-weight: 520; letter-spacing: -0.025em; line-height: 1.15; cursor: pointer; transition: color 0.25s; }
+  .book input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  .book label::before { content: ''; width: 0; height: 2px; background: var(--blue-lit); transition: width 0.35s var(--out), margin 0.35s var(--out); }
+  .book label:has(:checked) { color: var(--white); }
+  .book label:has(:checked)::before { width: 22px; margin-right: 12px; }
+  .book label:has(:focus-visible) { outline: 2px solid var(--blue-lit); outline-offset: 2px; }
+  .book .note { min-height: 3em; color: var(--silver); }
+  @media (hover: hover) { .book label:hover { color: var(--white); } }
+  @media (min-width: 900px) {
+    .cuts { grid-template-columns: 58% 1fr; }
+    .book { padding: 20px var(--edge) 20px clamp(28px, 4vw, 72px); }
+    .book label { min-height: clamp(34px, 5vh, 44px); }
+  }
+  @media (max-width: 899px) {
+    .play[data-on='cuts'] .stage { height: auto; }
+    .cuts { position: relative; grid-template-rows: min(112vw, 62svh) auto; }
+    .book { gap: 4px; padding: 18px var(--edge) 14px; }
+    .book fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+    .book legend { padding-top: 6px; font-size: 1rem; }
+    .book label { font-size: 1.0625rem; }
+    .book label:has(:checked)::before { width: 10px; margin-right: 8px; }
+    .book .note { padding-top: 10px; }
+  }
 
   .under { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px var(--gap); padding-top: 20px; }
   .under p { color: var(--titanium); }

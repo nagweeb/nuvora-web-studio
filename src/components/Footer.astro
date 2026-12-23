@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import metal from '../assets/brand/n-small.png';
-import { site } from '../config/site';
+import { google, site } from '../config/site';
 import { withBase } from '../lib/url';
 const links = [['work/', 'Work'], ['services/', 'Services'], ['about/', 'About'], ['contact/', 'Contact']];
 const small = [['privacy/', 'Privacy'], ['terms/', 'Terms']];
@@ -9,11 +9,12 @@ const small = [['privacy/', 'Privacy'], ['terms/', 'Terms']];
 <footer class="footer wrap">
   <div class="lockup">
     <Image src={metal} alt="" width={72} height={72} densities={[1, 2]} format="webp" quality={88} />
-    <p><strong>{site.name}</strong><span>{site.author}, {site.region}</span></p>
+    <p><strong>{site.name}</strong><span>{site.descriptor}, {site.region}</span></p>
   </div>
   <ul class="main">{links.map(([path, label]) => <li><a class="link" href={withBase(path)}>{label}</a></li>)}</ul>
   <ul class="small">
     {small.map(([path, label]) => <li><a class="link" href={withBase(path)}>{label}</a></li>)}
+    {google.analytics && <li class="js-only"><button type="button" class="link" data-consent-open>Cookie preferences</button></li>}
     <li class="up"><a class="link" href="#top">Back to top <span aria-hidden="true">↑</span></a></li>
   </ul>
 </footer>
@@ -27,6 +28,7 @@ const small = [['privacy/', 'Privacy'], ['terms/', 'Terms']];
   ul { display: flex; flex-wrap: wrap; gap: 0 28px; }
   .link { text-decoration-color: transparent; }
   .main .link { font-size: 1.1875rem; font-weight: 520; }
+  button.link { padding: 0; border: 0; background: none; text-decoration-line: underline; }
   .small .link { color: var(--titanium); }
   .up { margin-left: auto; }
   @media (hover: hover) { .link:hover { color: var(--silver); text-decoration-color: currentColor; } }

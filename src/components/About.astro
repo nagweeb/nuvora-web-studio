@@ -20,12 +20,12 @@ const examples = [
     </div>
   </div>
   <div class="text">
-    <h1 class="head" id="about-title">I’m Youssef.</h1>
-    <p class="lead">I run Nuvora Web Studio from Maryland. I design and build every website myself. I start with the thing your customer came to do, then design the page around it.</p>
+    <h1 class="head" id="about-title">Built for the way your business works.</h1>
+    <p class="lead">Nuvora is an independent web design and development studio in Maryland. The person you talk to designs the site and builds it. It starts with the one thing your customer came to do, and the page is designed around that.</p>
     <ul>
       {examples.map(({ slug, text }) => <li><a href={withBase(`work/${slug}/`)}>{text}</a></li>)}
     </ul>
-    <p class="next"><a class="link" href={withBase('services/')}>What you can ask me for</a> <a class="link" href={withBase('contact/')}>Start a project</a></p>
+    <p class="next"><a class="link" href={withBase('services/')}>See the services</a> <a class="link" href={withBase('contact/')}>Start a project</a></p>
   </div>
 </section>
 <script>

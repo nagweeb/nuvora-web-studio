@@ -1,0 +1,114 @@
+---
+/** What the studio stands for, beside a page the visitor can resize. The page is real markup answering its own width; the shop is made up. */
+import { Image } from 'astro:assets';
+import mug from '../../assets/details/mug.png';
+import { withBase } from '../../lib/url';
+---
+<section class="studio wrap" aria-labelledby="studio-title">
+  <div class="text">
+    <h2 class="head" id="studio-title">Every business deserves its own website.</h2>
+    <p>Nuvora is an independent web studio in Maryland. You deal directly with the designer who builds your site, from the first message to launch.</p>
+    <p>Each one is drawn for the business it belongs to and tested in the hand before it is tested on a desk. Motion and 3D appear where they help someone decide.</p>
+    <a class="link" href={withBase('about/')}>About the studio</a>
+  </div>
+  <div class="bench" data-bench>
+    <div class="ruler" aria-hidden="true"><i></i><output class="num" data-size>1080 px</output></div>
+    <div class="room" data-room>
+      <div class="sheet" data-sheet aria-hidden="true">
+        <div class="shop">
+          <p class="name">Kiln Street</p>
+          <p class="nav"><span>Mugs</span><span>Bowls</span><span>Visit</span></p>
+          <p class="menu"><i></i><i></i></p>
+          <p class="big">Mugs with your name on them</p>
+          <p class="say">Thrown by hand in small batches.</p>
+          <p class="buy">Shop the mugs</p>
+          <div class="pic"><Image src={mug} alt="" widths={[400, 800]} sizes="(min-width: 900px) 34vw, 70vw" format="webp" quality={76} loading="lazy" /></div>
+        </div>
+      </div>
+    </div>
+    <label class="slide js-only"><span>Screen width</span><input type="range" min="0" max="100" value="100" data-width aria-valuetext="1080 pixels" /></label>
+  </div>
+</section>
+<script>
+  import { moving } from '../../scripts/prefs';
+  const bench = document.querySelector<HTMLElement>('[data-bench]')!;
+  const input = bench.querySelector<HTMLInputElement>('[data-width]')!;
+  const size = bench.querySelector<HTMLElement>('[data-size]')!;
+  const room = bench.querySelector<HTMLElement>('[data-room]')!;
+  let frame = 0;
+  // The sheet is laid out at a real width and drawn smaller, so its own breakpoints do the work.
+  const lay = () => {
+    const wide = room.clientWidth < 520 ? 760 : 1080;
+    const at = Math.round(360 + (wide - 360) * (Number(input.value) / 100));
+    bench.style.setProperty('--px', String(at));
+    bench.style.setProperty('--s', String(room.clientWidth / wide));
+    size.textContent = `${at} px`;
+    input.setAttribute('aria-valuetext', `${at} pixels`);
+  };
+  input.addEventListener('input', () => { cancelAnimationFrame(frame); lay(); });
+  new ResizeObserver(lay).observe(room);
+  // Shows what it does, once: down to a phone and back.
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry!.isIntersecting) return;
+    seen.disconnect();
+    if (!moving()) return;
+    const from = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(1, (now - from) / 4200);
+      const wave = t < 0.42 ? t / 0.42 : t < 0.6 ? 1 : 1 - (t - 0.6) / 0.4;
+      input.value = String(100 - 100 * (wave * wave * (3 - 2 * wave)));
+      lay();
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+  }, { threshold: 0.6 });
+  seen.observe(room);
+</script>
+<style>
+  .studio { display: grid; gap: 40px var(--gap); align-items: center; padding-top: var(--chapter); }
+  .text p { max-width: 42ch; margin-top: 18px; color: var(--titanium); font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); }
+  .text .head + p { margin-top: 24px; color: var(--silver); font-size: var(--t-lead); line-height: 1.4; }
+  .text .link { margin-top: 14px; }
+  .bench { --px: 1080; --s: 0.6; min-width: 0; }
+  .ruler { width: calc(var(--px) * var(--s) * 1px); max-width: 100%; margin-inline: auto; text-align: center; }
+  .ruler output { display: block; padding-bottom: 6px; color: var(--titanium); }
+  .ruler i { display: block; height: 9px; margin-bottom: 6px; border: solid var(--rule-strong); border-width: 0 1px; background: linear-gradient(var(--rule-strong), var(--rule-strong)) 0 50% / 100% 1px no-repeat; }
+  .ruler { display: flex; flex-direction: column-reverse; }
+  .room { height: calc(640px * var(--s)); overflow: hidden; contain: strict; }
+  .sheet { position: relative; left: 50%; width: calc(var(--px) * 1px); height: 640px; margin-left: calc(var(--px) / -2 * 1px); container-type: size; transform: scale(var(--s)); transform-origin: 50% 0; border-radius: 10px; overflow: hidden; background: #e8e2d8; color: #1b1a18; }
+  .shop { display: grid; grid-template: 76px 1fr auto auto auto 1fr / 47% 1fr; height: 100%; padding-left: 52px; }
+  .shop p { margin: 0; }
+  .name { align-self: center; font-size: 25px; font-weight: 640; letter-spacing: -0.02em; }
+  .nav { display: flex; align-items: center; justify-content: flex-end; gap: 34px; padding-right: 52px; font-size: 19px; }
+  .menu { display: none; }
+  .big { grid-area: 3 / 1; font-size: 76px; font-weight: 600; letter-spacing: -0.045em; line-height: 0.96; }
+  .say { grid-area: 4 / 1; max-width: 17em; padding-top: 22px; font-size: 23px; line-height: 1.4; }
+  .buy { grid-area: 5 / 1; justify-self: start; margin-top: 28px !important; padding: 16px 28px; border-radius: 4px; background: #1a35c4; color: #fff; font-size: 21px; font-weight: 600; }
+  .pic { grid-area: 2 / 2 / 7 / 3; min-width: 0; min-height: 0; overflow: hidden; background: #0d0e10; border-radius: 10px 0 0; }
+  .pic :global(img) { width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
+  @container (max-width: 860px) {
+    .shop { padding-left: 34px; } .big { font-size: 58px; } .nav { gap: 24px; padding-right: 34px; } .say { font-size: 21px; }
+  }
+  @container (max-width: 600px) {
+    .shop { grid-template: 66px 236px auto auto 1fr / 1fr auto; padding: 0 24px; }
+    .nav { display: none; }
+    .menu { display: grid; align-content: center; gap: 8px; }
+    .menu i { width: 28px; height: 2px; background: currentColor; }
+    .pic { grid-area: 2 / 1 / 3 / 3; margin-inline: -24px; border-radius: 0; }
+    .big { grid-area: 3 / 1 / 4 / 3; padding-top: 24px; font-size: 48px; }
+    .say { grid-area: 4 / 1 / 5 / 3; padding-top: 14px; font-size: 20px; }
+    .buy { grid-area: 5 / 1 / 6 / 3; align-self: end; justify-self: stretch; margin: 0 0 24px !important; text-align: center; }
+  }
+  .slide { display: flex; align-items: center; gap: 18px; margin-top: 18px; color: var(--titanium); white-space: nowrap; }
+  .slide input { flex: 1; min-width: 0; height: 44px; margin: 0; background: none; appearance: none; cursor: ew-resize; touch-action: pan-y; }
+  .slide input::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, #4b4e54, #c9ccd1); }
+  .slide input::-moz-range-track { height: 2px; background: linear-gradient(90deg, #4b4e54, #c9ccd1); }
+  .slide input::-webkit-slider-thumb { width: 30px; height: 30px; margin-top: -14px; border: 1px solid #fff; border-radius: 50%; background: linear-gradient(118deg, #aeb2b8, #f5f5f7 42%, #9b9fa6); appearance: none; }
+  .slide input::-moz-range-thumb { width: 30px; height: 30px; border: 1px solid #fff; border-radius: 50%; background: linear-gradient(118deg, #aeb2b8, #f5f5f7 42%, #9b9fa6); }
+  @media (min-width: 900px) {
+    .studio { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .text { grid-column: 1 / 6; }
+    .bench { grid-column: 6 / -1; padding-left: clamp(0px, 2vw, 40px); }
+    .text .head { font-size: clamp(2.375rem, 1.2rem + 3vw, 4.5rem); }
+  }
+</style>
