@@ -6,7 +6,8 @@ import Arrow from './Arrow.astro';
  * so what arrives is what can be used, and all of it works when the film does not. Scrolling never drives anything.
  */
 import { getImage } from 'astro:assets';
-import bar from '../assets/film/bar.png';
+import barMid from '../assets/film/bar-mid.png';
+import barWide from '../assets/film/bar-wide.png';
 import midFirst from '../assets/film/mid-first.png';
 import midLast from '../assets/film/mid-last.png';
 import wideFirst from '../assets/film/wide-first.png';
@@ -17,21 +18,23 @@ import { withBase } from '../lib/url';
 const UPRIGHT = '(max-aspect-ratio: 1/1), (max-width: 700px)';
 const wide = (src: ImageMetadata, quality: number) => getImage({ src, widths: [900, 1494, 2240], width: 1494, format: 'webp', quality });
 const mid = (src: ImageMetadata, quality: number) => getImage({ src, widths: [640, 960, 1344], width: 960, format: 'webp', quality });
-const [wf, mf, wl, ml, lip] = await Promise.all([wide(wideFirst, 80), mid(midFirst, 80), wide(wideLast, 84), mid(midLast, 84), getImage({ src: bar, format: 'webp', quality: 86 })]);
+const cut = (src: ImageMetadata) => getImage({ src, format: 'webp', quality: 86 });
+const [wf, mf, wl, ml, lipWide, lipMid] = await Promise.all([wide(wideFirst, 80), mid(midFirst, 80), wide(wideLast, 84), mid(midLast, 84), cut(barWide), cut(barMid)]);
 const sizes = { wide: '130svh', mid: 'min(128vw, 74svh)' };
 const p = (v: number) => `${(v * 100).toFixed(2)}%`;
-const { bar: b, mid: m } = film;
-const lipAt = `--wl:${p(b.left)};--ww:${p(b.width)};--ml:${p((b.left - m.left) / m.width)};--mw:${p(b.width / m.width)};top:${p(b.top)};height:${p(b.height)}`;
-/* Width, distance from the middle, height and turn of the four kinds of panel: the first and the last, the next two, the next two, the one in the middle. */
-const kinds = [[0.181, 0.3999, 0.2696, 26], [0.1318, 0.2509, 0.1974, 20], [0.1209, 0.1222, 0.149, 12], [0.1115, 0, 0.1233, 0]] as const;
+const at = (b: { left: number; top: number; width: number; height: number }, k: string) => `--${k}l:${p(b.left)};--${k}t:${p(b.top)};--${k}w:${p(b.width)};--${k}h:${p(b.height)}`;
+const lipAt = `${at(film.wide.bar, 'w')};${at(film.mid.bar, 'm')}`;
+/* The curve of the gallery, for the four kinds of panel: the first and the last, the next two, the next two, the one in the middle.
+   Width, distance from the middle, height, turn, how much higher its foot is because it stands further away, and how far away that is (0 to 1). */
+const kinds = [[0.181, 0.409, 0.2696, 30, 0, 0], [0.145, 0.2585, 0.212, 22, 0.03, 0.45], [0.124, 0.1245, 0.158, 12, 0.055, 0.8], [0.112, 0, 0.132, 0, 0.069, 1]] as const;
 const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) => {
-  const side = Math.sign(i - 3), [w, x, h, turn] = kinds[3 - Math.abs(i - 3)]!, src = preview(slug)!, close = preview(slug, true)!;
+  const side = Math.sign(i - 3), [w, x, h, turn, lift, deep] = kinds[3 - Math.abs(i - 3)]!, src = preview(slug)!, close = preview(slug, true)!;
   const make = (format: 'avif' | 'webp', src: ImageMetadata) => getImage({ src, widths: [260, 400, 600, 900], width: 400, format, quality: format === 'avif' ? 62 : 80 });
   const [avif, webp, near, dot] = await Promise.all([make('avif', src), make('webp', src), close === src ? null : make('webp', close), getImage({ src, width: 24, format: 'webp', quality: 60 })]);
-  return { slug, name, short: short ?? name, avif: avif.srcSet.attribute, webp, near: near?.srcSet.attribute, size: `(max-aspect-ratio: 1/1) 42vw, (max-width: 700px) 42vw, ${Math.ceil(w * 100)}vw`, width: src.width, height: src.height, place: `--w:${w};--x:${side * x};--t:${h};--turn:${-side * turn}deg;--glow:url("${dot.src}")` };
+  return { slug, name, short: short ?? name, avif: avif.srcSet.attribute, webp, near: near?.srcSet.attribute, size: `(max-aspect-ratio: 1/1) 42vw, (max-width: 700px) 42vw, ${Math.ceil(w * 100)}vw`, width: src.width, height: src.height, place: `--w:${w};--x:${side * x};--t:${h};--turn:${-side * turn}deg;--lift:${lift};--deep:${deep};--glow:url("${dot.src}")` };
 }));
 ---
-<section class="hero" data-hero data-film={withBase('film/')} data-held={film.held.map((f) => (f / film.fps).toFixed(3)).join(' ')} data-state="start">
+<section class="hero" data-hero data-film={withBase('film/')} data-held={film.held.map((f) => (f / film.fps).toFixed(3)).join(' ')} data-wide-line={film.wide.line.join(' ')} data-mid-line={film.mid.line.join(' ')} data-state="start">
   <div class="art">
     <div class="film" data-box>
       <picture class="first">
@@ -64,7 +67,7 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
     <button type="button" class="turn back js-only" data-turn="-1" aria-label="Previous project"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
     <button type="button" class="turn next js-only" data-turn="1" aria-label="Next project"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
   </div>
-  <div class="over" aria-hidden="true"><img class="lip" data-lip data-src={lip.src} width={bar.width} height={bar.height} alt="" style={lipAt} hidden /></div>
+  <div class="over" aria-hidden="true"><img class="lip" data-lip data-src={lipWide.src} data-mid={lipMid.src} alt="" style={lipAt} hidden /></div>
   <div class="foot">
     <h1><span class="sr">Nuvora Web Studio. </span>Independent web design &amp; development</h1>
     <p data-controls>
@@ -96,39 +99,43 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
   .film canvas { z-index: 2; }
 
   /* The cut-out front bar of the open letter. It covers the websites for the second in which they come out from behind it. */
-  .lip { --lx: var(--wl); --lw: var(--ww); position: absolute; z-index: 3; left: var(--lx); width: var(--lw); max-width: none; }
+  .lip { position: absolute; z-index: 3; left: var(--wl); top: var(--wt); width: var(--ww); height: var(--wh); max-width: none; }
   .over { position: absolute; z-index: 3; top: var(--ft); left: var(--fl); width: var(--fw); height: var(--fh); pointer-events: none; }
 
-  /* The websites. Each stands on the same line and is turned toward the middle, so the tops draw a smile and the feet stay level. */
+  /* The websites stand on a curve that runs away from the visitor: toward the middle they are further back, so smaller, higher up on the floor and a little darker. */
   .sites { --round: calc(var(--g) * 0.0085 + 3px); position: absolute; z-index: 2; inset: 0; pointer-events: none; visibility: hidden; }
   :is([data-out], [data-state='resting'], [data-state='done']) .sites, :is(:global(.still), :global(.no-js)) .sites { visibility: visible; }
-  .sites li { position: absolute; bottom: calc(var(--h) * 0.222); left: calc(50% + var(--g) * var(--x)); width: calc(var(--g) * var(--w)); margin-left: calc(var(--g) * var(--w) / -2); }
+  .sites li { position: absolute; bottom: calc(var(--h) * (0.158 + var(--lift))); translate: calc(var(--mx, 0) * (1.35 - var(--deep)) * var(--h) * -0.011) calc(var(--my, 0) * (1.35 - var(--deep)) * var(--h) * -0.005); left: calc(50% + var(--g) * var(--x)); width: calc(var(--g) * var(--w)); margin-left: calc(var(--g) * var(--w) / -2); }
   .sites a { position: relative; display: block; text-decoration: none; pointer-events: auto; }
   .pane {
     position: relative; display: block; height: calc(var(--h) * var(--t)); padding: 2px; border-radius: var(--round);
-    transform-origin: 50% 100%; transform: perspective(calc(var(--g) * 0.24)) rotateY(var(--turn)); transition: translate 0.4s var(--out);
+    transform-origin: 50% 100%; transform: perspective(calc(var(--g) * 0.24)) rotateY(var(--turn)); transition: translate 0.5s var(--out), scale 0.5s var(--out);
   }
   /* The slab behind the picture: a few pixels deeper, so its edge shows on the side that is turned away. */
   .sites a::before {
     content: ''; position: absolute; inset: 0 0 auto; height: calc(var(--h) * var(--t)); border: 2px solid transparent; border-radius: var(--round); background-clip: padding-box !important; background: linear-gradient(#8b9099, #3a3e46 22%, #23262c 70%, #5b6069);
-    transform-origin: 50% 100%; transform: perspective(calc(var(--g) * 0.24)) rotateY(var(--turn)) translateZ(calc(var(--g) * -0.0055)); transition: translate 0.4s var(--out);
+    transform-origin: 50% 100%; transform: perspective(calc(var(--g) * 0.24)) rotateY(var(--turn)) translateZ(calc(var(--g) * -0.0055)); transition: translate 0.5s var(--out), scale 0.5s var(--out);
   }
   /* The picture is clipped inside a clear margin, so the turned edges are drawn soft instead of in steps. */
   .pane picture { display: block; height: 100%; overflow: hidden; border-radius: calc(var(--round) - 1px); background: var(--coal); }
   .pane img { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+  /* What it is before it turns to the light: a slab of dark metal with the blue of the letter on its underside. After that, only a trace of the dark it stands in. */
+  .pane::before { content: ''; position: absolute; z-index: 1; inset: 2px; border-radius: calc(var(--round) - 1px); background: linear-gradient(transparent 55%, rgb(36 78 255 / 0.55)), linear-gradient(118deg, #4b4f57, #17191d 30%, #0c0d10 62%, #2b2e34); opacity: var(--slab, 0); pointer-events: none; }
+  .pane picture::after { content: ''; position: absolute; inset: 2px; border-radius: inherit; background: var(--page); opacity: calc(0.2 * var(--deep)); transition: opacity 0.4s; }
+  .sites a:is(:hover, :focus-visible) picture::after { opacity: 0; }
   /* A graphite edge that catches a little light at the top. */
-  .pane::after { content: ''; position: absolute; inset: 2px; border-radius: calc(var(--round) - 1px); background: linear-gradient(118deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.03) 24%, transparent 38%); box-shadow: inset 0 0 0 1px rgb(168 174 184 / 0.5), inset 0 1.5px 0 rgb(240 242 246 / 0.55), inset 0 0 18px rgb(200 210 230 / 0.07); transition: box-shadow 0.3s; }
+  .pane::after { content: ''; position: absolute; z-index: 2; inset: 2px; border-radius: calc(var(--round) - 1px); background: linear-gradient(118deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.03) 24%, transparent 38%); box-shadow: inset 0 0 0 1px rgb(168 174 184 / 0.5), inset 0 1.5px 0 rgb(240 242 246 / 0.55), inset 0 0 18px rgb(200 210 230 / 0.07); transition: box-shadow 0.3s; }
   .name { position: absolute; top: calc(100% + var(--h) * 0.014); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% + 14px); color: var(--silver); font-size: clamp(0.8125rem, calc(var(--g) / 92), 1.25rem); line-height: 1.2; text-align: center; opacity: var(--near, 1); transition: color 0.2s; }
   /* What the floor gives back: the colours of the page, upside down and out of focus. */
   .sites li::after {
     content: ''; position: absolute; z-index: -1; inset: calc(100% + var(--h) * 0.012) 2% auto; height: calc(var(--h) * 0.16); background: var(--glow) 50% 100% / 100% 240%; transform: scaleY(-1);
-    filter: blur(calc(var(--h) * 0.013)) saturate(1.45); opacity: calc(0.56 * var(--near, 1)); mask-image: linear-gradient(transparent, #000 62%, transparent), linear-gradient(90deg, transparent, #000 22% 78%, transparent); mask-composite: intersect; pointer-events: none;
+    filter: blur(calc(var(--h) * 0.013)) saturate(1.45); opacity: calc((0.6 - 0.22 * var(--deep)) * var(--near, 1)); mask-image: linear-gradient(transparent, #000 62%, transparent), linear-gradient(90deg, transparent, #000 22% 78%, transparent); mask-composite: intersect; pointer-events: none;
   }
   .sites a:focus-visible { outline: none; }
-  .sites a:focus-visible .pane, .sites a:focus-visible::before { translate: 0 -8px; }
+  .sites a:focus-visible .pane, .sites a:focus-visible::before { translate: 0 calc(var(--h) * -0.006); scale: 1.055; }
   .sites a:focus-visible .pane::after { box-shadow: inset 0 0 0 3px var(--blue-lit), inset 0 0 0 5px var(--page); }
   @media (hover: hover) {
-    .sites a:hover .pane, .sites a:hover::before { translate: 0 -8px; }
+    .sites a:hover .pane, .sites a:hover::before { translate: 0 calc(var(--h) * -0.006); scale: 1.055; }
     .sites a:hover .pane::after { box-shadow: inset 0 0 0 1px rgb(231 233 237 / 0.62), inset 0 1px 0 var(--white); }
     .sites a:hover .name { color: var(--white); }
   }
@@ -151,7 +158,7 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
   .start::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; opacity: 0; box-shadow: 0 0 30px -6px rgb(36 69 255 / 0.55), inset 0 0 20px -8px rgb(101 133 255 / 0.6); transition: opacity 0.35s; }
-  .start { background: radial-gradient(26px 5px at var(--gx) var(--gy), rgb(60 92 255 / 0.55), transparent), radial-gradient(26px 5px at calc(100% - var(--gx)) calc(100% - var(--gy)), rgb(60 92 255 / 0.55), transparent), #08090b; }
+  .start { background: radial-gradient(26px 5px at var(--gx) var(--gy), rgb(60 92 255 / 0.55), transparent), radial-gradient(26px 5px at calc(100% - var(--gx)) calc(100% - var(--gy)), rgb(60 92 255 / 0.55), transparent), linear-gradient(rgb(255 255 255 / 0.075), transparent 46%), rgb(8 9 11 / 0.78); backdrop-filter: blur(14px); }
   .start svg { flex: none; transition: transform 0.35s var(--out); }
   .start path, .pause path, .turn path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .start:focus-visible { --gx: 50%; border-radius: 99px; outline-offset: 5px; }
@@ -160,6 +167,10 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
     .start:hover::after { opacity: 1; }
     .start:hover svg { transform: translate(3px, -3px); }
   }
+  /* Without a pointer to follow, the two glints drift slowly along the outline. */
+  @property --gx { syntax: '<percentage>'; inherits: true; initial-value: 17%; }
+  @keyframes glint { from { --gx: 12%; } to { --gx: 88%; } }
+  @media (hover: none) { .start { animation: glint 7s ease-in-out infinite alternate; } :global(.still) .start { animation: none; } }
   .start:active { transform: scale(0.965); transition-duration: 0.08s; }
 
   .foot { position: absolute; z-index: 5; inset: auto 0 max(calc(var(--h) * 0.032), env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-inline: var(--edge); color: var(--titanium); font-size: 1rem; line-height: 1.3; }
@@ -177,18 +188,21 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
   @media (max-aspect-ratio: 1/1), (max-width: 700px) {
     .hero {
       --fw: min(128vw, 74svh); --fh: calc(var(--fw) * 5 / 7); --ft: 0px; --card: min(25vw, 22svh);
-      display: grid; grid-template: var(--header) calc(var(--fh) * 0.76 - 22px) auto auto / minmax(0, 1fr); align-content: space-between; justify-items: center;
+      display: grid; grid-template: var(--header) calc(var(--fh) * 0.735 - 34px) auto auto / minmax(0, 1fr); align-content: space-between; justify-items: center;
       height: auto; min-height: min(100svh, 900px); padding-bottom: max(14px, env(safe-area-inset-bottom));
     }
-    .art { grid-row: 2; position: relative; width: 100%; margin-top: -22px; }
+    .art { grid-area: 2 / 1; position: relative; width: 100%; margin-top: -34px; }
+    .sites li { translate: none; }
+    .pane picture::after { display: none; }
     .film { mask-image: linear-gradient(90deg, transparent, #000 10% 90%, transparent), linear-gradient(transparent, #000 5% 70%, transparent 92%); }
-    .start { grid-row: 3; position: relative; inset: auto; translate: none; min-height: 52px; padding-inline: 1.9em; font-size: 1.125rem; }
-    .gallery { grid-row: 4; position: relative; width: 100%; margin-top: 18px; }
+    .start { grid-area: 3 / 1; position: relative; inset: auto; translate: none; min-height: 52px; padding-inline: 1.9em; font-size: 1.125rem; }
+    .gallery { grid-area: 4 / 1; position: relative; width: 100%; margin-top: 18px; }
     /* The row reaches up behind the picture, because that is where the websites come from. Start a project lies above it. */
-    .sites { position: static; z-index: auto; display: flex; gap: calc(var(--card) * 0.07 + 5px); --round: calc(var(--card) * 0.13); margin-top: calc(var(--fh) * -1); padding: calc(var(--fh) + var(--card) * 0.34) calc(50% - var(--card) / 2) 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; pointer-events: auto; }
+    .sites { position: static; z-index: auto; display: flex; gap: calc(var(--card) * 0.07 + 5px); --round: calc(var(--card) * 0.13); margin-top: calc(var(--fh) * -1); padding: calc(var(--fh) + var(--card) * 0.34) calc(50% - var(--card) / 2) 0; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; pointer-events: auto; }
     .sites::-webkit-scrollbar { display: none; }
-    /* At rest it is no taller than the websites, so it is a plain row under the finger. On iPhones a row that ignores the pointer cannot be swiped. */
-    :is([data-state='resting'], [data-state='done']) .sites, :is(:global(.still), :global(.no-js)) .sites { margin-top: calc(var(--card) * -0.62); padding-top: calc(var(--card) * 0.96); }
+    /* It snaps only at rest: a row that snaps while the websites fly follows the middle one and drags the others along. */
+    /* At rest it is cut down to the websites, so it is a plain row under the finger. Its box keeps its size: changing it would count as a jump of the page. On iPhones a row that ignores the pointer cannot be swiped. */
+    :is([data-state='resting'], [data-state='done']) .sites, :is(:global(.still), :global(.no-js)) .sites { clip-path: inset(calc(var(--fh) - var(--card) * 0.62) 0 0 0); scroll-snap-type: x mandatory; }
     /* The picture's curve: the further from the middle, the closer, taller and more turned. --o is how many places a website is from the middle, --a the same without its sign, --b stops where nobody sees it. */
     .sites li { --o: 0; --a: max(var(--o), -1 * var(--o)); --b: min(var(--a), 2.2); --side: clamp(-1, var(--o) * 1000, 1); --size: calc(1 + 0.06 * var(--b) + 0.07 * var(--b) * var(--b)); --lean: calc(var(--side) * var(--b) * (4deg * var(--b) - 24deg)); translate: calc(var(--side) * max(0, var(--a) - 1) * var(--card) * 0.17) 0; position: relative; inset: auto; flex: none; width: var(--card); margin: 0; padding-bottom: 44px; scroll-snap-align: center; }
     .sites li::after { inset: calc(100% - 42px) 0 auto; height: 42px; filter: none; mask-image: radial-gradient(closest-side, #000, transparent); mask-composite: add; opacity: calc(0.8 * var(--near, 1)); }
@@ -202,8 +216,8 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
     .turn:disabled { opacity: 0.3; }
     /* Nothing to turn until the websites are out. */
     [data-state='start'] .turn, [data-state='playing'] .turn { opacity: 0; visibility: hidden; }
-    .over { top: calc(var(--header) - 22px); }
-    .lip { --lx: var(--ml); --lw: var(--mw); }
+    .over { grid-area: 2 / 1; position: relative; top: 0; left: 0; align-self: start; margin: -34px 0 calc(var(--fh) * -1); }
+    .lip { left: var(--ml); top: var(--mt); width: var(--mw); height: var(--mh); }
     /* No line of small text here. The heading and the pause button stay for screen readers, and the button shows itself to the keyboard. */
     .foot { inset: var(--header) auto auto var(--gutter); width: 44px; height: 44px; padding: 0; overflow: hidden; clip-path: inset(50%); }
     .foot:has(.pause:focus-visible) { clip-path: none; border-radius: 4px; background: var(--page); }

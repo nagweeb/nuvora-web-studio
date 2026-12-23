@@ -194,11 +194,19 @@ test('opening: the websites follow a finger, and Start a project and the page st
   is(await page.locator('.sites').evaluate((e) => [getComputedStyle(e).pointerEvents, getComputedStyle(e).overflowX].join()), 'auto,auto', 'a row that iPhones can swipe');
   const box = await page.locator('.sites li').nth(3).boundingBox(), y = box.y + box.height / 3, first = await row();
   await swipe(300, y, -120, 0); const second = await row(); yes(second > first + 80, `swiping left did not move the row: ${first} to ${second}`);
-  yes(await page.locator('.sites li').nth(4).evaluate((e) => Math.abs(Number(e.style.getPropertyValue('--o'))) < 0.05), 'the next website is not in the middle');
+  yes(await page.waitForFunction(() => Math.abs(Number(document.querySelectorAll('.sites li')[4].style.getPropertyValue('--o'))) < 0.05, null, { timeout: 4000 }).then(() => true, () => false), 'the next website is not in the middle');
   await swipe(100, y, 120, 0); yes(Math.abs(await row() - first) < 3, 'swiping right did not bring it back');
   yes(await inView(page, '[data-start]'), 'the row covers Start a project');
   await swipe(200, y, 0, -200); yes(await page.evaluate(() => scrollY) > 100, 'the page does not scroll from the row');
 }, { viewport: { width: 402, height: 678 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+test('opening: on a phone the page does not jump, and the row stands still while the websites fly', async (page, go) => {
+  await page.addInitScript(() => { window.jump = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.jump += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
+  await go(''); await hero(page, ['playing']); await page.waitForFunction(() => 'out' in document.querySelector('[data-hero]').dataset, null, { timeout: 20000 });
+  const at = () => page.locator('.sites').evaluate((e) => e.scrollLeft), first = await at(); let far = 0;
+  while (await page.evaluate(() => document.querySelector('[data-hero]').dataset.state === 'playing')) { far = Math.max(far, Math.abs(await at() - first)); await page.waitForTimeout(40); }
+  yes(far < 4, `the row moved ${far} px`); await page.waitForTimeout(300);
+  const jump = await page.evaluate(() => window.jump); yes(jump < 0.02, `layout shift ${jump}`);
+}, { ...phone, viewport: { width: 402, height: 678 } });
 test('no arrow is a character that phones draw as an emoji', async (page, go) => {
   for (const path of ['', 'work/', 'services/', 'about/', 'contact/', `work/${slugs[0]}/`]) { await go(path); yes(!/[\u2194-\u21aa\u2b05-\u2b07\u25b6\u25c0\u23e9-\u23fa\u2714\u2716]/.test(await page.evaluate(() => document.body.textContent)), `${path}: an emoji character`); }
 }, still);

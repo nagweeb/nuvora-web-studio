@@ -1,4 +1,4 @@
-// The home page's share picture, 1200 x 630, from one frame of the film: node scripts/make-share.mjs art/out/film4/wide/216.png
+// The home page's share picture, 1200 x 630, from one frame of the film: node scripts/make-share.mjs art/out/film8/wide/130.png
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 const uri = (type, file) => `data:${type};base64,${readFileSync(file).toString('base64')}`;

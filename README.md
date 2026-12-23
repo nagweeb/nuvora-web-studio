@@ -59,15 +59,17 @@ Adding a tool that stores or sends anything (analytics, a map, a booking widget)
 
 ## Change the film
 
-`art/blender/film.py` holds the whole scene, for Blender 4.5: shapes, light, camera and timing. The logo goes in, 458 frames come out. Frames 0 to 367 are the film, 368 to 457 the loop it rests on. The websites are not in the film: they are links on the page, moved along with it by `src/scripts/fan.ts`.
+`art/blender/film.py` holds the whole scene, for Blender 4.5: shapes, light, camera and timing. The logo goes in, 480 frames come out, twice: wide for screens on their side, mid for upright ones, which has a camera of its own. Frames 0 to 239 are the film, 240 to 479 the loop it rests on. The websites are not in the film: they are links on the page, moved along with it by `src/scripts/fan.ts`.
 
 ```sh
-blender -b -P art/blender/film.py -- art/out/film5/wide wide 0:458:1 40 2240
-blender -b -P art/blender/film.py -- art/out/film5/lip wide 302 40 2240 lip
-python scripts/encode-film.py art/out/film5/wide
+blender -b -P art/blender/film.py -- art/out/film8/wide wide 0:480:1 24 2240
+blender -b -P art/blender/film.py -- art/out/film8/mid mid 0:480:1 24 1344
+blender -b -P art/blender/film.py -- art/out/film8/lip-wide wide 170 24 2240 lip
+blender -b -P art/blender/film.py -- art/out/film8/lip-mid mid 170 24 1344 lip
+python scripts/encode-film.py art/out/film8
 ```
 
-The first takes about an hour on a recent graphics card. Run one at a time: this scene can overload the computer. Finished frames are skipped, so a stopped render continues. The second draws the N's front bar alone, which the page lays over the websites while they come out from behind it. The encoder (needs the Python packages imageio-ffmpeg, Pillow and NumPy) also writes the still pictures and `src/data/film.json`. `node scripts/make-share.mjs <frame>` makes the share picture from one frame.
+The first two take a while. Run one at a time: this scene can overload the computer. Finished frames are skipped, so a stopped render continues. The last two draw the N's raised diagonal alone, which the page lays over the websites while they come out from under it. The encoder (needs the Python packages imageio-ffmpeg, Pillow and NumPy) also writes the still pictures and `src/data/film.json`. `node scripts/make-share.mjs <frame>` makes the share picture from one frame.
 
 ## Notes
 

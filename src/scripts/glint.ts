@@ -59,6 +59,9 @@ export function glint(hero: HTMLElement, current: () => HTMLVideoElement | null)
   const goal = { x: 0, y: 0 }, now = { x: 0, y: 0 };
   // Where the glint sits when nobody is pointing: the upper left end, with its twin opposite.
   let turn = -2.6;
+  // The gallery gives way a little to the pointer, the near websites more than the far ones, once they stand.
+  const sites = hero.querySelector<HTMLElement>('.sites')!;
+  let mx = 0, my = 0;
   const tick = (time: number) => {
     const dt = Math.min(0.05, (time - before) / 1000 || 0.016); before = time;
     const k = 1 - Math.exp(-dt * 9);
@@ -66,13 +69,16 @@ export function glint(hero: HTMLElement, current: () => HTMLVideoElement | null)
     level += ((inside ? 1 : 0) - level) * (1 - Math.exp(-dt * (inside ? 6 : 2.6)));
     const { left, top, width, height } = box.getBoundingClientRect();
     draw?.((now.x - left) / width, (now.y - top) / height, level);
+    const near = 1 - Math.exp(-dt * 4), at = hero.getBoundingClientRect(), still = !/resting|done/.test(hero.dataset.state!);
+    mx += ((inside && !still ? ((goal.x - at.left) / at.width) * 2 - 1 : 0) - mx) * near; my += ((inside && !still ? ((goal.y - at.top) / at.height) * 2 - 1 : 0) - my) * near;
+    sites.style.setProperty('--mx', mx.toFixed(3)); sites.style.setProperty('--my', my.toFixed(3));
     const b = start.getBoundingClientRect();
     const aim = inside ? Math.atan2((now.y - (b.top + b.height / 2)) * (b.width / b.height), now.x - (b.left + b.width / 2)) : -2.6;
     turn += Math.atan2(Math.sin(aim - turn), Math.cos(aim - turn)) * k;
     const [cx, cy] = [Math.cos(turn), Math.sin(turn)], out = 1 / Math.max(Math.abs(cx), Math.abs(cy));
     start.style.setProperty('--gx', `${(50 + cx * out * 50).toFixed(1)}%`);
     start.style.setProperty('--gy', `${(50 + cy * out * 50).toFixed(1)}%`);
-    frame = seen && (inside || level > 0.004) ? requestAnimationFrame(tick) : 0;
+    frame = seen && (inside || level > 0.004 || Math.abs(mx) + Math.abs(my) > 0.004) ? requestAnimationFrame(tick) : 0;
     if (!frame) before = 0;
   };
   const wake = () => { if (seen) frame ||= requestAnimationFrame(tick); };
