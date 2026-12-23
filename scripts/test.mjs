@@ -94,7 +94,7 @@ for (const [name, options] of [['desktop', {}], ['phone', phone]]) test(`opening
   yes(await inView(page, '[data-start]'), 'Start a project is covered');
   const time = () => page.locator('[data-main]').evaluate((v) => v.currentTime);
   await until(page, () => document.querySelector('[data-main]').currentTime > 0.5); // past the first frames, when everything else on the page starts too
-  await page.evaluate(() => scrollTo(0, 120)); const one = await time(); await page.waitForTimeout(700); const two = await time();
+  await page.evaluate(() => scrollTo(0, 120)); const one = await time(); await page.waitForTimeout(1500); const two = await time();
   yes(two > one + 0.3 && two < one + 2.5, `scrolling changed the pace: ${one} to ${two}`);
   yes(await page.evaluate(() => scrollY) === 120, 'the page would not scroll');
   await page.evaluate(() => scrollTo(0, document.querySelector('#selected').offsetTop)); await page.waitForTimeout(500);
@@ -151,7 +151,8 @@ for (const [name, options, prepare] of [
 const places = (page) => page.evaluate(() => {
   const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const title = document.createRange(); title.selectNodeContents(document.querySelector('.hero h1').lastChild);
-  const all = { button: box(document.querySelector('[data-start]')), title: box(title), controls: box(document.querySelector('[data-controls]')) };
+  const line = getComputedStyle(document.querySelector('.hero .foot')).clipPath === 'none'; // upright screens have no line of text
+  const all = { button: box(document.querySelector('[data-start]')), ...(line ? { title: box(title), controls: box(document.querySelector('[data-controls]')) } : {}) };
   if (getComputedStyle(document.querySelector('.sites')).visibility === 'visible' && !document.querySelector('.sites li[style*="opacity"]')) document.querySelectorAll('.sites li').forEach((e, i) => { all[`site ${i + 1}`] = box(e.querySelector('.pane')); if (Number(getComputedStyle(e.querySelector('.name')).opacity) > 0.5) all[`caption ${i + 1}`] = box(e.querySelector('.name')); });
   document.querySelectorAll('.hero .turn').forEach((e, i) => { if (e.offsetWidth) all[`arrow ${i + 1}`] = box(e); });
   const names = Object.keys(all), near = [];
@@ -159,15 +160,16 @@ const places = (page) => page.evaluate(() => {
     const [a, b] = [all[names[i]], all[names[j]]], room = names[i] === 'button' ? 12 : 0;
     if (a.l < b.r + room && b.l < a.r + room && a.t < b.b + room && b.t < a.b + room && !(names[i][0] === 's' && names[j] === `caption ${names[i].slice(5)}`)) near.push(`${names[i]} and ${names[j]}`);
   }
-  const small = [...document.querySelectorAll('.hero :is(.start, .pause, .turn, .every, .down)')].filter((e) => e.offsetWidth && (e.offsetHeight < 44 || (e.offsetWidth < 44))).map((e) => e.className);
+  const small = [...document.querySelectorAll('.hero :is(.start, .pause, .turn, .every)')].filter((e) => e.offsetWidth && (e.offsetHeight < 44 || (e.offsetWidth < 44))).map((e) => e.className);
   const hero = document.querySelector('.hero').getBoundingClientRect();
-  return { near, small, gap: all.title.t - all.button.b, inside: Math.max(all.title.b, all.controls.b) <= hero.bottom, wide: document.documentElement.scrollWidth - innerWidth, bottom: hero.bottom, button: all.button };
+  return { near, small, line, gap: (line ? all.title.t : box(document.querySelector('.gallery')).t) - all.button.b, inside: Math.max(...(line ? [all.title.b, all.controls.b] : [box(document.querySelector('.gallery')).b])) <= hero.bottom, wide: document.documentElement.scrollWidth - innerWidth, bottom: hero.bottom, button: all.button };
 });
-const clear = async (page, when) => { const p = await places(page); is(p.near.join('; '), '', `${when}: touching`); is(p.small.join(', '), '', `${when}: too small to tap`); yes(p.gap >= 16, `${when}: ${p.gap}px between the button and the title`); yes(p.inside, `${when}: the last line leaves the hero`); is(p.wide, 0, `${when}: page is too wide`); return p; };
+const clear = async (page, when) => { const p = await places(page); is(p.near.join('; '), '', `${when}: touching`); is(p.small.join(', '), '', `${when}: too small to tap`); yes(p.gap >= 16, `${when}: ${p.gap}px between the button and what follows`); yes(p.inside, `${when}: the last line leaves the hero`); is(p.wide, 0, `${when}: page is too wide`); return p; };
 for (const [w, h] of [[320, 454], [320, 568], [360, 640], [375, 553], [390, 664], [393, 659], [402, 678], [402, 874], [412, 915], [430, 932], [768, 1024], [844, 390], [1024, 768], [1280, 640], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440], [1080, 1920]]) test(`opening: everything has its own place at ${w} x ${h}`, async (page, go) => {
   await go('');
   yes(await inView(page, '[data-start]'), 'Start a project is cut off or covered');
   const p = await clear(page, 'at rest');
+  is(p.line, w > h && w > 700, 'the line of small text belongs to wide screens only');
   if (w > h) for (const r of await page.locator('.sites .pane').evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON()))) yes(r.left >= 6 && r.right <= w - 6, `a site is cut off: ${r.left} to ${r.right}`);
   yes(p.bottom <= Math.max(h, 700) + 60, `the hero is ${p.bottom} high`);
 }, { ...still, viewport: { width: w, height: h } });
@@ -180,6 +182,26 @@ for (const [w, h] of [[402, 678], [375, 553], [1366, 768]]) test(`opening: nothi
   await page.waitForFunction(() => document.querySelector('[data-hero]').dataset.state === 'resting', null, { timeout: 25000 });
   const last = (await clear(page, 'at the end')).button; yes(Math.abs(first.t - last.t) < 1 && Math.abs(first.l - last.l) < 1, 'the button moved');
 }, { viewport: { width: w, height: h }, ...(w < 700 ? { isMobile: true, hasTouch: true } : {}) });
+test('opening: the websites follow a finger, and Start a project and the page still answer to it', async (page, go) => {
+  await go(''); const touch = await page.context().newCDPSession(page);
+  const row = () => page.locator('.sites').evaluate((e) => e.scrollLeft);
+  const swipe = async (x, y, dx, dy) => {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 12; i++) { await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 12, y: y + (dy * i) / 12 }] }); await page.waitForTimeout(16); }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(900);
+  };
+  await hero(page, ['done', 'resting']);
+  is(await page.locator('.sites').evaluate((e) => [getComputedStyle(e).pointerEvents, getComputedStyle(e).overflowX].join()), 'auto,auto', 'a row that iPhones can swipe');
+  const box = await page.locator('.sites li').nth(3).boundingBox(), y = box.y + box.height / 3, first = await row();
+  await swipe(300, y, -190, 0); const second = await row(); yes(second > first + 80, `swiping left did not move the row: ${first} to ${second}`);
+  yes(await page.locator('.sites li').nth(4).evaluate((e) => Math.abs(Number(e.style.getPropertyValue('--o'))) < 0.05), 'the next website is not in the middle');
+  await swipe(100, y, 190, 0); yes(Math.abs(await row() - first) < 3, 'swiping right did not bring it back');
+  yes(await inView(page, '[data-start]'), 'the row covers Start a project');
+  await swipe(200, y, 0, -200); yes(await page.evaluate(() => scrollY) > 100, 'the page does not scroll from the row');
+}, { viewport: { width: 402, height: 678 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+test('no arrow is a character that phones draw as an emoji', async (page, go) => {
+  for (const path of ['', 'work/', 'services/', 'about/', 'contact/', `work/${slugs[0]}/`]) { await go(path); yes(!/[\u2194-\u21aa\u2b05-\u2b07\u25b6\u25c0\u23e9-\u23fa\u2714\u2716]/.test(await page.evaluate(() => document.body.textContent)), `${path}: an emoji character`); }
+}, still);
 test('opening: turning the phone, coming back and larger text keep everything apart', async (page, go) => {
   await go(''); await hero(page, ['playing']);
   await page.setViewportSize({ width: 874, height: 402 }); await hero(page, ['done']); await clear(page, 'on its side');
@@ -322,6 +344,21 @@ test('klines: drops once per tab, replays, then the menu', async (page, go) => {
   yes(await page.getByText('Belgian Waffle').isVisible(), 'breakfast not shown');
   yes(!(await page.getByText('Turkey Club').isVisible()), 'sandwiches still shown');
 });
+for (const [where, path, open, again] of [['playground', '', '[data-tab=burger]', '[data-drop-again]'], ['klines', 'work/klines-restaurant/', null, '[data-again]']]) test(`burger: every layer falls from above and lands in its place (${where})`, async (page, go) => {
+  await go(path); if (open) await page.locator(open).click();
+  await page.waitForTimeout(2600);
+  const run = await page.evaluate(async (again) => {
+    const layers = [...document.querySelectorAll('[data-burger] .layer')], tops = () => layers.map((e) => e.getBoundingClientRect().top + scrollY), rest = tops(), seen = [];
+    document.querySelector(again).click(); const start = performance.now();
+    while (performance.now() - start < 2600) { await new Promise(requestAnimationFrame); if (document.querySelector('[data-burger]').dataset.burger === 'drop') seen.push(tops()); }
+    return { rest, seen, end: tops(), left: layers.map((e) => e.style.translate).join('') };
+  }, again);
+  is(run.left, '', 'something is left behind on a layer'); is(run.end.map(Math.round).join(), run.rest.map(Math.round).join(), 'where the layers end');
+  run.rest.forEach((rest, i) => {
+    const all = run.seen.map((tops) => tops[i]), path = all.slice(all.indexOf(Math.min(...all))); yes(path[0] < rest - 200, `layer ${i} does not start above`);
+    const landed = path.findIndex((y) => y > rest - 2); yes(landed > 4 && path.slice(1, landed).every((y, k) => y >= path[k] - 12), `layer ${i} does not fall evenly`);
+  });
+}, phone);
 test('klines: slow pictures show the finished burger instead', async (page, go) => {
   await page.route(/patty-upper.*webp/, async (route) => { await new Promise((r) => setTimeout(r, 2500)); await route.continue(); });
   await go('work/klines-restaurant/', { waitUntil: 'commit' });

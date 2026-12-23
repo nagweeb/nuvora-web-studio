@@ -1,4 +1,5 @@
 ---
+import Arrow from './Arrow.astro';
 import { demo, services } from '../data/services';
 import { withBase } from '../lib/url';
 import Assemble from './demos/Assemble.astro';
@@ -28,7 +29,7 @@ import Process from './home/Process.astro';
   <div>
     <h2 class="head" id="demo-title">{demo.title}</h2>
     <p class="lead">{demo.text}</p>
-    <a class="button solid" href={withBase('contact/?about=demo')}>{demo.ask} <span aria-hidden="true">↗</span></a>
+    <a class="button solid" href={withBase('contact/?about=demo')}>{demo.ask} <Arrow /></a>
   </div>
   <dl>{demo.facts.map(({ q, a }) => <div><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
 </section>

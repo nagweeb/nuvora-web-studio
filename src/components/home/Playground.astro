@@ -94,6 +94,7 @@ const all = looks.flatMap(({ items }) => items);
 <script>
   import { moving, onMotion } from '../../scripts/prefs';
   import { rest } from '../../scripts/rest';
+  import { drop as fall, prepare } from '../../scenes/drop';
   import { pourer } from '../../scenes/pour';
 
   const root = document.querySelector<HTMLElement>('[data-toys]')!;
@@ -137,11 +138,8 @@ const all = looks.flatMap(({ items }) => items);
   /* Burger */
   const burger = toy('burger');
   const drop = async () => {
-    await Promise.all([...burger.querySelectorAll('img')].map((img) => { img.loading = 'eager'; return img.decode().catch(() => {}); }));
-    if (!moving()) return;
-    burger.dataset.burger = 'wait';
-    void burger.offsetWidth;
-    burger.dataset.burger = 'drop';
+    await prepare(burger);
+    if (moving() && root.dataset.on === 'burger') fall(burger);
   };
   $('[data-drop-again]').addEventListener('click', () => void drop());
 

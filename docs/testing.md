@@ -4,9 +4,9 @@ Measured on December 23, 2026, on the production build, in Chrome on Windows unl
 
 ## Browser tests
 
-`npm test`: 110 of 110 passed. They cover every page for errors and accessibility (axe, WCAG 2.2 A and AA rules plus best practice), sideways scroll from 320 to 1920 px, all links and anchors, the 404 page, Back and refresh, the opening (starts by itself, ignores scrolling, pauses out of view, rests on seven links, does not repeat for a returning visitor, missing files, refused autoplay, no WebGL, reduced motion), the redesign slider on both pages, the menu, the keyboard, every project scene, no JavaScript, and form checking, failure and retry. The form was tested against a fake address; nothing was sent.
+`npm test`: 114 of 114 passed. They cover every page for errors and accessibility (axe, WCAG 2.2 A and AA rules plus best practice), sideways scroll from 320 to 1920 px, all links and anchors, the 404 page, Back and refresh, the opening (starts by itself, ignores scrolling, pauses out of view, rests on seven links, does not repeat for a returning visitor, missing files, refused autoplay, no WebGL, reduced motion), the redesign slider on both pages, the menu, the keyboard, every project scene, no JavaScript, and form checking, failure and retry. The form was tested against a fake address; nothing was sent.
 
-Nothing in the opening may meet anything else: the button, the names, the heading, the arrows and the links are measured at nineteen sizes from 320 x 454 to 3440 x 1440, again while the film plays at 375 x 553, 402 x 678 and 1366 x 768, and after turning the phone, coming back and enlarging the text.
+Nothing in the opening may meet anything else: the button, the names, the heading, the arrows and the links are measured at nineteen sizes from 320 x 454 to 3440 x 1440, again while the film plays at 375 x 553, 402 x 678 and 1366 x 768, and after turning the phone, coming back and enlarging the text. The row of websites is swiped with simulated touch, and every layer of the burger is followed from above to its place.
 
 `node scripts/test-consent.mjs`: all passed. It builds the site with a made-up measurement ID and answers Google itself: nothing before Accept, Reject, changing the choice, removing the cookies, and no typed text in any event. The notice stays clear of Start a project at thirteen sizes from 320 x 454 to 3440 x 1440.
 

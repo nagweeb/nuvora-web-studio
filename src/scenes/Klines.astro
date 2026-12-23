@@ -44,13 +44,12 @@ const menu = [
 </div>
 <script>
   import { moving } from '../scripts/prefs';
+  import { drop as fall, prepare } from './drop';
   const hero = document.querySelector<HTMLElement>('[data-burger]')!;
   const again = hero.querySelector<HTMLButtonElement>('[data-again]')!;
   const wait = (ms: number) => new Promise<false>((done) => setTimeout(done, ms, false));
   const drop = () => {
-    hero.dataset.burger = 'wait';
-    void hero.offsetWidth;
-    hero.dataset.burger = 'drop';
+    fall(hero);
     try { sessionStorage.setItem('burger-played', '1'); } catch { /* It will simply drop again next time. */ }
   };
   // Drop once the pictures are in and frames are steady. After 800ms the finished burger is shown instead.
@@ -65,7 +64,7 @@ const menu = [
       };
       requestAnimationFrame(frame);
     });
-    const pictures = Promise.all([...hero.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
+    const pictures = prepare(hero);
     void Promise.race([pictures, wait(800)]).then(async (loaded) => {
       if (hero.dataset.burger !== 'wait') return;
       if (!loaded || !moving()) { hero.dataset.burger = 'still'; return; }

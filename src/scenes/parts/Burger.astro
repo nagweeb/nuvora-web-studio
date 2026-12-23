@@ -1,5 +1,5 @@
 ---
-/** The burger from the Kline's concept: five layers, one knife. It sits in any box with --stage set to its height, and drops when a parent has data-burger="drop". */
+/** The burger from the Kline's concept: five layers, one knife. It sits in any box with --stage set to its height, and falls through drop() in ../drop.ts, whose parent carries data-burger. */
 import { Image, Picture } from 'astro:assets';
 import bottom from '../../assets/klines/bottom.webp';
 import bottomShade from '../../assets/klines/bottom-shade.webp';
@@ -27,10 +27,10 @@ const loading = Astro.props.lazy ? 'lazy' : 'eager';
   <Picture src={counter} alt="" class="counter" formats={['avif', 'webp']} widths={[900, 1440, 1920, 2600]} sizes="(min-width: 900px) 100vw, 220vw" quality={64} loading={loading} />
   <div class="burger" role="img" aria-label="A double-decker cheeseburger with a slice of bun in the middle, held together by a steak knife, on a wooden counter.">
     {layers.map(({ src, shade, width, rest, at, fall }, i) => (
-      <div class="layer" style={`--at:${at}ms;--fall:${fall}ms;width:${width}%;left:${(100 - width) / 2}%;bottom:${rest}%`}>
-        <Image src={src} alt="" widths={[420, src.width]} sizes="(min-width: 900px) 400px, 46vw" format="webp" quality={80} loading={loading} />
-        {shade && <Image src={shade} alt="" class="shade" style={`--next:${layers[i + 1]!.at + layers[i + 1]!.fall}ms`} widths={[420, shade.width]} sizes="(min-width: 900px) 400px, 46vw" format="webp" quality={60} loading={loading} />}
-        {src === top && <div class="knife"><Image src={knife} alt="" widths={[knife.width]} sizes="40px" format="webp" quality={80} loading={loading} /></div>}
+      <div class="layer" data-at={at} data-fall={fall} style={`width:${width}%;left:${(100 - width) / 2}%;bottom:${rest}%`}>
+        <Image src={src} alt="" widths={[420, src.width]} sizes="(min-width: 900px) 400px, 46vw" format="webp" quality={80} loading={loading} decoding="sync" />
+        {shade && <Image src={shade} alt="" class="shade" style={`--next:${layers[i + 1]!.at + layers[i + 1]!.fall}ms`} widths={[420, shade.width]} sizes="(min-width: 900px) 400px, 46vw" format="webp" quality={60} loading={loading} decoding="sync" />}
+        {src === top && <div class="knife"><Image src={knife} alt="" widths={[knife.width]} sizes="40px" format="webp" quality={80} loading={loading} decoding="sync" /></div>}
       </div>
     ))}
   </div>
@@ -51,18 +51,11 @@ const loading = Astro.props.lazy ? 'lazy' : 'eager';
   .knife :global(img) { position: absolute; bottom: 0; left: 0; margin-bottom: -418%; }
   .layer:last-child::after { content: ''; position: absolute; bottom: 81.6%; left: 42.8%; width: 13%; height: 4.4%; border-radius: 50%; background: radial-gradient(closest-side, rgb(20 8 3 / 0.9), transparent); }
 
-  :global([data-burger='drop']) .burger { animation: settle 420ms 1700ms; }
   :global([data-burger='drop']) .burger::before { animation: shade 560ms ease-in backwards; }
-  :global([data-burger='drop']) .layer { animation: drop var(--fall) cubic-bezier(0.4, 0, 0.55, 0.8) var(--at) backwards, press 240ms calc(var(--at) + var(--fall)); }
   :global([data-burger='drop']) .layer :global(.shade) { animation: fade 180ms calc(var(--next) - 140ms) backwards; }
-  :global([data-burger='drop']) .knife :global(img) { animation: stab 420ms cubic-bezier(0.5, 0, 0.7, 0.75) 1320ms backwards; }
   :global([data-burger='drop']) .layer:last-child::after { animation: shade 120ms 1620ms backwards; }
   /* An empty counter for the moment before the first layer falls. Never without the script that ends it. */
   :global(.motion) :global([data-burger='wait']) .burger { visibility: hidden; }
-  @keyframes drop { 0% { translate: 0 calc(var(--stage) * -1.05); } }
-  @keyframes stab { 0% { translate: 0 calc(var(--stage) * -0.9); } }
-  @keyframes press { 0% { animation-timing-function: ease-out; } 35% { scale: 1.01 0.96; animation-timing-function: ease-in-out; } }
-  @keyframes settle { 0% { animation-timing-function: ease-out; } 35% { scale: 1 0.97; animation-timing-function: ease-in-out; } }
   @keyframes fade { 0% { opacity: 0; } }
   @keyframes shade { 0% { opacity: 0; transform: scale(0.5); } }
 </style>

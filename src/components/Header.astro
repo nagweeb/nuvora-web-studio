@@ -1,4 +1,5 @@
 ---
+import Arrow from './Arrow.astro';
 import { Image } from 'astro:assets';
 import metal from '../assets/brand/n-small.png';
 import { projects } from '../data/projects';
@@ -20,7 +21,7 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
   </a>
   <nav class="bar" aria-label="Main">
     {links.map(({ href, label }) => <a class="plain" href={href} aria-current={here(href)}>{label}</a>)}
-    <a class="plain" href={contact} aria-current={here(contact)}>Contact <span aria-hidden="true">↗</span></a>
+    <a class="plain" href={contact} aria-current={here(contact)}>Contact <Arrow /></a>
   </nav>
   <button type="button" class="open js-only" aria-haspopup="dialog" aria-controls="menu" data-menu-open>Menu</button>
 </header>

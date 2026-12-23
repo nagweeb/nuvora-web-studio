@@ -1,9 +1,10 @@
 ---
+import Arrow from './Arrow.astro';
 import type { Project } from '../data/projects';
 interface Props { project: Project; class?: string }
 const { project, class: cls = 'link' } = Astro.props;
 ---
 {project.available
-  ? <a class={cls} href={project.live} data-live={project.slug} target="_blank" rel="noopener">Open live concept <span aria-hidden="true">↗</span><span class="sr"> for {project.name}, opens in a new tab</span></a>
+  ? <a class={cls} href={project.live} data-live={project.slug} target="_blank" rel="noopener">Open live concept <Arrow /><span class="sr"> for {project.name}, opens in a new tab</span></a>
   : <span class="off">Live demo unavailable right now</span>}
 <style>.off { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); }</style>

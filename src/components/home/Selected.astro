@@ -1,4 +1,5 @@
 ---
+import Arrow from '../Arrow.astro';
 /** Three projects, each showing one strength: a directed scene, a menu in the hand, a product that explains itself. The other four are one step away. */
 import { Image, Picture } from 'astro:assets';
 import clear from '../../assets/car/tint-dark.png';
@@ -53,7 +54,7 @@ const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(proj
     </div>
   </article>
 
-  <p class="all wrap"><a href={withBase('work/')}>Explore all seven projects <span aria-hidden="true">↗</span></a></p>
+  <p class="all wrap"><a href={withBase('work/')}>Explore all seven projects <Arrow /></a></p>
 </section>
 
 <style>

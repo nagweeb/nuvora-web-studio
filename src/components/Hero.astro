@@ -1,4 +1,5 @@
 ---
+import Arrow from './Arrow.astro';
 /**
  * The opening. A film of liquid metal that becomes the N, which opens, lets seven websites out and closes again above them.
  * The film is only the metal. The websites are ordinary links that are laid out from the start and moved along with the film,
@@ -27,7 +28,7 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
   const side = Math.sign(i - 3), [w, x, h, turn] = kinds[3 - Math.abs(i - 3)]!, src = preview(slug)!, close = preview(slug, true)!;
   const make = (format: 'avif' | 'webp', src: ImageMetadata) => getImage({ src, widths: [260, 400, 600, 900], width: 400, format, quality: format === 'avif' ? 62 : 80 });
   const [avif, webp, near, dot] = await Promise.all([make('avif', src), make('webp', src), close === src ? null : make('webp', close), getImage({ src, width: 24, format: 'webp', quality: 60 })]);
-  return { slug, name, short: short ?? name, avif: avif.srcSet.attribute, webp, near: near?.srcSet.attribute, size: `(max-aspect-ratio: 1/1) 42vw, (max-width: 700px) 42vw, ${Math.ceil(w * 100)}vw`, width: src.width, height: src.height, place: `--w:${w};--x:${side * x};--t:${h};--turn:${-side * turn}deg;--glow:url("${dot.src}")` };
+  return { slug, name, short: short ?? name, avif: avif.srcSet.attribute, webp, near: near?.srcSet.attribute, size: `(max-aspect-ratio: 1/1) 46vw, (max-width: 700px) 46vw, ${Math.ceil(w * 100)}vw`, width: src.width, height: src.height, place: `--w:${w};--x:${side * x};--t:${h};--turn:${-side * turn}deg;--glow:url("${dot.src}")` };
 }));
 ---
 <section class="hero" data-hero data-film={withBase('film/')} data-held={film.held.map((f) => (f / film.fps).toFixed(3)).join(' ')} data-state="start">
@@ -54,7 +55,7 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
       {panels.map(({ slug, name, short, avif, webp, near, size, width, height, place }) => (
         <li style={place}>
           <a href={withBase(`work/${slug}/`)} aria-label={name}>
-            <span class="pane"><picture>{near && <source media={UPRIGHT} srcset={near} sizes="42vw" />}<source type="image/avif" srcset={avif} sizes={size} /><img src={webp.src} srcset={webp.srcSet.attribute} sizes={size} width={width} height={height} alt="" loading="lazy" decoding="async" /></picture></span>
+            <span class="pane"><picture>{near && <source media={UPRIGHT} srcset={near} sizes="46vw" />}<source type="image/avif" srcset={avif} sizes={size} /><img src={webp.src} srcset={webp.srcSet.attribute} sizes={size} width={width} height={height} alt="" loading="lazy" decoding="async" /></picture></span>
             <span class="name">{short}</span>
           </a>
         </li>
@@ -68,8 +69,7 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
     <h1><span class="sr">Nuvora Web Studio. </span>Independent web design &amp; development</h1>
     <p data-controls>
       <button type="button" class="pause js-only" data-pause aria-label="Pause the opening animation"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="bars" d="M5 3v10M11 3v10" /><path class="go" d="M5 3l8 5-8 5z" /></svg></button>
-      <a class="every" href={withBase('work/')}><span><span class="long">View all</span><span class="brief">All</span> projects</span> <span aria-hidden="true">↗</span></a>
-      <a class="down" href="#selected" aria-label="Scroll to selected work"><span aria-hidden="true">↓</span></a>
+      <a class="every" href={withBase('work/')}><span>View all projects</span> <Arrow /></a>
     </p>
   </div>
 </section>
@@ -160,7 +160,6 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
   .foot h1::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); translate: 0 -1px; }
   .foot p { display: flex; align-items: center; gap: 8px; }
   .foot a { display: inline-flex; align-items: center; gap: 0.4em; min-height: 44px; text-decoration: none; transition: color 0.2s; }
-  .down, .brief { display: none !important; }
   .pause { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--titanium); transition: color 0.2s; }
   .pause .go, .pause[data-paused] .bars { display: none; }
   .pause[data-paused] .go { display: block; }
@@ -170,17 +169,19 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
   /* Upright screens: one thing under the other, each in its own row, as tall as it needs to be. */
   @media (max-aspect-ratio: 1/1), (max-width: 700px) {
     .hero {
-      --fw: min(128vw, 74svh); --fh: calc(var(--fw) * 5 / 7); --ft: 0px; --card: min(42vw, 30svh);
-      display: grid; grid-template: var(--header) calc(var(--fh) * 0.76 - 22px) auto auto auto / minmax(0, 1fr); align-content: space-between; justify-items: center;
-      height: auto; min-height: min(100svh, 900px); padding-bottom: max(10px, env(safe-area-inset-bottom));
+      --fw: min(128vw, 74svh); --fh: calc(var(--fw) * 5 / 7); --ft: 0px; --card: min(46vw, 33svh);
+      display: grid; grid-template: var(--header) calc(var(--fh) * 0.76 - 22px) auto auto / minmax(0, 1fr); align-content: space-between; justify-items: center;
+      height: auto; min-height: min(100svh, 900px); padding-bottom: max(14px, env(safe-area-inset-bottom));
     }
     .art { grid-row: 2; position: relative; width: 100%; margin-top: -22px; }
     .film { mask-image: linear-gradient(90deg, transparent, #000 10% 90%, transparent), linear-gradient(transparent, #000 5% 70%, transparent 92%); }
     .start { grid-row: 3; position: relative; inset: auto; translate: none; min-height: 52px; padding-inline: 1.9em; font-size: 1.125rem; }
     .gallery { grid-row: 4; position: relative; width: 100%; margin-top: 18px; }
-    /* The row reaches up behind the picture, because that is where the websites come from. Only the websites themselves can be touched. */
-    .sites { position: static; z-index: auto; display: flex; gap: 10px; margin-top: calc(var(--fh) * -1); padding: calc(var(--fh) + 20px) calc(50% - var(--card) / 2) 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+    /* The row reaches up behind the picture, because that is where the websites come from. Start a project lies above it. */
+    .sites { position: static; z-index: auto; display: flex; gap: 10px; margin-top: calc(var(--fh) * -1); padding: calc(var(--fh) + 20px) calc(50% - var(--card) / 2) 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; pointer-events: auto; }
     .sites::-webkit-scrollbar { display: none; }
+    /* At rest it is no taller than the websites, so it is a plain row under the finger. On iPhones a row that ignores the pointer cannot be swiped. */
+    :is([data-state='resting'], [data-state='done']) .sites, :is(:global(.still), :global(.no-js)) .sites { margin-top: 0; padding-top: 20px; }
     .sites li { --o: 0; position: relative; inset: auto; flex: none; width: var(--card); margin: 0; padding-bottom: 44px; scroll-snap-align: center; }
     .sites li::after { display: none; }
     .pane { height: calc(var(--card) * 0.92); transform: perspective(calc(var(--card) * 1.9)) rotateY(calc(var(--o) * -17deg)); }
@@ -193,11 +194,11 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
     [data-state='start'] .turn, [data-state='playing']:not([data-out]) .turn { visibility: hidden; }
     .over { top: calc(var(--header) - 22px); }
     .lip { --lx: var(--ml); --lw: var(--mw); }
-    .foot { grid-row: 5; position: relative; inset: auto; flex-wrap: wrap; gap: 4px 16px; width: 100%; padding-inline: var(--gutter); margin-top: 8px; font-size: 0.9375rem; }
-    .foot h1 { flex: 1 1 8.5em; }
-    .foot p { gap: 0; margin-right: -14px; }
-    .every { margin-right: 4px; }
-    .long { display: none; } .brief { display: inline !important; }
-    .down { display: inline-flex !important; justify-content: center; width: 44px; font-size: 1.125rem; }
+    /* No line of small text here. The heading and the pause button stay for screen readers, and the button shows itself to the keyboard. */
+    .foot { inset: var(--header) auto auto var(--gutter); width: 44px; height: 44px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    .foot:has(.pause:focus-visible) { clip-path: none; border-radius: 4px; background: var(--page); }
+    .foot h1 { position: absolute; width: 1px; overflow: hidden; white-space: nowrap; }
+    .foot .every { display: none; }
+    .pause { flex: none; }
   }
 </style>
