@@ -1,11 +1,11 @@
-"""The opening film. Liquid titanium gathers, answers a moving magnet, stands up as the Nuvora N, opens, and hands over the seven websites.
-   blender -b -P film.py -- <out dir> <wide|tall> <first:last:step or 1,2,3> <samples> <width>       469 frames, 30 a second
-   Frames 0 to 378 are the film, 379 to 468 a loop of the finished scene. wide is 7:3 (its middle 16:9 holds everything), tall is 5:8 (its middle half-as-wide-as-high holds everything).
+"""The opening film. Liquid titanium gathers, answers a moving magnet, stands up as the Nuvora N, opens, lets the seven websites out (they are links on the page, not part of this film), closes and stands in thin water.
+   blender -b -P film.py -- <out dir> <wide|tall> <first:last:step or 1,2,3> <samples> <width>       30 a second
+   Frames 0 to 367 are the film, 368 to 457 a loop of the finished scene, in which only water and reflections move. wide is 7:3 (its middle 16:9 holds everything), tall is 5:8 (its middle half-as-wide-as-high holds everything).
    The liquid is shaped in code (moving height fields and distance fields), it is not a fluid simulation."""
 import bpy, bmesh, sys, json, math, os, random
 import numpy as np, openvdb
 from mathutils import Matrix, Vector, Euler, Quaternion
-OUT,KIND,FR,SPP,W=sys.argv[sys.argv.index('--')+1:];  OUT=os.path.abspath(OUT); W=int(W); TALL=KIND=='tall'; H=W*8//5 if TALL else round(W*3/7/2)*2; HERE=os.path.dirname(os.path.abspath(__file__)); SRC=os.path.join(HERE,'../../src/')
+OUT,KIND,FR,SPP,W,*MORE=sys.argv[sys.argv.index('--')+1:]; LIP='lip' in MORE;  OUT=os.path.abspath(OUT); W=int(W); TALL=KIND=='tall'; H=W*8//5 if TALL else round(W*3/7/2)*2; HERE=os.path.dirname(os.path.abspath(__file__)); SRC=os.path.join(HERE,'../../src/')
 os.makedirs(OUT,exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; sc.render.engine='CYCLES'
 pr=bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type='HIP'; pr.get_devices()
@@ -21,6 +21,7 @@ def settle(t,a,b):
     x=min(1,max(0,(t-a)/(b-a))); return 1+2.5*(x-1)**3+1.5*(x-1)**2
 def smooth(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 
+CLOSE=297; LAST=405; LOOP=LAST/1.2   # when the letter closes again, where the film ends and what follows is the finished scene, breathing
 # ---------- materials
 def mat(name,color,metal=0,rough=.5,emit=None,power=0,coat=0):
     m=bpy.data.materials.new(name); m.use_nodes=True; p=m.node_tree.nodes['Principled BSDF']
@@ -330,17 +331,36 @@ def tips_up():
 ame=[bpy.data.meshes.new('skin')]; skin=obj('skin',ame[0],LIQ)
 sm=skin.modifiers.new('s','SMOOTH'); sm.factor=.5; sm.iterations=9; ss=skin.modifiers.new('d','SUBSURF'); ss.levels=ss.render_levels=1
 
-# ---------- seven websites
-SLUGS=['exotic-sound-tint','princess-restaurant','robs-tires','klines-restaurant','palma-cutz-studio','k-bar','village-store-diner']
-panels=[]
-for i,slug in enumerate(SLUGS):
-    me_=bpy.data.meshes.new(slug); h_=.625/2; me_.from_pydata([(-.5,-h_,0),(.5,-h_,0),(.5,h_,0),(-.5,h_,0)],[],[(0,1,2,3)]); uv=me_.uv_layers.new(); 
-    for k,c_ in enumerate(((0,0),(1,0),(1,1),(0,1))): uv.data[k].uv=c_
-    m=mat('p'+slug,(0,0,0),0,.16,coat=.0); n=m.node_tree.nodes; l=m.node_tree.links; im=n.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(os.path.abspath(os.path.join(SRC,f'assets/captures/{slug}-desktop.png'))); im.extension='EXTEND'; l.new(im.outputs[0],n['Principled BSDF'].inputs['Emission Color']); n['Principled BSDF'].inputs['Emission Strength'].default_value=0
-    f=obj(slug,me_,m); f.location.z=.0158
-    c=bpy.data.curves.new('edge','CURVE'); c.dimensions='2D'; c.fill_mode='BOTH'; s=c.splines.new('POLY'); s.points.add(3); s.use_cyclic_u=True
-    for p,(x,y) in zip(s.points,((-.5,-h_),(.5,-h_),(.5,h_),(-.5,h_))): p.co=(x,y,0,1)
-    c.extrude=.011; c.bevel_depth=.0045; e_=obj('edge',c,STEEL); panels.append((group('panel',[f,e_]),m))
+# ---------- the thin water it stands in at the end: a sheet with rings round the feet, clear at its edge
+NX,NY=640,320; wx=np.linspace(-2.5,2.5,NX,dtype=np.float32); wy=np.linspace(-1.25,1.25,NY,dtype=np.float32); WX,WY=np.meshgrid(wx,wy,indexing='ij')
+wm=bpy.data.meshes.new('water'); wi=np.arange(NX*NY).reshape(NX,NY); wq=np.stack([wi[:-1,:-1],wi[1:,:-1],wi[1:,1:],wi[:-1,1:]],-1).reshape(-1,4)
+wm.vertices.add(NX*NY); wm.loops.add(wq.size); wm.loops.foreach_set('vertex_index',wq.astype(np.int32).ravel()); wm.polygons.add(len(wq)); wm.polygons.foreach_set('loop_start',np.arange(len(wq))*4); wm.polygons.foreach_set('use_smooth',np.ones(len(wq),bool)); wa=wm.attributes.new('wet','FLOAT','POINT'); wm.update(calc_edges=True)
+WATER=mat('water',(.50,.50,.51),1,.035); water=obj('water',wm,WATER)
+n=WATER.node_tree.nodes; l=WATER.node_tree.links; at_=n.new('ShaderNodeAttribute'); at_.attribute_name='wet'; tr_=n.new('ShaderNodeBsdfTransparent'); mx=n.new('ShaderNodeMixShader'); l.new(at_.outputs['Fac'],mx.inputs[0]); l.new(tr_.outputs[0],mx.inputs[1]); l.new(n['Principled BSDF'].outputs[0],mx.inputs[2]); l.new(mx.outputs[0],n['Material Output'].inputs[0])
+# where rings start: x, y, height, waves per unit, turns per loop, reach
+RINGS=[(-1.18,-.12,.0034,8,2,.16),(1.22,-.08,.0034,7.5,2,.17)]
+BEAD=mat('bead',(.56,.555,.545),1,.05)
+def bead(r,at,flat=1):
+    bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=24,radius=r); [setattr(f_,'smooth',True) for f_ in bm.faces]; me=bpy.data.meshes.new('bead'); bm.to_mesh(me); bm.free(); o=obj('bead',me,BEAD); o.location=at; o.scale.z=flat; return o
+still_=[bead(r,(x,y,r*.62),.8) for x,y,r in ((-1.42,-.34,.026),(1.50,-.30,.032),(1.30,-.46,.015),(-1.62,-.10,.014),(1.72,.02,.012))]
+# x, y, size, when it is thrown up, how long it flies, how high
+fly=[(-1.18,-.12,.030,CLOSE+14,17,.40),(1.22,-.08,.034,CLOSE+17,18,.44),(-1.10,-.16,.016,CLOSE+15,21,.62),(1.13,-.12,.018,CLOSE+18,20,.58),(-1.27,-.05,.013,CLOSE+19,14,.30),(1.31,-.02,.014,CLOSE+22,13,.28)]; flying=[bead(q[2],(0,0,-1)) for q in fly]
+def water_at(t,n):
+    g=ease(t,CLOSE+3,CLOSE+32); hide=g<=0
+    for o in (water,*still_): o.hide_render=hide
+    for o in still_: s_=max(.01,ease(t,CLOSE+18,CLOSE+34)); o.scale=(s_,s_,s_*.8)
+    for o,(x,y,r,t0,d,h) in zip(flying,fly):
+        u=(t-t0)/d; o.hide_render=not 0<u<1
+        if 0<u<1: st=1+.35*abs(1-2*u); o.location=(x+.10*(u-.5)*(1 if x>0 else -1),y,h*4*u*(1-u)-.02); o.scale=(1/st**.5,1/st**.5,st)
+    if hide: return
+    kx,ky=.35+.65*g,.45+.55*g; e_=(WX/(2.25*kx))**2+(WY/(.98*ky))**2+.10*np.sin(WX*3.1+1)*np.sin(WY*5.3)+.05*np.sin(WX*7.3-WY*4)
+    wet=smooth((1.02-e_)/.85); lift=1+1.3*ease(t,CLOSE+6,CLOSE+16)*(1-ease(t,CLOSE+22,CLOSE+42)); z=np.zeros_like(WX)
+    for x,y,h,k,m,reach in RINGS:
+        rr=np.sqrt((WX-x)**2+((WY-y)*1.0)**2); z+=h*(lift-1)*np.cos(2*math.pi*(k*rr-m*((n-LAST)%90)/90))*np.exp(-rr/reach)*smooth(rr/.09)
+    # the main rings run outward from the line on which the letter stands
+    rr=np.sqrt(np.maximum(np.abs(WX-.05)-.70,0)**2+(WY*1.0)**2); z+=.0090*np.cos(2*math.pi*(3.9*rr**.9-((n-LAST)%90)/90)+.5*np.sin(WX*2.3)+.35*np.sin(WX*4.9+1.7))*(.35+.65*np.exp(-rr/.9))*smooth(rr/.07)
+    z=.010+z*lift*g*(.35+.65*wet)
+    wm.vertices.foreach_set('co',np.stack([WX,WY,z],-1).astype(np.float32).ravel()); wa.data.foreach_set('value',(wet*g).astype(np.float32).ravel()); wm.update()
 
 # ---------- the room
 fl=bpy.data.meshes.new('floor'); fl.from_pydata([(-40,-20,0),(40,-20,0),(40,60,0),(-40,60,0)],[],[(0,1,2,3)]); FL=mat('floor',(.010,.0105,.012),0,.20,coat=.35); obj('floor',fl,FL)
@@ -354,6 +374,9 @@ def area(loc,to,sx,sy,p,col=(1,.985,.965)):
 area((0,1.0,5.6),(0,.1,0),6.0,2.0,330).visible_glossy=False; area((-5.2,-1.4,2.6),(0,0,.8),1.0,4.6,250); area((5.2,-.4,2.8),(0,0,.8),.8,4.4,210); area((-2.4,-8.4,4.2),(.2,0,.8),4.2,2.2,210); area((3.6,-8,1.2),(0,0,.8),.5,3.2,40)
 rim=area((0,4.6,1.0),(0,0,.3),5.2,.045,20,(.035,.11,1)); RIM=rim.data; RIM.shape='ELLIPSE'
 only=bpy.data.collections.new('liquid only'); only.objects.link(skin); only.objects.link(tip); rim.light_linking.receiver_collection=only   # a thin blue line in the liquid, not on the floor
+wet_=bpy.data.collections.new('water only'); [wet_.objects.link(o) for o in (water,*still_,*flying)]; MIRROR=[]
+for z_,h_,p_ in ((2.15,.20,46),(4.9,.5,60)):   # bands of light that only the water mirrors, so the floor stays black
+    o=area((0,7.5,z_),(0,0,.1),13,h_,0); o.light_linking.receiver_collection=wet_; MIRROR.append((o.data,p_)); lamps.pop()
 def card(at,to,w_,h_,power,bands):
     """A graded reflector: soft bright bands that only reflections can see. This is what makes the liquid read as metal and not as black glass."""
     me_=bpy.data.meshes.new('card'); me_.from_pydata([(-.5,-.5,0),(.5,-.5,0),(.5,.5,0),(-.5,.5,0)],[],[(0,1,2,3)]); m=bpy.data.materials.new('card'); m.use_nodes=True; n=m.node_tree.nodes; l=m.node_tree.links; n.clear()
@@ -378,19 +401,19 @@ cam=bpy.data.cameras.new('c'); C=bpy.data.objects.new('c',cam); sc.collection.ob
 CORE=.40 if TALL else .80; FRAME=CORE*(W/(H/2) if TALL else W/(H*16/9)); cam.lens=36/FRAME; HIGH=FRAME*H/W
 def put(k): cam.shift_y=k*H/W   # moves the picture up by a share of its height, without tilting anything
 def camera_at(t):
-    a1=ease(t,56,118); a2=ease(t,170,251); a3=ease(t,211,247)*(1-ease(t,259,301)); slow=min(1,t/LOOP)
+    a1=ease(t,56,118); a2=ease(t,170,251); a3=ease(t,211,247)*(1-ease(t,CLOSE,CLOSE+34)); slow=min(1,t/315)
     if TALL: r=6.5+.55*a1-.25*ease(t,150,221)+.55*a2; z=1.62-.42*a1+.12*a2; lz=.22+.55*a1; up=.015+.115*a1+.075*a2
     else: r=4.75+2.05*a1-.28*ease(t,150,221)+.42*a2; z=1.52-.40*a1+.18*a2; lz=.24+.56*a1; up=.0+.082*a1+.01*a2
     a=math.radians(-13+13*ease(slow,0,.62)+7*a3); look=Vector((0,0,lz)); C.location=(r*math.sin(a),-r*math.cos(a),z+.30*a3); C.rotation_euler=(look-C.location).to_track_quat('-Z','Y').to_euler(); put(-up)
 
-LOOP=315; LAST=378   # the film ends here; what follows is the finished scene, breathing
+
 def emblem_at(t,ph):
     """ph runs from 0 to 1 through the loop; nothing may differ between its ends"""
-    o_=out(t,219,253); spin=ease(t,217,271); wave=math.sin(2*math.pi*ph)
+    cl=ease(t,CLOSE,CLOSE+27); o_=out(t,219,253)*(1-cl); spin=ease(t,217,271); wave=math.sin(2*math.pi*ph)
     emblem.hide_render=t<133
     for ch in emblem.children_recursive: ch.hide_render=t<133
-    away=ease(t,255,307); o2=o_*(1-.30*away)
-    emblem.matrix_world=Matrix.Translation((0,.35*away,.035*ease(t,219,251)))@Matrix.Rotation(math.radians(-24*math.sin(math.pi*spin)-5*spin),4,'Z')
+    away=0; o2=o_
+    emblem.matrix_world=Matrix.Translation((0,.35*away,.035*ease(t,219,251)*(1-cl)))@Matrix.Rotation(math.radians(-24*math.sin(math.pi*spin)-5*spin*(1-ease(t,CLOSE,CLOSE+34))),4,'Z')
     sl=o_*(1-.62*away)*.165; front.location=(sl,-.50*o2,sl); left.location=(-.24*o2,-.05*o2,0); right.location=(.24*o2,-.05*o2,0); back.location=(0,-.02*o2,.0); heart.location=(0,0,0); front.rotation_euler.y=0
     for a_,b_,k in rods:
         shown=o_>.02 and t>=133
@@ -402,9 +425,9 @@ def emblem_at(t,ph):
             for q,m_ in ((a_,.55),(b_,1.)): q.rotation_euler.z=math.pi/2; q.scale.y=L*m_; q.location.x=x_+k*L*m_*.5
     for i,g_ in enumerate(rotors):
         # the middle one drives, its neighbours answer; in the loop each moves on by exactly one spoke
-        d=1 if i%2 else -1; g_.rotation_euler.y=d*(TURN_AT(t)+ph*math.pi/3); g_.location.y=.052*(1-ease(t,223,237))-.12*o_*(1+.25*(i==1))
-    on=ease(t,142,166); dim=1-.42*away; k=1+.16*wave*(ph>0)
-    knob(GLOW,'Emission Strength',7.5*on*dim*k*(1+.5*ease(t,221,241)*(1-ease(t,245,277)))); SPILL.inputs[1].default_value=(.5+1.5*ease(t,221,243))*on*dim*k; SL.energy=2.2*on*dim*(1-min(1,o_*1.6))
+        d=1 if i%2 else -1; g_.rotation_euler.y=d*(TURN_AT(t)+ph*math.pi/3); g_.location.y=.052*(1-ease(t,223,237)*(1-ease(t,CLOSE,CLOSE+16)))-.12*o_*(1+.25*(i==1))
+    on=ease(t,142,166); dim=1-.42*away; k=(1+.07*wave*(ph>0))*(1-.30*cl)
+    knob(GLOW,'Emission Strength',7.5*on*dim*k*(1+.5*ease(t,221,241)*(1-ease(t,245,277)))); SPILL.inputs[1].default_value=(.5+1.5*ease(t,221,243)*(1-cl))*on*dim*k; SL.energy=2.2*on*dim*(1-min(1,o_*1.6))
     for i,l_ in enumerate(blues): l_.energy=7*ease(t,64+i*2,82+i*2)*(1-ease(t,86,102))
     RIM.energy=8*(1+.5*ease(t,58,82))*(1-ease(t,98,134))
     for l_,p in lamps[:5]: l_.energy=p*(1-.45*away)*(1-.42*ease(t,132,168))
@@ -416,39 +439,29 @@ def TURN_AT(t):
     # speeds up, then runs on evenly at the speed the loop keeps: a sixth of a turn in 75 units
     v=math.pi/3/75; a=max(0,t-225); return v*(a+2.2*26*(1-math.exp(-a/26)))
 
-# ---------- the seven: a shallow arc on the floor in front of the letter, or on a phone two, three, two under it
-SLOT=(1,3,5,0,2,4,6)
-def rest_of(i):
-    """where a site ends up, how it is turned and how wide it is"""
-    camera_at(LOOP); bpy.context.view_layer.update(); cq=C.matrix_world.to_quaternion(); cp=C.matrix_world.translation; k=SLOT[i]-3
-    if TALL:
-        row,col,n=((0,0,2),(0,1,2),(1,1,3),(1,0,3),(1,2,3),(2,0,2),(2,1,2))[i]; dist=2.3; wide=.298*CORE*dist; x=(col-(n-1)/2)*.318; y=.535+row*.104
-        at=cp+cq@Vector((x*CORE*dist,(.5-y)*HIGH*dist+cam.shift_y*FRAME*dist,-dist)); return at,cq@Euler((0,math.radians(-x*26),0)).to_quaternion(),wide
-    y=-1.55-.115*abs(k)**1.55; d=C.location.y*-1+y; wide=(.1195+.0046*abs(k))*CORE*d; x=(k*.1335+.0012*k*abs(k))*CORE*d
-    return Vector((x,y,.075+wide*.3125)),(Matrix.Rotation(math.radians(-k*9.5),4,'Z')@Matrix.Rotation(math.radians(86),4,'X')).to_quaternion(),wide
-def panels_at(t):
-    rests=[rest_of(i) for i in range(7)]; camera_at(t); bpy.context.view_layer.update(); cq=C.matrix_world.to_quaternion(); fwd=cq@Vector((0,0,-1))
-    for i,(p,m) in enumerate(panels):
-        k=SLOT[i]-3; order=abs(k)*2+(k>0); a=251+(6-order)*2.6 if not TALL else 251+(6-i)*2.6; u=ease(t,a,a+44); hide=t<a
-        p.hide_render=hide
-        for ch in p.children: ch.hide_render=hide
-        if hide: continue
-        at,q1,wide=rests[i]; slot=SLOT[i]; E=emblem.matrix_world
-        # waits edge on behind the front band, slides out past its edge along the floor of the opening, then swings open like a page
-        start=E@Vector((-.42+.14*slot,-.30,1.34-.150*slot)); go=ease(t,a,a+42); fx=ease(t,a,a+34); fy=ease(t,a+3,a+42); fz=ease(t,a+5,a+44)
-        loc=Vector((start.x+(at.x-start.x)*fx,start.y+(at.y-start.y)*fy,start.z+(at.z-start.z)*fz)); side=1 if k>0 or (k==0) else -1
-        fold=math.radians(82)*side*(1-settle(t,a+7,a+44)); q0=E.to_quaternion()@Euler((math.radians(90),0,0)).to_quaternion()
-        q_=q0.slerp(q1,ease(t,a+4,a+40))@Euler((0,fold,0)).to_quaternion(); sw=.36+(wide-.36)*ease(t,a+4,a+42)
-        p.matrix_world=Matrix.Translation(loc)@q_.to_matrix().to_4x4()@Matrix.Scale(sw,4)
-        m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=.22+.74*ease(t,a+2,a+30)
 SW=bpy.data.lights.new('sweep','AREA'); SW.shape='RECTANGLE'; SW.size=.5; SW.size_y=3.6; SW.energy=0; SW.color=(1,.985,.965); SWEEP=bpy.data.objects.new('sweep',SW); sc.collection.objects.link(SWEEP); SWEEP.location=(-3.4,-4.6,2.2); SWEEP.visible_camera=False
 frames=[int(v) for v in FR.split(',')] if ':' not in FR else list(range(*[int(v) for v in FR.split(':')]))
-for n in frames:
-    path=os.path.join(OUT,f'{n:03d}.png')
+# The film passes quickly over the smooth chrome letter, and over the wait before it opens: (from, to, frames it takes), easing in and out of the faster pace.
+FAST=((122,168,26),(200,246,28))
+def scene_frame(m):
+    saved=0
+    for a,b,k in FAST:
+        if m<=a-saved: break
+        if m<a-saved+k: u=(m-a+saved)/k; return a+k*u+(b-a-k)*u*u*(3-2*u)
+        saved+=b-a-k
+    return m+saved
+for m_ in frames:
+    path=os.path.join(OUT,f'{m_:03d}.png'); n=scene_frame(m_)
     if os.path.exists(path): continue
     t=min(LOOP,n/1.2); ph=0 if n<=LAST else ((n-LAST)%90)/90
-    liquid_at(t); camera_at(t); bpy.context.view_layer.update(); emblem_at(t,ph); bpy.context.view_layer.update(); panels_at(t); bpy.context.view_layer.update()
-    if n>=LAST:   # where the page lays its links: four corners each, as shares of the frame
-        from bpy_extras.object_utils import world_to_camera_view as see
-        json.dump({SLUGS[i]:[[round(v.x,5),round(1-v.y,5)] for v in (see(sc,C,p.matrix_world@Vector(q)) for q in ((-.5,.3125,.016),(.5,.3125,.016),(.5,-.3125,.016),(-.5,-.3125,.016)))] for i,(p,_) in enumerate(panels)},open(os.path.join(OUT,'rest.json'),'w'))
+    liquid_at(t); camera_at(t); bpy.context.view_layer.update(); emblem_at(t,ph); water_at(t,n); bpy.context.view_layer.update()
+    CARDS[2][0].inputs[1].default_value=CARDS[2][1]*(1-.85*ease(t,CLOSE,CLOSE+32))
+    for l_,p_ in MIRROR: l_.energy=p_*ease(t,CLOSE+4,CLOSE+32)
+    f_=1-.62*ease(t,CLOSE,CLOSE+34); knob(FL,'Specular IOR Level',.5*f_); knob(FL,'Coat Weight',.35*f_)
+    # the floor gives up its grey glow at the end, so the picture sinks into the page
+    knob(FL,'Base Color',tuple(c*(1-.7*ease(t,CLOSE,CLOSE+34)) for c in (.010,.0105,.012))+(1,))
+    if LIP:   # only the front bar on nothing: the page lays it over the websites while they come out from behind it
+        sc.render.film_transparent=True; sc.render.image_settings.color_mode='RGBA'
+        for o in sc.objects:
+            if o.type in ('MESH','CURVE') and o.parent is not front: o.visible_camera=False
     sc.render.filepath=path; bpy.ops.render.render(write_still=True)

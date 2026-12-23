@@ -26,11 +26,15 @@ import { withBase } from '../lib/url';
   }
 </script>
 <style>
-  /* Upper right, below the menu: the lower half of the opening belongs to its button. */
+  /* Wide screens: upper right, below the menu. Upright ones: at the bottom, so the letter and Start a project stay free. */
   .consent { position: fixed; z-index: 15; top: calc(var(--header) + 12px); right: max(16px, env(safe-area-inset-right)); display: grid; gap: 14px; width: min(400px, 100vw - 32px); padding: 18px; border: 1px solid #7b7f86; border-radius: 6px; background: var(--coal); font-size: 1rem; line-height: 1.45; animation: in 0.4s var(--out); }
   .consent p { color: var(--titanium); }
   .consent a { padding-block: 10px; color: var(--silver); }
   .consent div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .consent .button { min-height: 46px; padding: 0 0.5em; }
-  @keyframes in { from { opacity: 0; transform: translateY(-8px); } }
+  @media (max-aspect-ratio: 1/1), (max-width: 700px) {
+    .consent { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); right: 50%; translate: 50% 0; gap: 8px; width: min(440px, 100vw - 20px); padding: 12px 14px; font-size: 0.9375rem; line-height: 1.35; }
+    .consent .button { min-height: 44px; }
+  }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } }
 </style>

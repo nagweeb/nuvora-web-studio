@@ -93,6 +93,7 @@ for (const [name, options] of [['desktop', {}], ['phone', phone]]) test(`opening
   await hero(page, ['playing']);
   yes(await inView(page, '[data-start]'), 'Start a project is covered');
   const time = () => page.locator('[data-main]').evaluate((v) => v.currentTime);
+  await until(page, () => document.querySelector('[data-main]').currentTime > 0.5); // past the first frames, when everything else on the page starts too
   await page.evaluate(() => scrollTo(0, 120)); const one = await time(); await page.waitForTimeout(700); const two = await time();
   yes(two > one + 0.3 && two < one + 2.5, `scrolling changed the pace: ${one} to ${two}`);
   yes(await page.evaluate(() => scrollY) === 120, 'the page would not scroll');
@@ -103,7 +104,15 @@ for (const [name, options] of [['desktop', {}], ['phone', phone]]) test(`opening
   is(new Set(files.map((f) => f.replace(/-(film|loop)-/, '-'))).size, 1, 'sizes downloaded');
   const links = page.locator('.sites a');
   is(await links.count(), 7, 'links');
-  for (let i = 0; i < 7; i++) yes(await links.nth(i).evaluate((a) => { const r = a.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; }), `site ${i + 1} is cut off or covered`);
+  is(await page.locator('.sites li').evaluateAll((all) => all.filter((e) => e.style.transform || e.style.opacity).length), 0, 'websites that did not settle');
+  const open = (i) => links.nth(i).evaluate((a) => { const r = a.querySelector('.pane').getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight && a.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+  if (name === 'desktop') for (let i = 0; i < 7; i++) yes(await open(i), `site ${i + 1} is cut off or covered`);
+  else {
+    // The row starts at the middle one with a neighbour on either side, and the buttons reach both ends.
+    yes(await open(3), 'the middle site is cut off or covered');
+    is(await links.evaluateAll((all) => all.filter((a) => { const r = a.querySelector('.pane').getBoundingClientRect(); return r.right > 20 && r.left < innerWidth - 20; }).length), 3, 'websites in view');
+    for (const [label, end] of [['Next project', 6], ['Previous project', 0]]) { const button = page.getByRole('button', { name: label }); while (await button.isEnabled()) { await button.click(); await page.waitForTimeout(450); } yes(await open(end), `${label} does not reach the end`); }
+  }
   await links.nth(2).click();
   await page.waitForURL('**/work/robs-tires/');
   await page.goBack();
@@ -138,13 +147,47 @@ for (const [name, options, prepare] of [
   if (name !== 'without WebGL') { yes(await page.locator('.last img').evaluate(async (i) => { await i.decode(); return i.naturalWidth > 300; }), 'no picture'); yes(await page.locator('.sites a').first().isVisible(), 'no links'); }
   if (name === 'with reduced motion') is(files.length, 0, 'film files loaded');
 }, options);
-for (const [w, h] of [[320, 568], [375, 667], [390, 664], [430, 932], [768, 1024], [844, 390], [1024, 768], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440]]) test(`opening: fits ${w} x ${h}`, async (page, go) => {
+/** The button, the title, the controls and every website, and which of them come closer than they may. */
+const places = (page) => page.evaluate(() => {
+  const box = (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
+  const title = document.createRange(); title.selectNodeContents(document.querySelector('.hero h1').lastChild);
+  const all = { button: box(document.querySelector('[data-start]')), title: box(title), controls: box(document.querySelector('[data-controls]')) };
+  if (getComputedStyle(document.querySelector('.sites')).visibility === 'visible' && !document.querySelector('.sites li[style*="opacity"]')) document.querySelectorAll('.sites li').forEach((e, i) => { all[`site ${i + 1}`] = box(e.querySelector('.pane')); if (Number(getComputedStyle(e.querySelector('.name')).opacity) > 0.5) all[`caption ${i + 1}`] = box(e.querySelector('.name')); });
+  document.querySelectorAll('.hero .turn').forEach((e, i) => { if (e.offsetWidth) all[`arrow ${i + 1}`] = box(e); });
+  const names = Object.keys(all), near = [];
+  for (let i = 0; i < names.length; i++) for (let j = i + 1; j < names.length; j++) {
+    const [a, b] = [all[names[i]], all[names[j]]], room = names[i] === 'button' ? 12 : 0;
+    if (a.l < b.r + room && b.l < a.r + room && a.t < b.b + room && b.t < a.b + room && !(names[i][0] === 's' && names[j] === `caption ${names[i].slice(5)}`)) near.push(`${names[i]} and ${names[j]}`);
+  }
+  const small = [...document.querySelectorAll('.hero :is(.start, .pause, .turn, .every, .down)')].filter((e) => e.offsetWidth && (e.offsetHeight < 44 || (e.offsetWidth < 44))).map((e) => e.className);
+  const hero = document.querySelector('.hero').getBoundingClientRect();
+  return { near, small, gap: all.title.t - all.button.b, inside: Math.max(all.title.b, all.controls.b) <= hero.bottom, wide: document.documentElement.scrollWidth - innerWidth, bottom: hero.bottom, button: all.button };
+});
+const clear = async (page, when) => { const p = await places(page); is(p.near.join('; '), '', `${when}: touching`); is(p.small.join(', '), '', `${when}: too small to tap`); yes(p.gap >= 16, `${when}: ${p.gap}px between the button and the title`); yes(p.inside, `${when}: the last line leaves the hero`); is(p.wide, 0, `${when}: page is too wide`); return p; };
+for (const [w, h] of [[320, 454], [320, 568], [360, 640], [375, 553], [390, 664], [393, 659], [402, 678], [402, 874], [412, 915], [430, 932], [768, 1024], [844, 390], [1024, 768], [1280, 640], [1366, 768], [1920, 1080], [2560, 1440], [3440, 1440], [1080, 1920]]) test(`opening: everything has its own place at ${w} x ${h}`, async (page, go) => {
   await go('');
   yes(await inView(page, '[data-start]'), 'Start a project is cut off or covered');
-  const near = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(); const button = box('[data-start]'); return { sites: Math.max(...[...document.querySelectorAll('.sites a')].filter((a) => { const r = a.getBoundingClientRect(); return r.right > button.left && r.left < button.right; }).map((a) => a.getBoundingClientRect().bottom)) - button.top, foot: button.bottom - box('.hero h1').top }; });
-  yes(near.sites <= 1, `the button covers a site by ${near.sites}`); yes(near.foot <= 1, `the button touches the line below by ${near.foot}`);
-  for (const r of await page.locator('.sites a').evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON()))) yes(r.left >= -1 && r.right <= w + 1, `a site is cut off: ${r.left} to ${r.right}`);
+  const p = await clear(page, 'at rest');
+  if (w > h) for (const r of await page.locator('.sites .pane').evaluateAll((all) => all.map((a) => a.getBoundingClientRect().toJSON()))) yes(r.left >= 6 && r.right <= w - 6, `a site is cut off: ${r.left} to ${r.right}`);
+  yes(p.bottom <= Math.max(h, 700) + 60, `the hero is ${p.bottom} high`);
 }, { ...still, viewport: { width: w, height: h } });
+for (const [w, h] of [[402, 678], [375, 553], [1366, 768]]) test(`opening: nothing meets while it plays at ${w} x ${h}`, async (page, go) => {
+  await go(''); await hero(page, ['playing']);
+  const first = (await clear(page, 'at the start')).button;
+  await page.evaluate(() => scrollTo(0, 60)); await page.waitForTimeout(200); await clear(page, 'scrolled early'); await page.evaluate(() => scrollTo(0, 0));
+  // Toolbars that fold away change the height in the middle of it.
+  await page.setViewportSize({ width: w, height: h + 90 }); await page.waitForTimeout(250); await clear(page, 'taller'); await page.setViewportSize({ width: w, height: h });
+  await page.waitForFunction(() => document.querySelector('[data-hero]').dataset.state === 'resting', null, { timeout: 25000 });
+  const last = (await clear(page, 'at the end')).button; yes(Math.abs(first.t - last.t) < 1 && Math.abs(first.l - last.l) < 1, 'the button moved');
+}, { viewport: { width: w, height: h }, ...(w < 700 ? { isMobile: true, hasTouch: true } : {}) });
+test('opening: turning the phone, coming back and larger text keep everything apart', async (page, go) => {
+  await go(''); await hero(page, ['playing']);
+  await page.setViewportSize({ width: 874, height: 402 }); await hero(page, ['done']); await clear(page, 'on its side');
+  await page.setViewportSize({ width: 402, height: 678 }); await page.waitForTimeout(300); await clear(page, 'upright again');
+  yes(await page.locator('.last img').evaluate((i) => Math.abs(i.naturalWidth / i.naturalHeight - i.clientWidth / i.clientHeight) < 0.03), 'the picture is stretched');
+  await page.locator('[data-start]').click(); await page.waitForURL('**/contact/'); await page.goBack(); await hero(page, ['done', 'resting']); await clear(page, 'after coming back');
+  for (const size of ['125%', '150%', '200%']) { await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size); await page.waitForTimeout(150); await clear(page, `text at ${size}`); }
+}, { ...phone, viewport: { width: 402, height: 678 } });
 test('work: previews change by click and by quick repeated clicks', async (page, go) => {
   await go('work/');
   for (const slug of ['k-bar', 'palma-cutz-studio', 'robs-tires']) await page.locator(`[data-pick="${slug}"]`).click();

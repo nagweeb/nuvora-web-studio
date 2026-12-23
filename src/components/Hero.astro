@@ -1,59 +1,75 @@
 ---
 /**
- * The opening. A film of liquid metal that becomes the N and then opens into the seven projects.
- * It plays by itself, once, and rests on a short loop of the finished picture. Scrolling never drives it.
- * Everything that matters (the links, the button, the picture) is ordinary HTML, so it all works when the film does not.
+ * The opening. A film of liquid metal that becomes the N, which opens, lets seven websites out and closes again above them.
+ * The film is only the metal. The websites are ordinary links that are laid out from the start and moved along with the film,
+ * so what arrives is what can be used, and all of it works when the film does not. Scrolling never drives anything.
  */
 import { getImage } from 'astro:assets';
-import tallFirst from '../assets/film/tall-first.png';
-import tallLast from '../assets/film/tall-last.png';
+import bar from '../assets/film/bar.png';
+import midFirst from '../assets/film/mid-first.png';
+import midLast from '../assets/film/mid-last.png';
 import wideFirst from '../assets/film/wide-first.png';
 import wideLast from '../assets/film/wide-last.png';
 import film from '../data/film.json';
-import { projects } from '../data/projects';
+import { preview, projects } from '../data/projects';
 import { withBase } from '../lib/url';
-const UPRIGHT = '(max-aspect-ratio: 4/5)';
-const wide = (src: ImageMetadata, quality: number) => getImage({ src, widths: [900, 1500, 2240], width: 1500, format: 'webp', quality });
-const tall = (src: ImageMetadata, quality: number) => getImage({ src, widths: [640, 1040], width: 1040, format: 'webp', quality });
-const [wf, tf, wl, tl] = await Promise.all([wide(wideFirst, 80), tall(tallFirst, 80), wide(wideLast, 84), tall(tallLast, 84)]);
-const sizes = { wide: 'max(238svh, 133vw)', tall: '125vw' };
-type Corners = [number, number][];
-const box = (corners: Corners) => {
-  const xs = corners.map(([x]) => x), ys = corners.map(([, y]) => y);
-  const [l, t] = [Math.min(...xs), Math.min(...ys)], [w, h] = [Math.max(...xs) - l, Math.max(...ys) - t];
-  const p = (v: number) => `${(v * 100).toFixed(2)}%`;
-  return { l: p(l), t: p(t), w: p(w), h: p(h), c: `polygon(${corners.map(([x, y]) => `${p((x - l) / w)} ${p((y - t) / h)}`).join(',')})` };
-};
-const places = projects.map(({ slug }) => {
-  const [a, b] = [box((film.wide as unknown as Record<string, Corners>)[slug]!), box((film.tall as unknown as Record<string, Corners>)[slug]!)];
-  return `--wl:${a.l};--wt:${a.t};--ww:${a.w};--wh:${a.h};--wc:${a.c};--tl:${b.l};--tt:${b.t};--tw:${b.w};--th:${b.h};--tc:${b.c}`;
-});
+const UPRIGHT = '(max-aspect-ratio: 1/1), (max-width: 700px)';
+const wide = (src: ImageMetadata, quality: number) => getImage({ src, widths: [900, 1494, 2240], width: 1494, format: 'webp', quality });
+const mid = (src: ImageMetadata, quality: number) => getImage({ src, widths: [640, 960, 1344], width: 960, format: 'webp', quality });
+const [wf, mf, wl, ml, lip] = await Promise.all([wide(wideFirst, 80), mid(midFirst, 80), wide(wideLast, 84), mid(midLast, 84), getImage({ src: bar, format: 'webp', quality: 86 })]);
+const sizes = { wide: '130svh', mid: 'min(128vw, 74svh)' };
+const p = (v: number) => `${(v * 100).toFixed(2)}%`;
+const { bar: b, mid: m } = film;
+const lipAt = `--wl:${p(b.left)};--ww:${p(b.width)};--ml:${p((b.left - m.left) / m.width)};--mw:${p(b.width / m.width)};top:${p(b.top)};height:${p(b.height)}`;
+/* Width, distance from the middle, height and turn of the four kinds of panel: the first and the last, the next two, the next two, the one in the middle. */
+const kinds = [[0.181, 0.3999, 0.2696, 26], [0.1318, 0.2509, 0.1974, 20], [0.1209, 0.1222, 0.149, 12], [0.1115, 0, 0.1233, 0]] as const;
+const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) => {
+  const side = Math.sign(i - 3), [w, x, h, turn] = kinds[3 - Math.abs(i - 3)]!, src = preview(slug)!, close = preview(slug, true)!;
+  const make = (format: 'avif' | 'webp', src: ImageMetadata) => getImage({ src, widths: [260, 400, 600, 900], width: 400, format, quality: format === 'avif' ? 62 : 80 });
+  const [avif, webp, near, dot] = await Promise.all([make('avif', src), make('webp', src), close === src ? null : make('webp', close), getImage({ src, width: 24, format: 'webp', quality: 60 })]);
+  return { slug, name, short: short ?? name, avif: avif.srcSet.attribute, webp, near: near?.srcSet.attribute, size: `(max-aspect-ratio: 1/1) 42vw, (max-width: 700px) 42vw, ${Math.ceil(w * 100)}vw`, width: src.width, height: src.height, place: `--w:${w};--x:${side * x};--t:${h};--turn:${-side * turn}deg;--glow:url("${dot.src}")` };
+}));
 ---
-<section class="hero" data-hero data-film={withBase('film/')} data-state="start">
-  <div class="film" data-box>
-    <picture class="first">
-      <source media={`(prefers-reduced-motion: reduce) and ${UPRIGHT}`} srcset={tl.srcSet.attribute} sizes={sizes.tall} />
-      <source media="(prefers-reduced-motion: reduce)" srcset={wl.srcSet.attribute} sizes={sizes.wide} />
-      <source media={UPRIGHT} srcset={tf.srcSet.attribute} sizes={sizes.tall} />
-      <img src={wf.src} srcset={wf.srcSet.attribute} sizes={sizes.wide} width="2240" height="960" alt="" fetchpriority="high" decoding="async" />
-    </picture>
-    <video data-main muted playsinline preload="none" tabindex="-1" aria-hidden="true" disablepictureinpicture disableRemotePlayback></video>
-    <video data-rest muted playsinline loop preload="none" tabindex="-1" aria-hidden="true" disablepictureinpicture disableRemotePlayback></video>
-    <picture class="last">
-      <source media={UPRIGHT} srcset={tl.srcSet.attribute} sizes={sizes.tall} />
-      <img src={wl.src} srcset={wl.srcSet.attribute} sizes={sizes.wide} width="2240" height="960" alt="" loading="lazy" decoding="async" data-last />
-    </picture>
-    <canvas data-light aria-hidden="true"></canvas>
-    <ul class="sites" aria-label="Seven projects">
-      {projects.map(({ slug, name }, i) => <li style={places[i]}><a href={withBase(`work/${slug}/`)}><span class="sr">{name}</span></a><span class="name" aria-hidden="true">{name}</span></li>)}
-    </ul>
+<section class="hero" data-hero data-film={withBase('film/')} data-held={film.held.map((f) => (f / film.fps).toFixed(3)).join(' ')} data-state="start">
+  <div class="art">
+    <div class="film" data-box>
+      <picture class="first">
+        <source media={`(prefers-reduced-motion: reduce) and (max-aspect-ratio: 1/1), (prefers-reduced-motion: reduce) and (max-width: 700px)`} srcset={ml.srcSet.attribute} sizes={sizes.mid} />
+        <source media="(prefers-reduced-motion: reduce)" srcset={wl.srcSet.attribute} sizes={sizes.wide} />
+        <source media={UPRIGHT} srcset={mf.srcSet.attribute} sizes={sizes.mid} />
+        <img src={wf.src} srcset={wf.srcSet.attribute} sizes={sizes.wide} width="2240" height="960" alt="" fetchpriority="high" decoding="async" />
+      </picture>
+      <video data-main muted playsinline preload="none" tabindex="-1" aria-hidden="true" disablepictureinpicture disableRemotePlayback></video>
+      <video data-rest muted playsinline loop preload="none" tabindex="-1" aria-hidden="true" disablepictureinpicture disableRemotePlayback></video>
+      <picture class="last">
+        <source media={UPRIGHT} srcset={ml.srcSet.attribute} sizes={sizes.mid} />
+        <img src={wl.src} srcset={wl.srcSet.attribute} sizes={sizes.wide} width="2240" height="960" alt="" loading="lazy" decoding="async" data-last />
+      </picture>
+      <canvas data-light aria-hidden="true"></canvas>
+    </div>
   </div>
   <a class="start" href={withBase('contact/')} data-start><span>Start a project</span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 12 12 4M5.5 4H12v6.5" /></svg></a>
+  <div class="gallery" data-gallery>
+    <ul class="sites" aria-label="Seven projects">
+      {panels.map(({ slug, name, short, avif, webp, near, size, width, height, place }) => (
+        <li style={place}>
+          <a href={withBase(`work/${slug}/`)} aria-label={name}>
+            <span class="pane"><picture>{near && <source media={UPRIGHT} srcset={near} sizes="42vw" />}<source type="image/avif" srcset={avif} sizes={size} /><img src={webp.src} srcset={webp.srcSet.attribute} sizes={size} width={width} height={height} alt="" loading="lazy" decoding="async" /></picture></span>
+            <span class="name">{short}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <button type="button" class="turn back js-only" data-turn="-1" aria-label="Previous project"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+    <button type="button" class="turn next js-only" data-turn="1" aria-label="Next project"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+  </div>
+  <div class="over" aria-hidden="true"><img class="lip" data-lip data-src={lip.src} width={bar.width} height={bar.height} alt="" style={lipAt} hidden /></div>
   <div class="foot">
     <h1><span class="sr">Nuvora Web Studio. </span>Independent web design &amp; development</h1>
-    <p>
+    <p data-controls>
       <button type="button" class="pause js-only" data-pause aria-label="Pause the opening animation"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="bars" d="M5 3v10M11 3v10" /><path class="go" d="M5 3l8 5-8 5z" /></svg></button>
-      <a href="#selected">Scroll to explore <span aria-hidden="true">↓</span></a>
+      <a class="every" href={withBase('work/')}><span><span class="long">View all</span><span class="brief">All</span> projects</span> <span aria-hidden="true">↗</span></a>
+      <a class="down" href="#selected" aria-label="Scroll to selected work"><span aria-hidden="true">↓</span></a>
     </p>
   </div>
 </section>
@@ -64,92 +80,124 @@ const places = projects.map(({ slug }) => {
 <style>
   .hero {
     --page: var(--obsidian);
-    /* The film is drawn as large as its middle allows, so nothing that matters is ever cut off. */
-    --h: min(100svh, 57vw); --w: calc(var(--h) * 7 / 3);
-    --up: calc((100svh - var(--h)) * 0.42);
-    position: relative; height: 100svh; min-height: 340px; margin-top: calc(var(--header) * -1); overflow: hidden; background: var(--page);
+    /* Everything is a share of the height of the picture (--h) and the width of the row of websites (--g). */
+    --h: max(100svh, 540px); --g: min(93.5vw, var(--h) * 1.86);
+    --fh: calc(var(--h) * 0.555); --fw: calc(var(--fh) * 7 / 3); --ft: calc(var(--h) * 0.056); --fl: calc((100% - var(--fw)) / 2);
+    position: relative; height: var(--h); margin-top: calc(var(--header) * -1); overflow: hidden; background: var(--page);
   }
-  .film { position: absolute; top: var(--up); left: 50%; width: var(--w); height: var(--h); margin-left: calc(var(--w) / -2); }
+  .film { position: absolute; top: var(--ft); left: var(--fl); width: var(--fw); height: var(--fh); }
   .film picture, .film img, .film video, .film canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
   .film canvas { pointer-events: none; }
-  /* The room is black and has no edges. */
-  .film::after { content: ''; position: absolute; inset: -1px; pointer-events: none; background: linear-gradient(90deg, var(--page), transparent 5% 95%, var(--page)), linear-gradient(var(--page), transparent 9% 80%, var(--page)); }
+  /* The room is black and has no edges: the picture runs out into the page on every side. */
+  .film { mask-image: linear-gradient(90deg, transparent, #000 13% 87%, transparent), linear-gradient(transparent, #000 5% 70%, transparent 97%); mask-composite: intersect; }
   video, .last { opacity: 0; }
-  [data-state='playing'] [data-main], [data-state='resting'] [data-rest] { opacity: 1; }
-  [data-state='resting'] [data-main] { opacity: 1; }
-  [data-state='done'] .last, [data-state='resting'] .last { opacity: 1; }
+  [data-state='playing'] [data-main], [data-state='resting'] :is([data-main], [data-rest], .last), [data-state='done'] .last, :is(:global(.still), :global(.no-js)) .last { opacity: 1; }
   [data-state='resting'] [data-rest] { z-index: 1; }
-  .film canvas, .film::after { z-index: 2; }
-  .sites { z-index: 3; }
-  :is(:global(.still), :global(.no-js)) .last { opacity: 1; }
+  .film canvas { z-index: 2; }
 
-  /* The seven sites in the picture are links, cut to the shape they have there. */
-  .sites { position: absolute; inset: 0; visibility: hidden; }
-  :is([data-state='resting'], [data-state='done']) .sites, :global(.still) .sites, :global(.no-js) .sites { visibility: visible; }
-  .sites a { position: absolute; left: var(--wl); top: var(--wt); width: var(--ww); height: var(--wh); clip-path: var(--wc); transition: background-color 0.3s; }
-  .sites a::after { content: ''; position: absolute; inset: 0; opacity: 0; box-shadow: inset 0 0 0 2px var(--blue-lit); transition: opacity 0.3s; }
-  .sites a:focus-visible { outline: 2px solid transparent; }
-  .sites a:focus-visible::after { opacity: 1; box-shadow: inset 0 0 0 4px var(--blue-lit); }
-  .name { position: absolute; left: calc(var(--wl) + var(--ww) / 2); top: calc(var(--wt) + var(--wh)); translate: -50% 6px; opacity: 0; font-size: 0.9375rem; white-space: nowrap; pointer-events: none; transition: opacity 0.25s; }
-  a:focus-visible + .name { opacity: 1; }
-  @media (hover: hover) {
-    .sites a:hover { background: rgb(231 233 237 / 0.07); }
-    .sites a:hover::after, .sites a:hover + .name { opacity: 1; }
+  /* The cut-out front bar of the open letter. It covers the websites for the second in which they come out from behind it. */
+  .lip { --lx: var(--wl); --lw: var(--ww); position: absolute; z-index: 3; left: var(--lx); width: var(--lw); max-width: none; }
+  .over { position: absolute; z-index: 3; top: var(--ft); left: var(--fl); width: var(--fw); height: var(--fh); pointer-events: none; }
+
+  /* The websites. Each stands on the same line and is turned toward the middle, so the tops draw a smile and the feet stay level. */
+  .sites { position: absolute; z-index: 2; inset: 0; pointer-events: none; visibility: hidden; }
+  :is([data-out], [data-state='resting'], [data-state='done']) .sites, :is(:global(.still), :global(.no-js)) .sites { visibility: visible; }
+  .sites li { position: absolute; bottom: calc(var(--h) * 0.222); left: calc(50% + var(--g) * var(--x)); width: calc(var(--g) * var(--w)); margin-left: calc(var(--g) * var(--w) / -2); }
+  .sites a { position: relative; display: block; text-decoration: none; pointer-events: auto; }
+  .pane {
+    position: relative; display: block; height: calc(var(--h) * var(--t)); overflow: hidden; border-radius: 9px; background: var(--coal);
+    transform-origin: 50% 100%; transform: perspective(calc(var(--g) * 0.24)) rotateY(var(--turn)); transition: translate 0.4s var(--out);
   }
+  .pane img { width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+  /* A graphite edge that catches a little light at the top. */
+  .pane::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(150 156 166 / 0.34), inset 0 1px 0 rgb(231 233 237 / 0.3); transition: box-shadow 0.3s; }
+  .name { position: absolute; top: calc(100% + var(--h) * 0.014); left: 50%; translate: -50% 0; width: max-content; max-width: calc(100% + 14px); color: var(--silver); font-size: clamp(0.8125rem, calc(var(--g) / 92), 1.25rem); line-height: 1.2; text-align: center; opacity: var(--near, 1); transition: color 0.2s; }
+  /* What the floor gives back: the colours of the page, upside down and out of focus. */
+  .sites li::after {
+    content: ''; position: absolute; z-index: -1; inset: calc(100% + var(--h) * 0.012) 2% auto; height: calc(var(--h) * 0.145); background: var(--glow) 50% 100% / 100% 240%; transform: scaleY(-1);
+    filter: blur(calc(var(--h) * 0.013)) saturate(1.25); opacity: calc(0.42 * var(--near, 1)); mask-image: linear-gradient(transparent, #000 62%, transparent), linear-gradient(90deg, transparent, #000 22% 78%, transparent); mask-composite: intersect; pointer-events: none;
+  }
+  .sites a:focus-visible { outline: none; }
+  .sites a:focus-visible .pane { translate: 0 -8px; }
+  .sites a:focus-visible .pane::after { box-shadow: inset 0 0 0 3px var(--blue-lit), inset 0 0 0 5px var(--page); }
+  @media (hover: hover) {
+    .sites a:hover .pane { translate: 0 -8px; }
+    .sites a:hover .pane::after { box-shadow: inset 0 0 0 1px rgb(231 233 237 / 0.62), inset 0 1px 0 var(--white); }
+    .sites a:hover .name { color: var(--white); }
+  }
+  .turn { display: none; }
 
-  /* A thin metal outline with two glints that turn toward the pointer. */
+  /* A thin metal outline with two glints that turn toward the pointer. Its place never changes. */
   .start {
-    --gx: 14%; --gy: 0%;
-    position: absolute; z-index: 4; left: 50%; top: calc(var(--up) + var(--h) * 0.805); translate: -50% 0;
-    display: inline-flex; align-items: center; gap: 0.7em; width: max-content; min-height: 58px; padding: 0 2em; border-radius: 99px;
-    background: rgb(8 9 11 / 0.82); color: var(--white); font-size: 1.125rem; font-weight: 540; letter-spacing: -0.012em; text-decoration: none; white-space: nowrap;
+    --gx: 17%; --gy: 0%;
+    position: absolute; z-index: 5; left: 50%; top: calc(var(--h) * 0.55); translate: -50% -50%;
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.7em; width: max-content; min-height: clamp(48px, calc(var(--h) * 0.064), 76px); padding: 0 2.1em; border-radius: 99px;
+    color: var(--white); font-size: clamp(1.0625rem, calc(var(--h) * 0.0215), 1.5rem); font-weight: 540; letter-spacing: -0.012em; text-decoration: none; white-space: nowrap;
     transition: transform 0.25s var(--out), background-color 0.35s;
   }
   .start::before {
-    content: ''; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
+    content: ''; position: absolute; inset: 0; padding: 1.25px; border-radius: inherit; pointer-events: none;
     background:
-      radial-gradient(70px 34px at var(--gx) var(--gy), #9db1ff, var(--blue-lit) 30%, transparent),
-      radial-gradient(70px 34px at calc(100% - var(--gx)) calc(100% - var(--gy)), #9db1ff, var(--blue-lit) 30%, transparent),
+      radial-gradient(38px 24px at var(--gx) var(--gy), #dfe5ff, #4a68ff 24%, #2445ff 60%, transparent),
+      radial-gradient(38px 24px at calc(100% - var(--gx)) calc(100% - var(--gy)), #dfe5ff, #4a68ff 24%, #2445ff 60%, transparent),
       linear-gradient(100deg, #8d9198, #e7e9ed 30%, #74787f 62%, #c9ccd1);
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
-  .start::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; opacity: 0; box-shadow: 0 0 34px -4px rgb(36 69 255 / 0.62), inset 0 0 22px -8px rgb(101 133 255 / 0.7); transition: opacity 0.35s; }
+  .start::after { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: inherit; opacity: 0; box-shadow: 0 0 30px -6px rgb(36 69 255 / 0.55), inset 0 0 20px -8px rgb(101 133 255 / 0.6); transition: opacity 0.35s; }
+  .start { background: radial-gradient(26px 5px at var(--gx) var(--gy), rgb(60 92 255 / 0.55), transparent), radial-gradient(26px 5px at calc(100% - var(--gx)) calc(100% - var(--gy)), rgb(60 92 255 / 0.55), transparent), #08090b; }
   .start svg { flex: none; transition: transform 0.35s var(--out); }
-  .start path, .pause path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .start:focus-visible { border-radius: 99px; outline-offset: 5px; }
+  .start path, .pause path, .turn path { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .start:focus-visible { --gx: 50%; border-radius: 99px; outline-offset: 5px; }
   @media (hover: hover) {
-    .start:hover { background: rgb(12 16 38 / 0.9); }
+    .start:hover { background-color: #0c1026; }
     .start:hover::after { opacity: 1; }
     .start:hover svg { transform: translate(3px, -3px); }
   }
   .start:active { transform: scale(0.965); transition-duration: 0.08s; }
 
-  .foot { position: absolute; z-index: 4; inset: auto 0 max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-inline: var(--edge); color: var(--titanium); font-size: 1rem; line-height: 1.3; pointer-events: none; }
-  .foot > * { pointer-events: auto; }
-  .foot h1 { font-size: inherit; font-weight: 420; letter-spacing: -0.005em; line-height: inherit; }
-  .foot p { display: flex; align-items: center; gap: 10px; }
-  .foot a { display: inline-flex; align-items: center; gap: 0.5em; min-height: 44px; text-decoration: none; transition: color 0.2s; }
+  .foot { position: absolute; z-index: 5; inset: auto 0 max(calc(var(--h) * 0.032), env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-inline: var(--edge); color: var(--titanium); font-size: 1rem; line-height: 1.3; }
+  .foot h1 { display: flex; align-items: baseline; gap: 0.7em; font-size: inherit; font-weight: 420; letter-spacing: -0.005em; line-height: inherit; }
+  .foot h1::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); translate: 0 -1px; }
+  .foot p { display: flex; align-items: center; gap: 8px; }
+  .foot a { display: inline-flex; align-items: center; gap: 0.4em; min-height: 44px; text-decoration: none; transition: color 0.2s; }
+  .down, .brief { display: none !important; }
   .pause { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--titanium); transition: color 0.2s; }
   .pause .go, .pause[data-paused] .bars { display: none; }
   .pause[data-paused] .go { display: block; }
-  :global(.still) .pause, [data-state='done'] .pause { display: none; }
-  @media (hover: hover) { .foot a:hover, .pause:hover { color: var(--white); } }
+  :global(.still) .pause, [data-state='done'] .pause { visibility: hidden; }
+  @media (hover: hover) { .foot a:hover, .pause:hover, .turn:hover { color: var(--white); } }
 
-  @media (max-aspect-ratio: 4/5) {
-    /* Safari's toolbars shorten svh but not the height that media queries see. The hero grows when the button and a title of two lines need more. */
-    .hero { min-height: max(480px, calc(var(--up) + var(--h) * 0.812 + 54px + 20px + 2.6em + max(18px, env(safe-area-inset-bottom)))) !important; }
-    .hero { --h: min(200vw, 108svh); --w: calc(var(--h) * 5 / 8); --up: calc((100svh - var(--h)) * 0.35); min-height: 480px; }
-    .film::after { background: linear-gradient(var(--page), transparent 6% 90%, var(--page)); }
-    .sites a { left: var(--tl); top: var(--tt); width: var(--tw); height: var(--th); clip-path: var(--tc); }
-    .name { display: none; }
-    .start { top: calc(var(--up) + var(--h) * 0.812); min-height: 54px; }
-    .foot h1 { font-size: 0.9375rem; }
-    .foot p a { font-size: 0; gap: 0; width: 44px; justify-content: center; }
-    .foot p a span { font-size: 1.125rem; }
-    .foot p { gap: 0; }
+  /* Upright screens: one thing under the other, each in its own row, as tall as it needs to be. */
+  @media (max-aspect-ratio: 1/1), (max-width: 700px) {
+    .hero {
+      --fw: min(128vw, 74svh); --fh: calc(var(--fw) * 5 / 7); --ft: 0px; --card: min(42vw, 30svh);
+      display: grid; grid-template: var(--header) calc(var(--fh) * 0.76 - 22px) auto auto auto / minmax(0, 1fr); align-content: space-between; justify-items: center;
+      height: auto; min-height: min(100svh, 900px); padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .art { grid-row: 2; position: relative; width: 100%; margin-top: -22px; }
+    .film { mask-image: linear-gradient(90deg, transparent, #000 10% 90%, transparent), linear-gradient(transparent, #000 5% 70%, transparent 92%); }
+    .start { grid-row: 3; position: relative; inset: auto; translate: none; min-height: 52px; padding-inline: 1.9em; font-size: 1.125rem; }
+    .gallery { grid-row: 4; position: relative; width: 100%; margin-top: 18px; }
+    /* The row reaches up behind the picture, because that is where the websites come from. Only the websites themselves can be touched. */
+    .sites { position: static; z-index: auto; display: flex; gap: 10px; margin-top: calc(var(--fh) * -1); padding: calc(var(--fh) + 20px) calc(50% - var(--card) / 2) 0; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+    .sites::-webkit-scrollbar { display: none; }
+    .sites li { --o: 0; position: relative; inset: auto; flex: none; width: var(--card); margin: 0; padding-bottom: 44px; scroll-snap-align: center; }
+    .sites li::after { display: none; }
+    .pane { height: calc(var(--card) * 0.92); transform: perspective(calc(var(--card) * 1.9)) rotateY(calc(var(--o) * -17deg)); }
+    .sites a { position: static; }
+    .name { top: auto; bottom: 0; white-space: nowrap; display: grid; place-items: center; width: calc(100% + 40px); max-width: none; height: 44px; font-size: 1rem; opacity: calc((1.5 - 2 * max(var(--o), -1 * var(--o))) * var(--near, 1)); }
+    .turn { position: absolute; z-index: 4; bottom: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--titanium); }
+    .back { left: calc(var(--gutter) - 14px); } .next { right: calc(var(--gutter) - 14px); }
+    .turn:disabled { opacity: 0.3; }
+    /* Nothing to turn until the websites are out. */
+    [data-state='start'] .turn, [data-state='playing']:not([data-out]) .turn { visibility: hidden; }
+    .over { top: calc(var(--header) - 22px); }
+    .lip { --lx: var(--ml); --lw: var(--mw); }
+    .foot { grid-row: 5; position: relative; inset: auto; flex-wrap: wrap; gap: 4px 16px; width: 100%; padding-inline: var(--gutter); margin-top: 8px; font-size: 0.9375rem; }
+    .foot h1 { flex: 1 1 8.5em; }
+    .foot p { gap: 0; margin-right: -14px; }
+    .every { margin-right: 4px; }
+    .long { display: none; } .brief { display: inline !important; }
+    .down { display: inline-flex !important; justify-content: center; width: 44px; font-size: 1.125rem; }
   }
-  /* Short screens: everything a little smaller, and the line at the bottom sits on the edge. */
-  @media (max-height: 740px) and (max-aspect-ratio: 4/5) { .start { min-height: 46px; font-size: 1.0625rem; } .foot { bottom: 0; } }
-  @media (max-height: 600px) and (max-aspect-ratio: 4/5) { .foot h1 { font-size: 0.875rem; } .start { top: calc(var(--up) + var(--h) * 0.802); min-height: 44px; } }
-  @media (max-height: 460px) and (min-aspect-ratio: 4/5) { .hero { --h: calc(100svh - 42px); --up: 36px; } .start { top: calc(var(--up) + var(--h) * 0.785); min-height: 44px; font-size: 1rem; } .foot { bottom: -4px; font-size: 0.9375rem; } }
 </style>

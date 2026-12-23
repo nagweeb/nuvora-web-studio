@@ -59,17 +59,15 @@ Adding a tool that stores or sends anything (analytics, a map, a booking widget)
 
 ## Change the film
 
-`art/blender/film.py` holds the whole scene, for Blender 4.5: shapes, light, camera and timing. The logo and the captures go in, 469 frames per version come out. Frames 0 to 378 are the film, 379 to 468 the loop it rests on.
+`art/blender/film.py` holds the whole scene, for Blender 4.5: shapes, light, camera and timing. The logo goes in, 458 frames come out. Frames 0 to 367 are the film, 368 to 457 the loop it rests on. The websites are not in the film: they are links on the page, moved along with it by `src/scripts/fan.ts`.
 
-```
-blender -b -P art/blender/film.py -- art/out/film4/wide wide 0:469:1 22 2240
-blender -b -P art/blender/film.py -- art/out/film4/tall tall 0:469:1 24 1040
-python scripts/encode-film.py wide art/out/film4/wide
-python scripts/encode-film.py tall art/out/film4/tall
-node scripts/make-share.mjs art/out/film4/wide/216.png
+```sh
+blender -b -P art/blender/film.py -- art/out/film5/wide wide 0:458:1 40 2240
+blender -b -P art/blender/film.py -- art/out/film5/lip wide 302 40 2240 lip
+python scripts/encode-film.py art/out/film5/wide
 ```
 
-The first two take one to two hours together on a recent graphics card. Do not run more than two at once: this scene can overload the computer. Finished frames are skipped, so a stopped render continues. The encoder (needs the Python packages imageio-ffmpeg, Pillow and NumPy) also writes the still pictures and `src/data/film.json`, the corners of the seven links.
+The first takes about an hour on a recent graphics card. Run one at a time: this scene can overload the computer. Finished frames are skipped, so a stopped render continues. The second draws the N's front bar alone, which the page lays over the websites while they come out from behind it. The encoder (needs the Python packages imageio-ffmpeg, Pillow and NumPy) also writes the still pictures and `src/data/film.json`. `node scripts/make-share.mjs <frame>` makes the share picture from one frame.
 
 ## Notes
 

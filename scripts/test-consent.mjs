@@ -6,7 +6,14 @@ const BASE = '/nuvora-web-studio/', ID = 'G-TEST000000';
 execSync('npx astro build --outDir .test-ga --silent', { stdio: 'inherit', env: { ...process.env, BASE_PATH: BASE, SITE_URL: 'https://example.github.io', PUBLIC_GA_MEASUREMENT_ID: ID, PUBLIC_GOOGLE_SITE_VERIFICATION: 'made-up-token' } });
 const { url, close } = await serve('.test-ga', BASE);
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
-const fail = []; const yes = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fail.push(what); };
+const fail = [];
+const clear = (page) => page.evaluate(() => { const a = document.querySelector('[data-consent]').getBoundingClientRect(), b = document.querySelector('[data-start]').getBoundingClientRect(); return { free: a.height > 0 && a.top >= 0 && a.bottom <= innerHeight && (a.bottom < b.top || a.top > b.bottom || a.left > b.right || a.right < b.left), notice: [a.top, a.bottom, a.left].map(Math.round), button: [b.top, b.bottom].map(Math.round) }; }); const yes = (ok, what) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) fail.push(what); };
+for (const [width, height] of [[320, 454], [360, 640], [375, 553], [402, 678], [402, 874], [430, 932], [844, 390], [768, 1024], [1366, 768], [3440, 1440]]) {
+  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' }); await page.route(/google/, (route) => route.abort()); await page.goto(url); await page.waitForTimeout(500);
+  const at = await clear(page); yes(at.free, `${width} x ${height}: the notice does not cover Start a project (${JSON.stringify(at)})`);
+  if (width === 402) await page.screenshot({ path: `qa/out/consent-${width}x${height}.png` });
+  await page.close();
+}
 for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
   const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' }); const asked = [];
   await context.route(/google/, (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: `document.cookie='nuvora_ga=1; path=${BASE}';document.cookie='nuvora_ga_TEST000000=1; path=${BASE}'` }); });
@@ -17,8 +24,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, {
   const events = () => page.evaluate(() => (window.dataLayer ?? []).map((a) => [...a]).filter((a) => a[0] === 'event'));
   await page.goto(url); await page.waitForTimeout(400);
   yes(asked.length === 0 && (await names()) === '_ga_other_site', at + 'nothing loads and no cookie is set before a choice');
-  const cover = await page.evaluate(() => { const a = document.querySelector('[data-consent]').getBoundingClientRect(), b = document.querySelector('[data-start]').getBoundingClientRect(); return !(a.bottom < b.top || a.top > b.bottom || a.left > b.right || a.right < b.left); });
-  yes(!cover, at + 'the notice does not cover Start a project');
+  yes((await clear(page)).free, at + 'the notice does not cover Start a project');
   const [one, two] = await page.locator('[data-choice]').evaluateAll((all) => all.map((b) => { const r = b.getBoundingClientRect(), s = getComputedStyle(b); return [r.width, r.height, s.color, s.backgroundColor, s.borderColor, s.fontSize].join(); }));
   yes(one === two, at + 'Accept and Reject look the same');
   await page.screenshot({ path: `qa/out/consent-${size.width}.png` });

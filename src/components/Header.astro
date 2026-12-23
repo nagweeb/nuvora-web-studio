@@ -54,7 +54,11 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
   const header = document.querySelector<HTMLElement>('.header')!;
   const opening = document.querySelector('[data-hero]');
   // Clear over the opening, solid as soon as the page moves, so nothing bright ever passes behind the words.
-  if (opening) new IntersectionObserver((entries) => header.toggleAttribute('data-over', entries.at(-1)!.intersectionRatio > 0.96), { threshold: [0.96] }).observe(opening);
+  if (opening) {
+    const over = () => header.toggleAttribute('data-over', scrollY < opening.clientHeight * 0.03);
+    addEventListener('scroll', over, { passive: true });
+    over();
+  }
 </script>
 
 <style>

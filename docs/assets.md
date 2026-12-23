@@ -7,7 +7,7 @@ What the built site contains, where it came from, and what was left out.
 | Asset | Files | Source |
 | --- | --- | --- |
 | Titanium N | `src/assets/brand/n*`, favicon, touch icon | The studio's own logo picture (`art/source/n-titanium.png`), cut out |
-| Film of the N | `public/film/`, `src/assets/film/` | Own Blender scene (`art/blender/film.py`, run on the studio's logo picture and the seven captures), packed by `scripts/encode-film.py`. An original sequence; no carmaker's emblem, vehicle or footage is used |
+| Film of the N | `public/film/`, `src/assets/film/` | Own Blender scene (`art/blender/film.py`, run on the studio's logo picture), packed by `scripts/encode-film.py`. An original sequence; no carmaker's emblem, vehicle or footage is used |
 | Mug, honey farm page, Corner Grill page, Kiln Street page | `src/components/demos/`, `src/scripts/mug.ts` | Made in code. The businesses are made up, and the Services page says so |
 | Coupe, interior, wheels, speaker | `src/assets/car/` | Own Blender models (`art/blender/car.py`, `car-side.py`, `sub.py`), light graded in `scripts/make-car-assets.py`. Not a real make or model |
 | Milkshake and pour | `src/assets/princess/`, `public/princess/pour.mp4` | Own Blender model (`art/blender/shake.py`) |
@@ -40,7 +40,7 @@ The haircuts are used in the Palma Cutz gallery and its previews, credited there
 | Village mark | `src/data/village-mark.json` | Drawn from Libre Caslon for that concept, not the store's registered logo |
 | Sunburst, ticket, stamp | `src/scenes/KBar.astro` | Drawn in code |
 | Menu and service names, prices | `src/data/`, `src/scenes/` | Facts copied from the concepts. They can go out of date |
-| Screenshots of the live concepts | `src/assets/captures/` | Taken from the live sites by `scripts/captures.mjs`. Where a site shows an uncleared photograph, the script puts one of the cleared pictures above in its place, and the caption says so. `src/assets/details/` holds three more views without photographs, and `mug.png`, a still of the mug model |
+| Screenshots of the live concepts | `src/assets/captures/`, `src/assets/previews/` (the panels on the front page) | Taken from the live sites by `scripts/captures.mjs`. Where a site shows an uncleared photograph, the script puts one of the cleared pictures above in its place, and the caption says so. `src/assets/details/` holds three more views without photographs, and `mug.png`, a still of the mug model |
 
 ## Left out, because permission is not recorded
 

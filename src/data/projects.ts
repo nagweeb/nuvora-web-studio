@@ -2,6 +2,7 @@ import type { ImageMetadata } from 'astro';
 
 const posters = import.meta.glob<{ default: ImageMetadata }>('../assets/posters/*.{jpg,png,webp}', { eager: true });
 const captures = import.meta.glob<{ default: ImageMetadata }>('../assets/captures/*.{jpg,png,webp}', { eager: true });
+const previews = import.meta.glob<{ default: ImageMetadata }>('../assets/previews/*.png', { eager: true });
 const pick = (set: typeof posters, name: string) => Object.entries(set).find(([path]) => path.split('/').pop()!.split('.')[0] === name)?.[1].default;
 
 export type Slug =
@@ -18,6 +19,8 @@ export interface Project {
   /** 01 to 07, in the order they are shown. */
   number: string;
   name: string;
+  /** Under its small preview. */
+  short?: string;
   /** Left out when it has not been confirmed. */
   place?: string;
   category: string;
@@ -130,6 +133,7 @@ export const projects: Project[] = [
     slug: 'palma-cutz-studio',
     number: '05',
     name: 'Palma Cutz Studio',
+    short: 'Palma Cutz',
     place: 'Frederick, MD',
     category: 'Barber and salon',
     live: live('palma-cutz-studio'),
@@ -174,6 +178,7 @@ export const projects: Project[] = [
     slug: 'village-store-diner',
     number: '07',
     name: 'The Village Store & Diner',
+    short: 'Village Store',
     place: 'Keymar, MD',
     category: 'Diner and neighborhood store',
     live: live('village-store-diner'),
@@ -197,3 +202,4 @@ export const projects: Project[] = [
 export const poster = (slug: Slug) => pick(posters, slug)!;
 export const capture = (slug: Slug, kind: 'desktop' | 'phone') => pick(captures, `${slug}-${kind}`);
 export const next = (slug: Slug) => projects[(projects.findIndex((project) => project.slug === slug) + 1) % projects.length]!;
+export const preview = (slug: Slug, near = false) => (near && pick(previews, `${slug}-near`)) || pick(previews, slug);
