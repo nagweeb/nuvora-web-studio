@@ -37,8 +37,8 @@ for kind in sizes:
 json.dump(info, open('src/data/film.json', 'w'), indent=1)
 with ThreadPoolExecutor(3) as pool:
     for name, size in pool.map(film, [(k, p, s, c) for k in sizes for p in ('film', 'loop') for s in ('l', 's') for c in (['h264'] if test else ['h264', 'av1'])]): print(name, round(size / 1024), 'KB')
-# one moment of the film, cut closer and faded at the edges, closes the home page
-a = np.asarray(Image.open(f'{src}/wide/087.png').convert('RGB').crop((360, 90, 1960, 960)), np.float32); h, w = a.shape[:2]
+# the finished letter, cut closer and faded at the edges, closes the home page
+a = np.asarray(Image.open(f'{src}/wide/{LAST}.png').convert('RGB').crop((360, 90, 1960, 960)), np.float32); h, w = a.shape[:2]
 s = lambda v: (lambda x: x * x * (3 - 2 * x))(np.clip(v, 0, 1)); x, y = np.meshgrid((np.arange(w) + .5) / w, (np.arange(h) + .5) / h)
 m = (s(np.minimum(x, 1 - x) / .16) * s(y / .08) * s((1 - y) / .3))[..., None]
 Image.fromarray(np.clip(np.maximum(a - 4, 0) * (255 - floor) / 251 * m + floor, 0, 255).astype(np.uint8)).save('src/assets/film/metal.png')
