@@ -1,0 +1,13 @@
+// Hosting on Cloudflare. Not in use yet: see docs/custom-domain.md. GitHub Pages ignores this file.
+{
+  "name": "nuvora-web-studio",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    // Only the films run code. Every other file is free and without a limit.
+    "run_worker_first": ["/film/*", "/princess/*.mp4"]
+  }
+}

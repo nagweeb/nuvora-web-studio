@@ -10,7 +10,7 @@ interface Props { title: string; description: string; home?: boolean; share?: st
 const { title, description, home, share = 'og/home.jpg', shareAlt = 'The Nuvora N in brushed metal with a blue light in it, standing in a pool of liquid chrome.', noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const picture = new URL(withBase(share), Astro.site).href;
-const hidden = noindex || !!process.env.NOINDEX;
+const hidden = noindex || !!process.env.NOINDEX || (process.env.WORKERS_CI_BRANCH ?? 'main') !== 'main'; // Previews of other branches stay out of search.
 ---
 <!doctype html>
 <html lang="en" class="no-js" id="top">

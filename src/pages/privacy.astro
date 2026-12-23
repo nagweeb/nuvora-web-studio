@@ -4,6 +4,7 @@ import Text from '../layouts/Text.astro';
 import { withBase } from '../lib/url';
 const mode = contact.endpoint ? 'send' : contact.email ? 'email' : 'copy';
 const measured = !!google.analytics;
+const host = process.env.WORKERS_CI ? { by: 'Cloudflare, a hosting company in the United States with servers around the world', short: 'Cloudflare' } : { by: 'GitHub Pages, run by GitHub in the United States', short: 'GitHub' };
 ---
 <Text title="Privacy | Nuvora Web Studio" description={measured ? 'What this website collects: messages you send, and optional analytics only if you accept them. No accounts, no ads.' : 'What this website collects: only messages you send. No accounts, no ads, no analytics, no tracking cookies.'} heading="Privacy" lead={measured ? 'No accounts and no ads. Analytics cookies are optional and stay off until you accept them.' : 'No accounts, no ads, no analytics and no cookies. Here is the rest.'}>
   <h2>Who is responsible</h2>
@@ -28,7 +29,7 @@ const measured = !!google.analytics;
   <p>The site notes, until you close the tab, that you have seen the opening film, which concept you last looked at, and that the Kline’s burger has already dropped. That way nothing plays twice. None of it is sent anywhere. Clearing this site’s data in your browser removes it.</p>
 
   <h2>Who hosts the site</h2>
-  <p>The site is served by GitHub Pages, run by GitHub in the United States. GitHub records the IP address of visitors for security. Nuvora does not use those records to follow anyone. Fonts, pictures, films and scripts come from this site{measured && ', except the Google Analytics script if you accept it'}.</p>
+  <p>The site is served by {host.by}. {host.short} records the IP address of visitors for security. Nuvora does not use those records to follow anyone. Fonts, pictures, films and scripts come from this site{measured && ', except the Google Analytics script if you accept it'}.</p>
 
   <h2>Links to other sites</h2>
   <p>The seven live concepts are separate websites, and some of them include maps or links to booking and ordering services with their own rules. The booking and order demonstrations on this site never send anything.</p>

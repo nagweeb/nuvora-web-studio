@@ -1,6 +1,8 @@
 # Builds the site and publishes it to GitHub Pages on every push to main.
 # In a sub-folder it lives at https://<user>.github.io/<repo>/
-# On its own domain: set SITE_URL to https://your-domain and BASE_PATH to '/'.
+# Two repository variables change that, see docs/custom-domain.md:
+#   SITE_URL   https://your-domain, when GitHub Pages itself serves that domain
+#   MOVED_TO   https://your-domain, when another host serves it. This address then only forwards there.
 name: Deploy to GitHub Pages
 
 on:
@@ -21,8 +23,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      SITE_URL: https://${{ github.repository_owner }}.github.io
-      BASE_PATH: /${{ github.event.repository.name }}
+      SITE_URL: ${{ vars.MOVED_TO || vars.SITE_URL || format('https://{0}.github.io', github.repository_owner) }}
+      BASE_PATH: ${{ (vars.MOVED_TO || vars.SITE_URL) && '/' || format('/{0}', github.event.repository.name) }}
       # Optional, from Settings > Secrets and variables > Actions > Variables. Empty means off.
       PUBLIC_GA_MEASUREMENT_ID: ${{ vars.PUBLIC_GA_MEASUREMENT_ID }}
       PUBLIC_GOOGLE_SITE_VERIFICATION: ${{ vars.PUBLIC_GOOGLE_SITE_VERIFICATION }}
@@ -34,6 +36,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - if: vars.MOVED_TO != ''
+        run: node scripts/forward.mjs "${{ vars.MOVED_TO }}" "/${{ github.event.repository.name }}"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

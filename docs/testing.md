@@ -8,6 +8,8 @@ Measured on December 23, 2026, on the production build, in Chrome on Windows unl
 
 Nothing in the opening may meet anything else: the button, the names, the heading, the arrows and the links are measured at nineteen sizes from 320 x 454 to 3440 x 1440, again while the film plays at 375 x 553, 402 x 678 and 1366 x 768, and after turning the phone, coming back and enlarging the text. The row of websites is swiped with simulated touch, and the row stands still and the page does not jump while the websites fly, and every layer of the burger is followed from above to its place.
 
+`node scripts/test-domain.mjs`: all passed. It builds the site for a made-up domain and checks addresses, films, links and the pages that forward from the old address. Cloudflare itself was not used.
+
 `node scripts/test-consent.mjs`: all passed. It builds the site with a made-up measurement ID and answers Google itself: nothing before Accept, Reject, changing the choice, removing the cookies, and no typed text in any event. The notice stays clear of Start a project at thirteen sizes from 320 x 454 to 3440 x 1440.
 
 The redesign slider was also looked at in pictures at 0, 25, 50, 75 and 100 percent, on both pages, at 320, 375, 402, 768 and 1440 px.

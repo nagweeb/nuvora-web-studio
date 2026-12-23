@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 import { chromium } from 'playwright-core';
 import { serve } from './serve.mjs';
-const BASE = '/nuvora-web-studio/', ID = 'G-TEST000000';
+const BASE = process.env.AT ?? '/nuvora-web-studio/', ID = 'G-TEST000000';
 execSync('npx astro build --outDir .test-ga --silent', { stdio: 'inherit', env: { ...process.env, BASE_PATH: BASE, SITE_URL: 'https://example.github.io', PUBLIC_GA_MEASUREMENT_ID: ID, PUBLIC_GOOGLE_SITE_VERIFICATION: 'made-up-token' } });
 const { url, close } = await serve('.test-ga', BASE);
 const browser = await chromium.launch({ channel: 'chrome', headless: true });

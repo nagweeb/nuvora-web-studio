@@ -11,3 +11,5 @@ __pycache__/
 .test-send/
 art/render.sh
 .test-ga/
+.test-domain/
+.test-domain-old/

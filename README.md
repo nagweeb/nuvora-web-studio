@@ -13,6 +13,7 @@ npm run build     # type check, then the finished site in dist/
 npm run preview   # looks at dist/
 npm test          # browser tests, needs Chrome installed
 node scripts/test-consent.mjs     # analytics and consent, with a made-up ID
+node scripts/test-domain.mjs      # ready for a domain of its own?
 npm run links     # are the seven live concepts still up?
 node scripts/measure.mjs phone    # lab speed of dist/, or: desktop
 node scripts/screenshots.mjs      # review pictures in docs/screenshots
@@ -33,7 +34,7 @@ Changing service? Set `endpoint` and `service` in the same file. With `endpoint`
 2. In the repository, open Settings, Pages, and set Source to "GitHub Actions".
 3. Push again, or run "Deploy to GitHub Pages" from the Actions tab.
 
-`.github/workflows/deploy.yml` sets the address by itself for `https://<user>.github.io/<repo>/`. On your own domain, set `SITE_URL` to it and `BASE_PATH` to `/` there.
+`.github/workflows/deploy.yml` sets the address by itself for `https://<user>.github.io/<repo>/`. Moving to a domain of its own, on GitHub Pages or on Cloudflare: [docs/custom-domain.md](docs/custom-domain.md).
 
 Google may list the site. To hide it, add `NOINDEX: '1'` next to `SITE_URL` in the workflow. The Village Store page is always hidden.
 
