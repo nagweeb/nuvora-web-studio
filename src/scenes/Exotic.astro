@@ -1,0 +1,237 @@
+---
+/** Exotic Sound & Tint: tint comparison, light switches, ride height and the pulsing cone. All pictures are my own renders. */
+import { getImage, Image } from 'astro:assets';
+import body from '../assets/car/body.png';
+import ground from '../assets/car/ground.png';
+import sub from '../assets/car/sub.png';
+import tintDark from '../assets/car/tint-dark.png';
+import tintGlass from '../assets/car/tint-glass.png';
+import wheels from '../assets/car/wheels.png';
+import Choice from '../components/Choice.astro';
+import LightScene from '../components/LightScene.astro';
+const glass = await getImage({ src: tintGlass, width: 2000, format: 'webp', quality: 86 });
+const layer = (src: ImageMetadata) => getImage({ src, format: 'webp', quality: 84, widths: [800, 1500, 2400], width: 1500 });
+const [bodyImage, wheelsImage] = await Promise.all([layer(body), layer(wheels)]);
+const half = '(min-width: 900px) 58vw, 100vw';
+/** How much of the light behind the glass is drawn for each shade, as on the original. */
+const shades = [
+  { value: 'factory', label: 'Factory', data: { through: 1, name: 'Factory glass', text: 'Untinted. You can see straight through the cabin.' } },
+  { value: '70', label: '70%', data: { through: 0.74, name: '70% tint', text: 'Nearly clear. Takes a little off the glare.' } },
+  { value: '50', label: '50%', data: { through: 0.54, name: '50% tint', text: 'A light shade that is easy to see out of after dark.' } },
+  { value: '35', label: '35%', data: { through: 0.37, name: '35% tint', text: 'A clear step darker, with the seats still faintly visible.' } },
+  { value: '20', label: '20%', data: { through: 0.19, name: '20% tint', text: 'Dark from outside. Mostly reflections.' } },
+  { value: '5', label: '5%', data: { through: 0.03, name: '5% tint', text: 'The darkest shade here. Nothing inside shows by day.' } },
+];
+const heights = [
+  { value: 'factory', label: 'Factory', data: { drop: 0, tilt: 0.42, text: 'Nose a little high, the way it left the lot.' } },
+  { value: 'leveled', label: 'Leveled', data: { drop: 3, tilt: 0, text: 'The front comes down to meet the rear, so the body sits flat.' } },
+  { value: 'lowered', label: 'Lowered', data: { drop: 12, tilt: 0, text: 'Less gap over the tires. The wheels stay exactly where they were.' } },
+];
+---
+<div class="exotic">
+  <section class="tint" data-tint aria-labelledby="tint-title">
+    <div class="stage" style="--through:1" data-stage data-vt>
+      <Image src={tintDark} alt="The side windows of a dark coupe, with pale seats inside." widths={[700, 1200, 2000]} sizes="100vw" format="webp" quality={82} loading="eager" />
+      <img class="glass" src={glass.src} width="2000" height="1125" alt="" loading="eager" />
+    </div>
+    <div class="panel wrap">
+      <h2 id="tint-title">Try a different tint.</h2>
+      <Choice name="shade" legend="Tint shade" options={shades} checked="factory" />
+      <p aria-live="polite"><strong data-name>Factory glass</strong> <span data-text>{shades[0]!.data.text}</span></p>
+      <p class="note">An illustration, not a measurement. The number is how much light the film lets through. In Maryland the front door windows of a car must let at least 35% through.</p>
+    </div>
+  </section>
+
+  <section class="lights" aria-labelledby="lights-title">
+    <div class="frame"><LightScene /></div>
+    <div class="panel wrap" data-lights>
+      <h2 id="lights-title">Switch the lights.</h2>
+      <div class="switches js-only" data-switches hidden>
+        <label><input type="checkbox" role="switch" name="bars" checked /><span>Headlights</span></label>
+        <label><input type="checkbox" role="switch" name="red" checked /><span>Red underglow</span></label>
+        <button type="button" class="link" data-replay>Replay the full sequence</button>
+      </div>
+      <p>The light is worked out for every pixel, so it bends over the roof and slides down the doors. It is not a video.</p>
+    </div>
+  </section>
+
+  <div class="pair wrap">
+    <section data-stance aria-labelledby="stance-title">
+      <div class="stance" style="--drop:0;--tilt:0">
+        <Image src={ground} alt="The coupe from the side, used to compare ride heights." widths={[800, 1500, 2400]} sizes={half} format="webp" quality={82} />
+        <img class="body" src={bodyImage.src} srcset={bodyImage.srcSet.attribute} sizes={half} width="2400" height="1200" alt="" loading="lazy" />
+        <img src={wheelsImage.src} srcset={wheelsImage.srcSet.attribute} sizes={half} width="2400" height="1200" alt="" loading="lazy" />
+      </div>
+      <h2 id="stance-title">Change the ride height.</h2>
+      <Choice name="height" legend="Ride height" options={heights} checked="lowered" />
+      <p aria-live="polite" data-text>{heights[2]!.data.text}</p>
+    </section>
+    <section data-sub aria-labelledby="sub-title">
+      <div class="cone">
+        <Image src={sub} alt="A subwoofer seen from the front, lit from the left." widths={[500, 900, 1300]} sizes="(min-width: 900px) 34vw, 100vw" format="webp" quality={84} />
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <h2 id="sub-title">Feel the bass.</h2>
+      <button type="button" class="button js-only" data-pulse hidden>Play four hits</button>
+      <p>Silent on purpose. The cone does the talking.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+  import { light, settled, show, type Stage } from '../scripts/light';
+  import { moving } from '../scripts/prefs';
+  import { pulse } from './sub';
+
+  /* Tint */
+  const tint = document.querySelector<HTMLElement>('[data-tint]')!;
+  const shades = [...tint.querySelectorAll<HTMLInputElement>('input')];
+  const tinted = (input: HTMLInputElement) => {
+    tint.querySelector<HTMLElement>('[data-stage]')!.style.setProperty('--through', input.dataset.through!);
+    tint.querySelector('strong[data-name]')!.textContent = input.dataset.name!;
+    tint.querySelector('span[data-text]')!.textContent = input.dataset.text!;
+  };
+  for (const input of shades) input.addEventListener('change', () => tinted(input));
+  addEventListener('pageshow', () => tinted(shades.find((input) => input.checked)!));
+
+  /* Lights */
+  const panel = document.querySelector<HTMLElement>('[data-lights]')!;
+  const scene = document.querySelector<HTMLElement>('.lights [data-scene]')!;
+  const switches = panel.querySelector<HTMLElement>('[data-switches]')!;
+  const inputs = [...switches.querySelectorAll<HTMLInputElement>('input')];
+  const now = { bars: 1, red: 1 };
+  let stage: Stage | undefined;
+  let frame = 0;
+  let last = 0;
+  let touched = false;
+  const draw = () => {
+    const share = now.bars * 0.6 + now.red * 0.4;
+    const full = share === 1;
+    stage!.draw(full ? settled : { ...settled, ambient: 0.1 + 0.9 * share, overhead: 1.05 * (1 - share), bars: now.bars, red: now.red });
+    if (full) stage!.rest();
+    else stage!.wake();
+  };
+  const step = (time: number) => {
+    const passed = last ? Math.min(0.05, (time - last) / 1000) : 0;
+    last = time;
+    let busy = false;
+    for (const input of inputs) {
+      const key = input.name as keyof typeof now;
+      const goal = input.checked ? 1 : 0;
+      // On: 0.75s for the headlights and 1.1s for the red. Off: 0.4s for both.
+      const speed = goal ? (key === 'bars' ? 1 / 0.75 : 1 / 1.1) : 1 / 0.4;
+      const gap = goal - now[key];
+      now[key] = !moving() || Math.abs(gap) <= passed * speed ? goal : now[key] + Math.sign(gap) * passed * speed;
+      busy ||= now[key] !== goal;
+    }
+    draw();
+    frame = busy ? requestAnimationFrame(step) : 0;
+  };
+  const go = async () => {
+    lighting.stop();
+    stage ??= await light(scene);
+    if (frame) return;
+    last = 0;
+    frame = requestAnimationFrame(step);
+  };
+  const lighting = show(scene, () => {});
+  const set = (name: string, on: boolean) => { inputs.find((input) => input.name === name)!.checked = on; void go(); };
+  switches.addEventListener('change', () => { touched = true; void go(); });
+  switches.querySelector('[data-replay]')!.addEventListener('click', () => {
+    touched = true;
+    cancelAnimationFrame(frame);
+    frame = 0;
+    for (const input of inputs) input.checked = true;
+    now.bars = now.red = 1;
+    void lighting.play();
+  });
+  new IntersectionObserver(async ([entry], near) => {
+    if (!entry!.isIntersecting) return;
+    near.disconnect();
+    scene.querySelector('img')!.loading = 'eager';
+    try { stage = await light(scene); } catch { return; }
+    switches.hidden = false;
+    const { top, bottom } = scene.getBoundingClientRect();
+    if (!moving() || (top < innerHeight * 0.75 && bottom > 0)) return;
+    // Still out of sight: everything goes off, then comes on as it arrives.
+    for (const input of inputs) input.checked = false;
+    now.bars = now.red = 0;
+    draw();
+    new IntersectionObserver(([view], seen) => {
+      if (!view!.isIntersecting) return;
+      seen.disconnect();
+      setTimeout(() => touched || set('bars', true), 250);
+      setTimeout(() => touched || set('red', true), 1050);
+    }, { threshold: 0.5 }).observe(scene);
+  }, { rootMargin: '900px 0px' }).observe(scene);
+  let width = innerWidth;
+  addEventListener('resize', () => {
+    if (innerWidth === width || !stage) return;
+    width = innerWidth;
+    stage.release();
+    if (scene.dataset.light === 'on') draw();
+  });
+
+  /* Ride height: arrives at factory height, then drops */
+  const box = document.querySelector<HTMLElement>('[data-stance]')!;
+  const car = box.querySelector<HTMLElement>('.stance')!;
+  const poses = [...box.querySelectorAll<HTMLInputElement>('input')];
+  const pose = (input: HTMLInputElement) => {
+    input.checked = true;
+    car.style.setProperty('--drop', input.dataset.drop!);
+    car.style.setProperty('--tilt', input.dataset.tilt!);
+    box.querySelector('p[data-text]')!.textContent = input.dataset.text!;
+  };
+  for (const input of poses) input.addEventListener('change', () => pose(input));
+  pose(poses[2]!);
+  if (moving()) {
+    new IntersectionObserver(([entry], seen) => {
+      if (!entry!.isIntersecting) return;
+      seen.disconnect();
+      if (!poses[2]!.checked) return;
+      pose(poses[0]!);
+      setTimeout(() => poses[0]!.checked && pose(poses[2]!), 1100);
+    }, { threshold: 0.55 }).observe(car);
+  }
+
+  pulse(document.querySelector<HTMLElement>('[data-sub]')!);
+</script>
+
+<style>
+  .exotic { --accent: #ff4a3d; }
+  h2 { font-size: var(--t-title); }
+  .stage { position: relative; aspect-ratio: 16 / 9; max-height: min(74svh, 860px); width: 100%; overflow: hidden; background: #000; }
+  .stage :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+  .stage .glass { mix-blend-mode: screen; opacity: var(--through); transition: opacity 0.6s cubic-bezier(0.3, 0, 0.2, 1); }
+  .panel { display: grid; gap: 16px var(--gap); padding-top: 26px; }
+  .panel p, .pair p { max-width: 58ch; color: var(--titanium); }
+  .panel strong { color: var(--silver); font-weight: 580; }
+  .panel .note { color: var(--muted); font-size: 0.9375rem; }
+  .lights { margin-top: clamp(64px, 8vw, 120px); }
+  .frame { position: relative; aspect-ratio: 2 / 1; max-height: 86svh; width: 100%; overflow: hidden; background: #000; }
+  .switches { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; }
+  .switches label { position: relative; display: inline-flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; }
+  .switches input { appearance: none; position: relative; width: 48px; height: 28px; margin: 0; border: 1px solid var(--rule-strong); border-radius: 15px; background: var(--coal); cursor: pointer; transition: background-color 0.25s, border-color 0.25s; }
+  .switches input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--titanium); transition: translate 0.25s var(--out), background-color 0.25s; }
+  .switches input:checked { border-color: var(--silver); background: #3a3d42; }
+  .switches input:checked::after { translate: 20px 0; background: #fff; }
+  .switches input[name='red']:checked { border-color: #ff6a5f; background: #7d140e; }
+  .switches button { padding: 0; border: 0; background: none; text-decoration: underline; }
+  .pair { display: grid; gap: 64px var(--gap); margin-top: clamp(64px, 8vw, 120px); }
+  .stance { position: relative; aspect-ratio: 2 / 1; overflow: hidden; background: #000; container-type: inline-size; }
+  .stance :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stance .body { transform: translateY(calc(var(--drop) * 0.1cqw)) rotate(calc(var(--tilt) * 1deg)); transform-origin: 80% 63%; transition: transform 0.9s cubic-bezier(0.45, 0, 0.15, 1); }
+  .cone { position: relative; aspect-ratio: 1; overflow: hidden; background: #000; }
+  .cone :global(img), .cone canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cone canvas { visibility: hidden; }
+  .pair h2 { margin: 22px 0 16px; }
+  .pair p { margin-top: 14px; }
+  @media (max-width: 899px) and (max-aspect-ratio: 1/1) { .stage { aspect-ratio: 1.15; } .frame { aspect-ratio: 1 / 0.72; } .panel :global(.choice label), .pair :global(.choice label) { min-width: 0; padding-inline: 12px; } .panel :global(.choice) { flex-wrap: nowrap; width: 100%; } .panel :global(.choice label) { flex: 1 1 auto; padding-inline: 4px; } }
+  @media (min-width: 900px) {
+    .panel { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+    .panel > * { grid-column: 6 / -1; }
+    .panel h2 { grid-column: 1 / 6; grid-row: 1 / 4; }
+    .pair { grid-template-columns: minmax(0, 1.72fr) minmax(0, 1fr); align-items: start; }
+    .cone { aspect-ratio: auto; height: 0; padding-bottom: 86%; }
+  }
+</style>

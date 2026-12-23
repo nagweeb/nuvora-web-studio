@@ -1,0 +1,67 @@
+---
+import { getImage, Image } from 'astro:assets';
+import n from '../assets/brand/n.png';
+import nMaps from '../assets/brand/n-maps.png';
+import nShop from '../assets/brand/n-shop.png';
+import { withBase } from '../lib/url';
+const shop = (await getImage({ src: nShop, format: 'webp', quality: 80 })).src;
+const maps = (await getImage({ src: nMaps, format: 'webp', quality: 92 })).src;
+const examples = [
+  { slug: 'exotic-sound-tint', text: 'For a tint shop, that meant showing how dark each percentage is before asking for a quote.' },
+  { slug: 'robs-tires', text: 'For a tire shop, it meant a wheel that changes with the numbers on the sidewall.' },
+  { slug: 'village-store-diner', text: 'For a country diner, it meant a menu search that never leaves your thumb.' },
+];
+---
+<section class="about wrap" id="about" aria-labelledby="about-title">
+  <div class="metal" data-n>
+    <div class="scene" data-scene data-shop={shop} data-maps={maps}>
+      <Image src={n} alt="The Nuvora N, folded from brushed titanium with a blue light under its diagonal." widths={[480, 800, 1134]} sizes="(min-width: 900px) 40vw, 88vw" format="webp" quality={82} />
+      <canvas aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <div class="text">
+    <h2 class="head" id="about-title">I’m Youssef.</h2>
+    <p class="lead">I run Nuvora Web Studio from Maryland. I design and build every website myself. I start with the thing your customer came to do, then design the page around it.</p>
+    <ul>
+      {examples.map(({ slug, text }) => <li><a href={withBase(`work/${slug}/`)}>{text}</a></li>)}
+    </ul>
+  </div>
+</section>
+<script>
+  import { show } from '../scripts/light';
+  import { moving } from '../scripts/prefs';
+  // The same light that crosses the car crosses the N, once, when it is first seen.
+  const box = document.querySelector<HTMLElement>('[data-n]')!;
+  const scene = box.querySelector<HTMLElement>('[data-scene]')!;
+  if (moving()) {
+    const lighting = show(scene, () => {});
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry!.isIntersecting) return;
+      seen.disconnect();
+      if (moving()) lighting.play().catch(() => {});
+    }, { threshold: 0.45 });
+    seen.observe(box);
+    addEventListener('motionchange', () => moving() || lighting.stop());
+  }
+</script>
+<style>
+  .about { display: grid; gap: 28px var(--gap); padding-top: var(--chapter); }
+  .metal { position: relative; aspect-ratio: 1; max-width: 400px; margin-inline: -5%; overflow: hidden; }
+  .scene { position: absolute; inset: 0; }
+  .scene :global(img), .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; object-position: 50% 50%; mix-blend-mode: lighten; }
+  .scene canvas { opacity: 0; mix-blend-mode: normal; }
+  .scene[data-light='on'] canvas { opacity: 1; }
+  .scene[data-light='on'] :global(img) { opacity: 0; }
+  .scene[data-light='resting'] canvas { opacity: 0; transition: opacity 0.4s; }
+  .lead { max-width: 34em; margin-top: 24px; font-size: var(--t-lead); line-height: 1.38; letter-spacing: -0.012em; }
+  ul { margin-top: 34px; border-bottom: 1px solid var(--rule); }
+  li { border-top: 1px solid var(--rule); }
+  li a { display: block; padding: 17px 0; color: var(--titanium); text-decoration: none; transition: color 0.2s; }
+  @media (hover: hover) { li a:hover { color: var(--silver); text-decoration: underline; text-decoration-color: var(--rule-strong); } }
+  @media (min-width: 900px) {
+    .about { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+    .metal { grid-column: 1 / 6; max-width: none; margin: 0 0 0 -9%; }
+    .text { grid-column: 6 / -1; }
+    li a { max-width: 44em; }
+  }
+</style>

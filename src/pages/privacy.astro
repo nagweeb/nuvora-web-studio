@@ -1,0 +1,29 @@
+---
+import { contact, site } from '../config/site';
+import Text from '../layouts/Text.astro';
+const mode = contact.endpoint ? 'send' : contact.email ? 'email' : 'copy';
+---
+<Text title="Privacy | Nuvora Web Studio" description="What this website stores and shares: no accounts, no ads, no analytics, no tracking cookies." heading="Privacy" lead="This site has no accounts, no ads, no analytics and no cookies. Here is the rest.">
+  <h2>Who is responsible</h2>
+  <p>{site.author}, working as {site.name} in {site.region}, United States.</p>
+
+  <h2>What you write in the contact form</h2>
+  {mode === 'copy' && <p>The form does not send anything. It puts your words together so you can copy them. They stay in your browser until you paste them somewhere yourself.</p>}
+  {mode === 'email' && <p>The form does not send anything. It opens a draft in your own email app, and I only receive it if you send it. I use it to answer you, and I do not sell or share it.</p>}
+  {mode === 'send' && <p>When you press “Send inquiry”, your name, email, business and message go to me through <a href={contact.service.privacy}>{contact.service.name}</a>, a form service that receives and stores them to deliver the message. I use them to answer you. I do not sell them, share them or add you to a mailing list.</p>}
+  {mode !== 'copy' && <p>I keep messages while we are talking and for as long as I need them for work we agree on. You can ask to see, correct or delete what I have.</p>}
+
+  <h2>What stays in your browser</h2>
+  <p>If you switch motion on or off, that choice is saved in your browser so the next page respects it. The site also notes, until you close the tab, which concept you last looked at and that the Kline’s burger has already dropped. None of it is sent to me. Clearing this site’s data in your browser removes it.</p>
+
+  <h2>Who hosts the site</h2>
+  <p>The site is served by GitHub Pages, run by GitHub in the United States. GitHub records the IP address of visitors for security. I do not use those records to follow anyone. Fonts, pictures and scripts all come from this site, not from other companies.</p>
+
+  <h2>Links to other sites</h2>
+  <p>The seven live concepts are separate websites, and some of them include maps or links to booking and ordering services with their own rules. The booking and order demonstrations on this site never send anything.</p>
+
+  <h2>Questions or a complaint</h2>
+  {contact.email
+    ? <p>Write to <a href={`mailto:${contact.email}`}>{contact.email}</a>. You can also contact the consumer protection office where you live.</p>
+    : <p>Reply wherever you got the link to this site. You can also contact the consumer protection office where you live.</p>}
+</Text>

@@ -1,0 +1,29 @@
+---
+import { contact, site } from '../config/site';
+import Text from '../layouts/Text.astro';
+---
+<Text title="Terms | Nuvora Web Studio" description="Plain terms for using this website: who runs it, what the seven concepts are, and who owns what." heading="Terms" lead="Short, because this site only shows work. Nothing is sold here.">
+  <h2>Who runs this site</h2>
+  <p>{site.author}, working as {site.name} in {site.region}, United States.</p>
+
+  <h2>Asking about a project</h2>
+  <p>An inquiry is not a contract, and neither is my reply. Work starts only after we agree in writing on what I will make, what it costs and when it is due. This site takes no payments.</p>
+
+  <h2>The seven concepts</h2>
+  <p>I made them on my own to show what I can build. None was commissioned, approved or paid for by the business it shows, and none is that business’s official website. Menus, prices and hours were copied at one point in time and may be out of date, so check with the business. If you own one of these businesses and want something changed or removed, tell me and I will do it.</p>
+
+  <h2>Pictures</h2>
+  <p>The cars, the wheel, the milkshake and the haircuts are 3D models I made on a computer. The Kline’s burger and its counter were made with an AI image tool. None of them is a photograph of what the business sells.</p>
+
+  <h2>Who owns what</h2>
+  <p>The design, code and writing of this site are mine. Business names, logos and menus belong to their owners. The fonts are used under open licenses.</p>
+
+  <h2>Links and limits</h2>
+  <p>I do not control the other websites I link to. I try to keep everything here correct and working, but I cannot promise it always will be. Nothing on this page takes away rights the law gives you.</p>
+
+  <h2>Accessibility</h2>
+  <p>
+    I work toward WCAG 2.2, level AA. The motion switch at the top turns animation off. If something does not work for you,{' '}
+    {contact.email ? <Fragment>write to <a href={`mailto:${contact.email}`}>{contact.email}</a> and I will fix it.</Fragment> : 'tell me wherever you got the link to this site and I will fix it.'}
+  </p>
+</Text>

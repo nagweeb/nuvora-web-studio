@@ -1,0 +1,165 @@
+---
+/** Rob's Tires: my original wheel model and its 73 rendered angles, with live sizes and the sidewall guide. */
+import '@fontsource/anton/latin-400.css';
+import { getImage } from 'astro:assets';
+import poster from '../assets/robs/wheel.webp';
+import { withBase } from '../lib/url';
+import { guideSvg } from './robs/guide.ts';
+import { ASPECTS, DEFAULT, RIMS, WIDTHS } from './robs/tire.ts';
+const sizes = '(min-width: 900px) 46vw, 92vw';
+const image = await getImage({ src: poster, widths: [480, 720, 1000, 1400], width: 1000, sizes, format: 'webp', quality: 84 });
+const parts = [
+  { id: 'width', label: 'Width', unit: 'mm', options: WIDTHS.filter((n) => n >= 175 && n <= 325), help: 'How wide the tire is, side to side.' },
+  { id: 'aspect', label: 'Sidewall', unit: '%', options: ASPECTS.filter((n) => n <= 75), help: 'Sidewall height, as a share of the width.' },
+  { id: 'rim', label: 'Rim', unit: 'in', options: RIMS.filter((n) => n >= 15 && n <= 22), help: 'The diameter of the wheel it fits.' },
+] as const;
+---
+<div class="robs" data-robs>
+  <div class="show" data-vt>
+    <div class="wheel" data-wheel-stage data-mode="hero" data-model={withBase('robs/models/wheel.glb')} data-robs-stage>
+      <img src={image.src} srcset={image.srcSet.attribute} sizes={sizes} width="1600" height="1600" alt="A split-spoke alloy wheel with a black tire, seen at an angle." loading="eager" />
+      <canvas aria-hidden="true"></canvas>
+      <div class="wheel-controls js-only" role="group" aria-label="Turn the wheel">
+        <button type="button" data-wheel="left">Turn left</button>
+        <button type="button" data-wheel="right">Turn right</button>
+        <button type="button" data-wheel="reset">Reset</button>
+        <button type="button" data-wheel="finish" aria-pressed="false">Graphite finish</button>
+        <button type="button" data-wheel="pause" aria-pressed="false">Pause</button>
+      </div>
+    </div>
+    <form class="sizes" data-sizes aria-labelledby="robs-title">
+      <h2 id="robs-title">Drag to spin the&nbsp;wheel.</h2>
+      <p class="lead">Then change its size and watch the tire follow.</p>
+      <div class="fields">
+        {parts.map(({ id, label, unit, options, help }) => (
+          <div class="field">
+            <label for={`s-${id}`}>{label}</label>
+            <div class="select">
+              <select id={`s-${id}`} name={id} aria-describedby={`h-${id}`}>
+                {options.map((n) => <option value={n} selected={n === DEFAULT.size[id]}>{n}{unit === '%' ? '%' : ` ${unit}`}</option>)}
+              </select>
+            </div>
+            <p id={`h-${id}`}>{help}</p>
+          </div>
+        ))}
+      </div>
+      <p class="size" aria-live="polite"><strong data-size>225/45R17</strong> <span data-facts>Sidewall 101 mm, 25 in tall.</span></p>
+      <p class="honest" data-honest hidden>This device shows 73 rendered angles, so the wheel above keeps its size. The drawing below still follows your numbers.</p>
+    </form>
+  </div>
+  <div class="guide wrap">
+    <h2>What the numbers mean</h2>
+    <svg viewBox="0 0 900 580" role="img" aria-label="The tire drawn to scale from its size, from the side and cut through." data-guide set:html={guideSvg(DEFAULT.size)} />
+  </div>
+</div>
+<script>
+  import { moving } from '../scripts/prefs';
+  import { guideSvg } from './robs/guide.ts';
+  import { dimensions, formatSize, type TireSize } from './robs/tire.ts';
+  import type { WheelHandle } from './robs/wheel.ts';
+
+  const root = document.querySelector<HTMLElement>('[data-robs]')!;
+  const stage = root.querySelector<HTMLElement>('[data-robs-stage]')!;
+  const form = root.querySelector<HTMLFormElement>('[data-sizes]')!;
+  let wheel: WheelHandle | null = null;
+
+  const size = (): TireSize => {
+    const data = new FormData(form);
+    return { width: Number(data.get('width')), aspect: Number(data.get('aspect')), rim: Number(data.get('rim')) };
+  };
+  const update = () => {
+    const now = size();
+    const { sidewallMm, overallIn } = dimensions(now);
+    root.querySelector('[data-size]')!.textContent = formatSize(now);
+    root.querySelector('[data-facts]')!.textContent = `Sidewall ${sidewallMm} mm, ${overallIn} in tall.`;
+    root.querySelector('[data-guide]')!.innerHTML = guideSvg(now);
+    wheel?.setSize(now);
+  };
+  form.addEventListener('change', update);
+  addEventListener('pageshow', update);
+  // The part of the size in hand lights up in the drawing.
+  form.addEventListener('focusin', (event) => { root.querySelector<HTMLElement>('[data-guide]')!.dataset.on = (event.target as HTMLSelectElement).name; });
+  form.addEventListener('focusout', () => delete root.querySelector<HTMLElement>('[data-guide]')!.dataset.on);
+
+  const fallback = async () => {
+    root.querySelector<HTMLElement>('[data-honest]')!.hidden = false;
+    (await import('./robs/turntable.ts')).turntable(stage);
+  };
+  // The 3D code and model load only when the wheel is near.
+  new IntersectionObserver(async ([entry], near) => {
+    if (!entry!.isIntersecting) return;
+    near.disconnect();
+    try {
+      wheel = await (await import('./robs/wheel.ts')).mountWheel(stage);
+    } catch { wheel = null; }
+    if (!wheel) return void fallback();
+    update();
+    new MutationObserver((_, watch) => {
+      if (stage.dataset.state !== 'fallback') return;
+      watch.disconnect();
+      wheel = null;
+      void fallback();
+    }).observe(stage, { attributes: true, attributeFilter: ['data-state'] });
+  }, { rootMargin: '300px' }).observe(stage);
+
+  stage.addEventListener('keydown', (event) => {
+    const side = { ArrowLeft: 'left', ArrowRight: 'right' }[event.key];
+    if (!side) return;
+    event.preventDefault();
+    stage.querySelector<HTMLButtonElement>(`[data-wheel="${side}"]`)?.click();
+  });
+  const pause = stage.querySelector<HTMLButtonElement>('[data-wheel="pause"]')!;
+  new MutationObserver(() => { pause.textContent = pause.getAttribute('aria-pressed') === 'true' ? 'Let it roll' : 'Pause'; }).observe(pause, { attributes: true });
+  void moving;
+</script>
+<style>
+  .robs { --accent: #e5342b; }
+  .show { display: grid; gap: 12px var(--gap); padding: clamp(12px, 2vw, 32px) var(--edge) clamp(32px, 4vw, 64px); background: radial-gradient(70% 90% at 30% 42%, #1d1f22, #0b0c0d 72%); }
+  .wheel { position: relative; width: 100%; max-width: 760px; margin-inline: auto; }
+  .wheel > img, .wheel > :global(canvas) { width: 100%; aspect-ratio: 1; }
+  .wheel > img { transition: opacity 0.25s; }
+  .wheel > :global(canvas) { position: absolute; top: 0; left: 0; height: auto; opacity: 0; touch-action: pan-y; cursor: grab; transition: opacity 0.25s; }
+  .wheel:is([data-state='ready'], [data-state='fallback'][data-frame]) > :global(canvas) { opacity: 1; }
+  .wheel:is([data-state='ready'], [data-state='fallback'][data-frame]) > img { opacity: 0; }
+  .wheel[data-drag] > :global(canvas) { cursor: grabbing; }
+  .wheel :global(.wheel-controls) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .wheel :global(.wheel-controls button) { min-height: 44px; padding: 0 15px; border: 1px solid var(--rule-strong); border-radius: 3px; background: none; font-size: 0.9688rem; font-weight: 520; transition: border-color 0.2s; }
+  .wheel :global(.wheel-controls [data-wheel='finish'][aria-pressed='true']) { border-color: var(--silver); background: var(--slate); }
+  @media (hover: hover) { .wheel :global(.wheel-controls button:hover) { border-color: var(--silver); } }
+  h2 { font-size: var(--t-title); }
+  .sizes { align-self: center; padding-top: 20px; }
+  .sizes h2 { font-size: var(--t-head); }
+  .lead { margin-top: 14px; color: var(--titanium); font-size: var(--t-lead); line-height: 1.35; }
+  .fields { display: grid; gap: 18px; margin-top: 30px; }
+  .field { display: grid; grid-template-columns: 6.2em minmax(0, 9em) 1fr; align-items: center; gap: 4px 16px; }
+  .field label { font-weight: 560; }
+  .field p { color: var(--muted); font-size: 0.9375rem; line-height: 1.35; }
+  .select { position: relative; }
+  .select::after { content: ''; position: absolute; right: 15px; top: 50%; width: 8px; height: 8px; border: solid var(--titanium); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
+  select { appearance: none; width: 100%; min-height: 50px; padding: 0 34px 0 14px; border: 1px solid #6a6f76; border-radius: 3px; background: var(--coal); font-size: 1.0625rem; font-variant-numeric: tabular-nums; }
+  .size { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--titanium); }
+  .size strong { margin-right: 10px; color: var(--silver); font-family: 'Anton', sans-serif; font-size: 2.25rem; font-weight: 400; letter-spacing: 0.01em; line-height: 1; }
+  .honest { margin-top: 14px; color: var(--titanium); }
+  .guide { display: grid; gap: 24px var(--gap); padding-top: clamp(48px, 6vw, 96px); }
+  svg { width: 100%; height: auto; }
+  svg :global(.body) { fill: none; stroke: #1b1d20; }
+  svg :global(.cords), svg :global(.ink), svg :global(.rim-ink), svg :global(.rim-ink *), svg :global(.axis) { fill: none; stroke: #6c7076; stroke-width: 1.2; }
+  svg :global(.cords) { stroke: #33363a; stroke-width: 1; }
+  svg :global(.axis) { stroke: #44484d; stroke-dasharray: 3 5; }
+  svg :global(.cut) { fill: #2a2d31; stroke: #7f848a; stroke-width: 1.2; }
+  svg :global(.dim path) { fill: none; stroke: var(--titanium); stroke-width: 1.4; }
+  svg :global(.dim .ext) { stroke: #54585e; stroke-width: 1; }
+  svg :global(text) { fill: var(--silver); font-family: var(--sans); font-size: 27px; font-weight: 540; }
+  svg :global([data-dim='radial']) { display: none; }
+  svg :global(.side-text) { font-family: 'Anton', sans-serif; font-weight: 400; }
+  svg :global(.slash) { fill: #6c7076; }
+  svg[data-on='width'] :global([data-part='width']), svg[data-on='aspect'] :global([data-part='aspect']), svg[data-on='rim'] :global([data-part='rim']),
+  svg[data-on='width'] :global([data-dim='width'] text), svg[data-on='aspect'] :global([data-dim='aspect'] text), svg[data-on='rim'] :global([data-dim='rim'] text) { fill: #ff6a5f; }
+  @media (max-width: 899px) { .field { grid-template-columns: 5em minmax(0, 1fr); } .field p { grid-column: 2; } .guide { margin-inline: 0; } svg :global(text) { font-size: 34px; } }
+  @media (min-width: 900px) {
+    .show { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+    .guide { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .guide h2 { grid-column: 1 / 5; }
+    svg { grid-column: 5 / -1; }
+  }
+</style>

@@ -1,0 +1,148 @@
+---
+/** K Bar: sunburst, big soft type, an order ticket and the stamp. All drawn, no food photographs. */
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/oswald/wght.css';
+const picks = ['Cheeseburger', 'Club', 'Long Tail Fish', 'Pancakes', 'French Toast', 'Fried Pickles'];
+const start = ['Cheeseburger', 'Fried Pickles'];
+const facts = ['Family owned', 'Fresh-cut fries', 'Homemade favorites', 'Cumberland, Maryland', 'Three generations'];
+---
+<div class="kbar" data-kbar data-state="set">
+  <section class="counter" data-vt aria-labelledby="order-title">
+    <svg class="rays" viewBox="0 0 800 800" aria-hidden="true">{Array.from({ length: 36 }, (_, i) => <path d="M400 400 L392 -400 L408 -400 Z" transform={`rotate(${i * 10} 400 400)`} />)}</svg>
+    <div class="words">
+      <h2 id="order-title"><span style="--n:0">What’ll</span> <span style="--n:1">it be</span> <span style="--n:2">today?</span></h2>
+      <fieldset class="js-only" style="--n:3">
+        <legend>Pick up to four</legend>
+        <div>{picks.map((name) => <label><input type="checkbox" name="order" value={name} checked={start.includes(name)} /><span>{name}</span></label>)}</div>
+      </fieldset>
+      <div class="go js-only">
+        <button type="button" data-stamp>Stamp it</button>
+        <p role="status" data-said></p>
+      </div>
+    </div>
+    <div class="ticket">
+      <div class="paper">
+        <p class="who">K Bar <span>Virginia Avenue</span></p>
+        <ol data-list>{start.map((name) => <li>{name}</li>)}</ol>
+        <p class="foot">Thank you, come back hungry</p>
+      </div>
+      <div class="stamp" role="img" aria-label="K Bar stamp: family owned, three generations, Cumberland, Maryland">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <defs><path id="k-ring" d="M100,100 m-75,0 a75,75 0 1,1 150,0 a75,75 0 1,1 -150,0" /></defs>
+          <circle cx="100" cy="100" r="97" fill="#fff4dc" />
+          <g fill="none" stroke="#161413" stroke-width="2.5"><circle cx="100" cy="100" r="92" /><circle cx="100" cy="100" r="58" /></g>
+          <text><textPath href="#k-ring" textLength="470" lengthAdjust="spacing">Family Owned ★ Three Generations ★ Cumberland, MD ★ </textPath></text>
+          <circle cx="100" cy="100" r="53" fill="#161413" />
+          <g class="letters" transform="translate(60 60) scale(1.25)">
+            <path d="M14 6h11v13l12-13h13L35.5 20.5 51 38H38l-9.5-12-3.5 3.6V38H14Z" />
+            <g transform="translate(-2.5 0)" fill-rule="evenodd">
+              <path d="M13 42h7.5c3.6 0 5.8 1.8 5.8 4.3 0 1.7-1 3-2.6 3.5 2 .5 3.3 2 3.3 4 0 2.9-2.3 4.2-6.1 4.2H13Zm3.6 3v3.4H20c1.3 0 2-.6 2-1.7S21.3 45 20 45Zm0 6.2v3.9h3.8c1.5 0 2.3-.7 2.3-1.95s-.8-1.95-2.3-1.95Z" />
+              <path d="M28.5 58 33 42h4.6L42 58h-3.8l-.9-3.4h-4.6l-.9 3.4Zm5-6.3h2.9L35 46.2Z" />
+              <path d="M43 42h7c3.5 0 5.4 1.8 5.4 4.7 0 2-1 3.5-2.7 4.2L56 58h-4.1l-2.7-6.4h-2.6V58H43Zm3.6 3v3.7h3.1c1.4 0 2.1-.7 2.1-1.85S51.1 45 49.7 45Z" />
+            </g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+  <div class="strip" data-strip>
+    <ul class="sr">{facts.map((fact) => <li>{fact}</li>)}</ul>
+    <div class="track" aria-hidden="true">{[0, 1].map(() => <div>{[0, 1].map(() => facts.map((fact) => <span>{fact}<b>★</b></span>))}</div>)}</div>
+    <button type="button" class="js-only" data-pause aria-pressed="false">Pause</button>
+  </div>
+</div>
+<script>
+  import { moving } from '../scripts/prefs';
+  const root = document.querySelector<HTMLElement>('[data-kbar]')!;
+  const list = root.querySelector('[data-list]')!;
+  const boxes = [...root.querySelectorAll<HTMLInputElement>('input[name=order]')];
+  const said = root.querySelector('[data-said]')!;
+  const chosen = () => boxes.filter((box) => box.checked);
+  const write = (added?: string) => {
+    list.replaceChildren(...(chosen().length ? chosen().map((box) => box.value) : ['Just coffee']).map((name) => {
+      const item = document.createElement('li');
+      item.textContent = name;
+      if (name === added && moving()) item.animate([{ opacity: 0, transform: 'translateY(.4em)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      return item;
+    }));
+    boxes.forEach((box) => (box.disabled = !box.checked && chosen().length >= 4));
+  };
+  boxes.forEach((box) => box.addEventListener('change', () => {
+    root.dataset.state = 'open';
+    said.textContent = '';
+    write(box.checked ? box.value : undefined);
+  }));
+  root.querySelector('[data-stamp]')!.addEventListener('click', () => {
+    root.dataset.state = 'open';
+    void root.offsetWidth;
+    root.dataset.state = 'stamped';
+    said.textContent = 'Order up. It stays on this page.';
+  });
+  const strip = root.querySelector<HTMLElement>('[data-strip]')!;
+  const pause = root.querySelector<HTMLButtonElement>('[data-pause]')!;
+  pause.addEventListener('click', () => {
+    const held = strip.toggleAttribute('data-held');
+    pause.setAttribute('aria-pressed', String(held));
+  });
+  const sync = () => (pause.hidden = !moving());
+  sync();
+  addEventListener('motionchange', sync);
+  new IntersectionObserver(([entry]) => strip.toggleAttribute('data-away', !entry!.isIntersecting)).observe(strip);
+  write();
+</script>
+<style>
+  .kbar { --display: 'Fraunces Variable', Georgia, serif; --cond: 'Oswald Variable', 'Arial Narrow', sans-serif; --ease: cubic-bezier(0.2, 0.8, 0.2, 1); overflow: hidden; }
+  .counter { position: relative; isolation: isolate; display: grid; gap: 44px var(--gap); padding: clamp(36px, 5vw, 80px) var(--edge) clamp(56px, 6vw, 96px); overflow: hidden; background: #b52b24; color: #fff4dc; }
+  .rays { position: absolute; z-index: -1; left: 70%; top: 50%; width: max(220vw, 2200px); max-width: none; height: auto; transform: translate(-50%, -50%); fill: #9c241e; overflow: visible; }
+  h2 { font-family: var(--display); font-size: clamp(3.75rem, 9.6vw, 9.5rem); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; font-weight: 900; letter-spacing: -0.035em; line-height: 0.86; }
+  h2 span { display: block; animation: rise 0.7s var(--ease) calc(80ms + var(--n) * 110ms) backwards; }
+  fieldset, .go { animation: rise 0.7s var(--ease) calc(80ms + 3 * 110ms) backwards; }
+  @keyframes rise { from { opacity: 0; transform: translateY(0.4em); } }
+  fieldset { margin-top: 34px; }
+  legend { margin-bottom: 12px; font-weight: 600; }
+  fieldset div { display: flex; flex-wrap: wrap; gap: 8px; max-width: 520px; }
+  label { position: relative; display: inline-flex; align-items: center; min-height: 48px; padding: 0 18px; border: 2px solid #fff4dc; border-radius: 99px; font-weight: 600; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+  label:has(:checked) { background: #fff4dc; color: #741d19; }
+  label:has(:disabled) { opacity: 0.6; cursor: not-allowed; }
+  label:has(:focus-visible) { outline: 3px solid #fff; outline-offset: 3px; }
+  input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+  .go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin-top: 22px; }
+  .go button { min-height: 56px; padding: 0 1.7em; border: 0; border-radius: 99px; background: #e9ae39; color: #24211e; font-size: 1.125rem; font-weight: 700; }
+  .go button:active { transform: scale(0.97); }
+  .counter :focus-visible, .strip :focus-visible { outline-color: #fff; }
+
+  .ticket { position: relative; justify-self: center; width: min(100%, 440px); }
+  .paper { display: flex; flex-direction: column; min-height: 400px; padding: 30px 30px 34px; background: #fffbf2; color: #24211e; transform: rotate(-2.5deg); animation: burger-in 0.9s var(--ease) 120ms backwards;
+    --bite: radial-gradient(circle at 50% 0, transparent 6px, #000 6.5px); mask: linear-gradient(#000 0 0) 0 0 / 100% calc(100% - 12px) no-repeat, radial-gradient(circle at 9px 0, #000 7px, transparent 7.5px) 0 100% / 18px 12px repeat-x; }
+  @keyframes burger-in { from { opacity: 0; transform: translateY(32px) rotate(-6deg); } }
+  .who { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 14px; border-bottom: 3px solid #24211e; font-family: var(--cond); font-size: 1.5rem; font-weight: 700; }
+  .who span { font-size: 1rem; font-weight: 500; }
+  ol { flex: 1; padding-block: 6px; }
+  ol :global(li) { padding-block: 11px; border-bottom: 1px solid #d9cdb4; font-family: var(--display); font-size: clamp(1.625rem, 6.4vw, 2.25rem); font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; font-weight: 800; letter-spacing: -0.02em; line-height: 1.08; color: #b52b24; }
+  .foot { margin-top: 18px; font-family: var(--cond); font-weight: 500; }
+  .stamp { position: absolute; right: -14px; bottom: -34px; width: clamp(132px, 38%, 176px); transform: rotate(-12deg); transition: transform 0.9s var(--ease); }
+  .stamp text { font: 600 16.5px var(--cond); letter-spacing: 0.12em; text-transform: uppercase; fill: #b52b24; }
+  .letters { fill: #d7261e; stroke: #fff; stroke-width: 1.1; stroke-linejoin: round; paint-order: stroke; }
+  .kbar[data-state='set'] .stamp { animation: stamp-in 0.7s var(--ease) 520ms backwards; }
+  .kbar[data-state='stamped'] .stamp { animation: stamp-in 0.7s var(--ease) backwards; }
+  .kbar[data-state='open'] .stamp { opacity: 0; }
+  @keyframes stamp-in { from { opacity: 0; transform: rotate(-40deg) scale(1.3); } }
+  @media (hover: hover) { .stamp:hover { transform: rotate(-4deg); } }
+
+  .strip { position: relative; display: flex; align-items: center; background: #fff4dc; color: #741d19; overflow: hidden; }
+  .track { display: flex; width: max-content; animation: run 60s linear infinite; }
+  .track div { display: flex; }
+  .track span { display: flex; align-items: center; gap: 28px; padding: 17px 0 17px 28px; font: 600 1.125rem var(--cond); white-space: nowrap; }
+  b { color: #b52b24; }
+  @keyframes run { to { transform: translateX(-50%); } }
+  .strip[data-held] .track, .strip[data-away] .track { animation-play-state: paused; }
+  @media (hover: hover) { .track:hover { animation-play-state: paused; } }
+  .strip button { position: absolute; right: 0; inset-block: 0; min-width: 84px; padding: 0 18px; border: 0; background: #741d19; color: #fff4dc; font-weight: 600; }
+  .strip button[aria-pressed='true'] { background: #24211e; }
+  @media (max-width: 899px) { .stamp { right: -6px; } }
+  @media (min-width: 900px) {
+    .counter { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+    .words { grid-column: 1 / 8; }
+    .ticket { grid-column: 8 / -1; }
+  }
+</style>

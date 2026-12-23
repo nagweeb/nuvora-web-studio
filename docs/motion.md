@@ -1,0 +1,36 @@
+# Motion inventory
+
+One row per animation. Source paths start at `skills/openmaic/`. Every scene has the same end state with motion on, with motion off (the switch in the header, or the system's reduced-motion setting) and without JavaScript, except where noted. "Off" below means the end state shows at once.
+
+Project scenes appear on `/work/<project>/`. The Exotic light sequence also plays in the home hero.
+
+| Project | Animation | Source | Trigger | Duration | Easing | Layers | Final state | Replay | Phone | Motion off |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Exotic | Light passes over the car, headlight, red floor | `exotic-sound-tint-concept/src/scripts/light.ts`, `Hero.astro` | Fresh visit | 4.2 s | Smoothstep ramps, overhead pass 0.42 to 1.55 s | Photo, shop light, five light maps (WebGL) | The render itself | Button | Own taller crop | Off |
+| Exotic | Window tint | `Tint.astro` | Choice | 0.6 s | cubic-bezier(.3,0,.2,1) | Clear glass over dark glass | Chosen percentage | Choose again | Same | Instant change |
+| Exotic | Lights | `Tint.astro` | Switches | On 0.75 s, red 1.1 s, off 0.4 s | As source | Lamp and underglow | As switched | Switch | Same | Instant change |
+| Exotic | Ride height | `Tint.astro` | Seen, then choice | 0.9 s, 1.1 s after arrival | cubic-bezier(.45,0,.15,1) | Body, wheels, ground | Chosen height | Choose again | Same | Instant change |
+| Exotic | Bass pulse | `Sub.astro`, `sub.ts` | Button | 1.9 s, hits at 0, 420, 840, 1050 ms | As source | Speaker cone and rings | Still | Button | Same | No pulse |
+| Princess | Milkshake pour | `princess-restaurant-concept/src/components/HeroShake.astro`, `shake.ts` | Seen; must start within 4 s or the still stays | 3.85 s clip | Rendered in the clip | First frame, video, still | Finished shake (still) | Button | Same clip, other crop | Off |
+| Princess | Text and dates arrive | `motion.css`, `motion.ts` | Scrolled into view | 620 to 700 ms, 60 ms apart, three at most | cubic-bezier(.22,1,.36,1) | Text | In place | None | Same | Off |
+| Rob's | 3D wheel turns | `robs-tires-baltimore/src/scripts/wheel.ts` | Scroll, drag, arrow keys, buttons | Follows the hand; 3.4 rad across the stage, stops at 1.22 rad | Damped | three.js model | Rests at −36°, −8° | Buttons | Sideways drag turns, up and down scrolls | Turns only when asked |
+| Rob's | Wheel without 3D graphics | `turntable.ts` | Same | Same | Same | 73 pictures, one every 2° | Same angle | Buttons | Same | Same |
+| Rob's | Tire size drawing | `robs-tires-baltimore` size guide | Width, profile, rim | Instant | None | SVG | Chosen size | Choose again | Same | Same |
+| Kline's | Burger drops, layer by layer | `klines-restaurant-concept/src/components/Hero.astro`, `src/assets/hero/` | Once per tab, when pictures are ready within 800 ms | Bottom 0/560, lower patty 130/520, middle 250/600, upper patty 430/520, top 540/580 (start/fall in ms) | cubic-bezier(.4,0,.55,.8), press 240 ms | Five layers, five shades, ground shadow | Stacked burger | Button | Same timing | Off |
+| Kline's | Steak knife lands | Same | After the stack, at 1320 ms | 420 ms, slit 120 ms, settle 420 ms | cubic-bezier(.5,0,.7,.75) | Knife, slit, whole stack at 97% | Knife in the bun | With the burger | Same | Off |
+| Palma | Pictures rise | `palma-cutz-studio/src` | Page load | 0.8 s, 70 ms apart | cubic-bezier(.2,.7,.2,1) | Gallery pictures | In place | None | Same | Off |
+| Palma | Scroll cue | Same | Page load | 2.2 s, six times (endless in the source) | As source | Line | Still | None | Same | Still |
+| Palma | Filter, zoom, full-screen view | Same | Choice, hover, open | 0.5 s, 0.9 s, 0.3 s | cubic-bezier(.2,.7,.2,1) | Gallery and dialog | Chosen picture | Choose again | Swipe between pictures | Instant change |
+| K Bar | Big type rises | `k-bar-cumberland/src` | Page load | 700 ms, 80 + 110 ms per line | cubic-bezier(.2,.8,.2,1) | Three lines, form | In place | None | Same | Off |
+| K Bar | Order ticket arrives | Same (was the burger photo) | Page load | 900 ms after 120 ms | cubic-bezier(.2,.8,.2,1) | Ticket | In place | None | Same | Off |
+| K Bar | Rubber stamp | Same | Button | 700 ms from −40° and 130% | cubic-bezier(.2,.8,.2,1) | Stamp | Rests at −12° | Stamp again | Same | Appears stamped |
+| K Bar | Moving strip | Same | Always, 60 s a round | 60 s | Linear | Text | Runs | Pause button; also stops on hover and off screen | Same | Still |
+| Village | Hand-drawn map settles | `village-store-diner/src` | Page load | 1.6 s from 103% | cubic-bezier(.22,1,.36,1) | SVG map | In place | None | Same | Off |
+| Village | Text rises | Same | Page load | 0.9 s, 12 px | Same | Text | In place | None | Same | Off |
+| Village | Menu search | `src/pages/menu.astro` | Typing | Instant | None | List | Matching dishes | Clear button | Search stays under the header | Same |
+| Studio | Metal wordmark lights up | New: `src/scripts/metal.ts` | Fresh visit | Letters 300 ms, 30 ms apart; light settles by 2 s | Cubic ease out | WebGL surface | Lit from the left | None | Smaller surface | Picture of the same frame |
+| Studio | Light follows the pointer | New: `Hero.astro` | Mouse over the hero | Follows | Damped | Same | Returns to rest | None | Not used on touch | Not used |
+| Studio | Slanted opening | New: `src/scripts/wipe.ts` | Hero entrance, choosing a project | 700 ms after 150 ms; 460 ms in the list | Cubic ease out | Seven 34° crops of one picture | Whole picture | Choose again | Same | Instant change |
+| Studio | Preview to project page | New: browser view transition | Opening a project | 420 ms | As CSS | The project picture | Project page | None | Same | Plain page change |
+
+The car light, the tint, the wheel, the burger, the stamp and the menu search use the timing of the original code. Pictures that could not be cleared were replaced, as listed in [assets.md](assets.md).

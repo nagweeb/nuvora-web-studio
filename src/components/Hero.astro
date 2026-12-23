@@ -1,0 +1,218 @@
+---
+import { getImage } from 'astro:assets';
+import metalPoster from '../assets/brand/wordmark-metal.png';
+import surface from '../assets/brand/wordmark-surface.png';
+import surfaceSmall from '../assets/brand/wordmark-surface-small.png';
+import { site } from '../config/site';
+import { projects } from '../data/projects';
+import { withBase } from '../lib/url';
+import LightScene from './LightScene.astro';
+
+const first = projects[0]!;
+const word = await getImage({ src: metalPoster, widths: [640, 960, 1400, 2000, 2400], width: 1400, format: 'webp', quality: 84 });
+const map = (await getImage({ src: surface, format: 'webp', quality: 100 })).src;
+const mapSmall = (await getImage({ src: surfaceSmall, format: 'webp', quality: 100 })).src;
+---
+<section class="hero" data-hero>
+  <script is:inline>
+    // Only a fresh visit gets the entrance. Coming back, or arriving at a section, everything is simply lit.
+    {
+      const root = document.documentElement;
+      let inside = false;
+      try { inside = new URL(document.referrer).origin === location.origin; } catch {}
+      const kind = performance.getEntriesByType('navigation')[0]?.type;
+      if (root.classList.contains('motion') && !inside && !location.hash && kind !== 'back_forward') {
+        root.classList.add('intro');
+        // Never wait for an effect: if it is not ready in time, the finished picture shows.
+        setTimeout(() => root.classList.contains('playing') || root.classList.remove('intro'), 2500);
+      }
+    }
+  </script>
+
+  <h1 class="word" translate="no" data-word data-map={map} data-map-small={mapSmall}>
+    <img src={word.src} srcset={word.srcSet.attribute} sizes="(min-width: 1880px) 1680px, 90vw" width="2400" height="557" alt={site.name} fetchpriority="high" />
+    <canvas aria-hidden="true"></canvas>
+  </h1>
+
+  <div class="who">
+    <p class="what">{site.descriptor}</p>
+    <p class="by">by {site.author}</p>
+    <p class="where">Based in {site.region}</p>
+  </div>
+
+  <figure class="show">
+    <div class="stage" data-crops><LightScene eager /></div>
+    <figcaption>
+      <span class="num">{first.number} / 0{projects.length}</span>
+      <a class="link title" href={withBase(`work/${first.slug}/`)}>{first.name}</a>
+      <button type="button" class="link replay js-only" data-replay>Replay</button>
+    </figcaption>
+  </figure>
+
+  <div class="pitch">
+    <p>I build websites that let people try things. Spin a wheel, compare window tint, or find breakfast before the drive over.</p>
+    <div class="actions">
+      <a class="button solid" href="#work">Explore all 7 concepts</a>
+      <a class="button" href="#contact">Start a project</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { show } from '../scripts/light';
+  import { metal, rested, type MetalFrame } from '../scripts/metal';
+  import { moving, onMotion } from '../scripts/prefs';
+  import { wipe } from '../scripts/wipe';
+
+  const root = document.documentElement;
+  const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+  const word = hero.querySelector<HTMLElement>('[data-word]')!;
+  const crops = hero.querySelector<HTMLElement>('[data-crops]')!;
+  const scene = crops.querySelector<HTMLElement>('[data-scene]')!;
+  const replay = hero.querySelector<HTMLButtonElement>('[data-replay]')!;
+  const lighting = show(scene, () => root.classList.remove('intro', 'playing'));
+
+  const out = (t: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+  const REST = rested.lamp;
+
+  /** 0 to 450ms: letters rise 18px through the baseline, 30ms apart. The softbox arrives from the right and settles on the N. */
+  const entrance = (ms: number): MetalFrame => ({
+    rise: rested.rise.map((_, i) => out((ms - i * 30) / 300)),
+    lamp: 5.1 + (REST - 5.1) * out((ms - 60) / 1900),
+    power: 1.55 - 0.55 * out((ms - 500) / 1500),
+    level: 0.25 + 0.75 * out((ms - 300) / 1500),
+    tilt: 0,
+    on: out((ms - 620) / 420),
+  });
+
+  async function start() {
+    const small = innerWidth < 700;
+    // Both light engines load side by side, so the wordmark and the car are lit in one take.
+    const [face] = await Promise.all([
+      metal(word.querySelector('canvas')!, (small ? word.dataset.mapSmall : word.dataset.map)!),
+      root.classList.contains('intro') ? lighting.prepare().catch(() => {}) : null,
+    ]);
+    let frame = 0;
+    let aim = REST;
+    let lamp = REST;
+    let seen = true;
+    const settle = () => {
+      frame = 0;
+      lamp += (aim - lamp) * 0.085;
+      if (Math.abs(aim - lamp) < 0.002) lamp = aim;
+      face.draw({ ...rested, lamp, tilt: (REST - lamp) * 0.05 });
+      if (lamp !== aim && seen && moving()) frame = requestAnimationFrame(settle);
+    };
+    const wake = () => (frame ||= requestAnimationFrame(settle));
+    new IntersectionObserver(([entry]) => (seen = entry!.isIntersecting)).observe(word);
+
+    if (root.classList.contains('intro')) {
+      root.classList.add('playing');
+      let began = 0;
+      wipe(crops, 700, 150);
+      setTimeout(() => lighting.play().catch(() => root.classList.remove('intro', 'playing')), 350);
+      await new Promise<void>((done) => {
+        const step = (now: number) => {
+          began ||= now;
+          const ms = now - began;
+          face.draw(ms > 2000 || !moving() ? rested : entrance(ms));
+          word.dataset.live = '';
+          if (ms > 2000 || !moving()) done();
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    } else {
+      face.draw(rested);
+      word.dataset.live = '';
+    }
+
+    // The light follows the pointer along the metal.
+    if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      hero.addEventListener('pointermove', (event) => {
+        if (!moving()) return;
+        aim = REST + (event.clientX / innerWidth - 0.25) * 2.9;
+        wake();
+      }, { passive: true });
+      hero.addEventListener('pointerleave', () => { aim = REST; if (moving()) wake(); });
+    }
+    let width = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; wake(); } });
+    word.querySelector('canvas')!.addEventListener('webglcontextlost', () => delete word.dataset.live);
+  }
+
+  // Turned off, the page keeps its photograph of the same frame.
+  let ready = false;
+  const begin = () => {
+    replay.hidden = !moving();
+    if (!moving() || ready) return;
+    ready = true;
+    start().catch(() => root.classList.remove('intro', 'playing'));
+  };
+  begin();
+  onMotion((on) => {
+    if (!on) lighting.stop();
+    begin();
+  });
+  replay.addEventListener('click', () => lighting.play().catch(() => (replay.hidden = true)));
+</script>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gap);
+    padding-inline: var(--edge);
+  }
+  :where(.hero) > * { grid-column: 1 / -1; }
+  /* The picture has a 1% margin around the letters. Pulling it out lines the N up with the text below. */
+  .word { position: relative; aspect-ratio: 2400 / 557; margin-inline: -1.02%; }
+  .word img, .word canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .word canvas { opacity: 0; }
+  .word[data-live] canvas { opacity: 1; }
+  .word[data-live] img, :global(.intro) .word img { opacity: 0; }
+
+  .what { font-size: clamp(1.375rem, 1.15rem + 1vw, 1.875rem); font-weight: 600; letter-spacing: -0.028em; line-height: 1.12; text-wrap: balance; }
+  .by { margin-top: 8px; font-size: 1.1875rem; color: var(--silver); }
+  .where { color: var(--muted); }
+
+  .show { position: relative; }
+  .stage { position: relative; overflow: hidden; mix-blend-mode: lighten; }
+  figcaption { display: flex; align-items: center; gap: 0 18px; padding-top: 4px; }
+  figcaption .num { color: var(--muted); }
+  .title { font-weight: 560; white-space: nowrap; }
+  figcaption .num { white-space: nowrap; }
+  @media (max-width: 359px) { figcaption { gap: 10px !important; font-size: 0.9375rem; } }
+  .replay { margin-left: auto; padding: 0; border: 0; background: none; color: var(--titanium); text-decoration: underline; }
+  .pitch p { color: var(--titanium); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+
+  @media (max-width: 899px) {
+    .hero { row-gap: 0; padding-top: 10px; }
+    .who { margin-top: 12px; }
+    .where { display: inline-block; }
+    .show { margin: 20px calc(var(--edge) * -1) 0; }
+    .stage { aspect-ratio: 1 / 0.7; max-height: 62svh; width: 100%; }
+    figcaption { padding-inline: var(--edge); }
+    .pitch { margin-top: 12px; }
+    .actions .button { flex: 1 1 auto; }
+  }
+  @media (max-width: 899px) and (min-aspect-ratio: 1/1) { .stage { aspect-ratio: 2 / 1; max-height: 78svh; } }
+  /* A phone held sideways: a smaller name, so the car starts on the first screen. */
+  @media (max-width: 899px) and (max-height: 480px) { .word { width: 58%; } .who { position: absolute; right: var(--edge); top: calc(var(--header) + 10px); width: 32%; } }
+
+  @media (min-width: 900px) {
+    .hero {
+      min-height: min(calc(100svh - var(--header)), 1180px);
+      grid-template-rows: auto auto 1fr;
+      padding-bottom: 14px;
+    }
+    .word { margin-bottom: clamp(10px, 1.6svh, 22px); }
+    .who { grid-column: 1 / 5; grid-row: 2; padding-top: 2px; }
+    .show { grid-column: 5 / -1; grid-row: 2 / 4; display: flex; flex-direction: column; margin-right: calc(var(--edge) * -1); }
+    .stage { flex: 1; height: auto; min-height: 340px; mask-image: linear-gradient(90deg, transparent, #000 22%); }
+    figcaption { padding-right: var(--edge); }
+    .pitch { grid-column: 1 / 5; grid-row: 3; align-self: end; padding: 26px 0 52px; }
+    .pitch p { max-width: 34ch; }
+  }
+</style>

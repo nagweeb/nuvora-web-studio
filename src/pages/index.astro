@@ -1,0 +1,30 @@
+---
+import About from '../components/About.astro';
+import Contact from '../components/Contact.astro';
+import Hero from '../components/Hero.astro';
+import Offer from '../components/Offer.astro';
+import Work from '../components/Work.astro';
+import { site } from '../config/site';
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/url';
+// Only facts that are true today. There is no address or phone, so this is an organization and not a local business listing.
+const home = new URL(withBase(''), Astro.site).href;
+const facts = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': `${home}#website`, url: home, name: site.name, description: site.description, inLanguage: 'en', publisher: { '@id': `${home}#studio` } },
+    {
+      '@type': 'Organization', '@id': `${home}#studio`, name: site.name, url: home, logo: new URL(withBase('apple-touch-icon.png'), Astro.site).href,
+      description: site.descriptor, founder: { '@type': 'Person', name: site.author }, areaServed: { '@type': 'State', name: site.region },
+    },
+  ],
+};
+---
+<Base title={site.title} description={site.description} home>
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(facts).replace(/</g, '\\u003c')} />
+  <Hero />
+  <Work />
+  <About />
+  <Offer />
+  <Contact />
+</Base>

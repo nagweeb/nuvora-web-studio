@@ -1,0 +1,37 @@
+---
+import { Image } from 'astro:assets';
+import metal from '../assets/brand/n-small.png';
+import { site } from '../config/site';
+import { withBase } from '../lib/url';
+---
+<footer class="footer wrap">
+  <div class="lockup">
+    <Image src={metal} alt="" width={72} height={72} densities={[1, 2]} format="webp" quality={88} />
+    <p><strong>{site.name}</strong><span>by {site.author}</span><span>{site.region}</span></p>
+  </div>
+  <ul>
+    <li><a class="link" href={withBase('#work')}>All work</a></li>
+    <li><a class="link" href={withBase('#contact')}>Contact</a></li>
+    <li><a class="link" href={withBase('privacy/')}>Privacy</a></li>
+    <li><a class="link" href={withBase('terms/')}>Terms</a></li>
+    <li><a class="link" href="#top">Back to top</a></li>
+  </ul>
+  <p class="note">
+    The seven featured sites are independent design concepts. I made them on my own, and none was commissioned or endorsed by the business it shows. Names and marks belong to their owners.
+  </p>
+</footer>
+<style>
+  .footer { display: grid; gap: 28px var(--gap); padding-block: clamp(40px, 5vw, 72px); border-top: 1px solid var(--rule); }
+  .lockup { display: flex; align-items: center; gap: 18px; }
+  .lockup img { width: 72px; height: 72px; }
+  .lockup p { display: grid; line-height: 1.35; }
+  .lockup strong { font-size: 1.375rem; font-weight: 640; letter-spacing: -0.025em; }
+  .lockup span { color: var(--titanium); }
+  ul { display: flex; flex-wrap: wrap; gap: 0 26px; }
+  .note { max-width: 62ch; color: var(--muted); font-size: 0.9375rem; }
+  @media (min-width: 900px) {
+    .footer { grid-template-columns: 5fr 7fr; }
+    ul { justify-content: end; align-items: center; }
+    .note { grid-column: 2; justify-self: end; }
+  }
+</style>

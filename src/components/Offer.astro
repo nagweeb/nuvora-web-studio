@@ -1,0 +1,47 @@
+---
+const asks = [
+  { title: 'A new website', text: 'For a business that has none, or only a social page. Menu, hours, prices, directions and a way to get in touch, on a page that works on a phone first.' },
+  { title: 'A redesign', text: 'For a site that is slow, dated or hard to use on a phone. I keep what already works and rebuild the rest.' },
+  { title: 'One custom interaction', text: 'A size picker, a before and after, a menu search, a product you can turn. Added to the site you already have.' },
+];
+const steps = [
+  { title: 'We talk about the business', text: 'Who comes in, what they ask first, and what you wish the website did.' },
+  { title: 'You see a design', text: 'A working preview on your own phone. You tell me what is wrong with it, and I fix it.' },
+  { title: 'We launch', text: 'I put it on your domain, check it on real phones, and show you how to change the things that change.' },
+];
+---
+<section class="offer wrap" aria-labelledby="offer-title">
+  <h2 class="head" id="offer-title">What you can ask me&nbsp;for</h2>
+  <dl>
+    {asks.map(({ title, text }) => <div><dt>{title}</dt><dd>{text}</dd></div>)}
+  </dl>
+  <div class="how">
+    <h3>How it goes</h3>
+    <ol>
+      {steps.map(({ title, text }, i) => <li><span class="num" aria-hidden="true">{i + 1}</span><p><strong>{title}</strong>{text}</p></li>)}
+    </ol>
+    <p class="demo">Not sure yet? <a href="#contact" data-demo>Ask about a free homepage demo</a>.</p>
+  </div>
+</section>
+<style>
+  .offer { padding-top: var(--chapter); }
+  dl { margin-top: clamp(28px, 4vw, 60px); }
+  dl > div { padding: 22px 0 26px; border-top: 1px solid var(--rule); }
+  dt { font-size: var(--t-title); font-weight: 620; letter-spacing: -0.034em; line-height: 1.08; }
+  dd { max-width: 52ch; margin-top: 10px; color: var(--titanium); }
+  .how { margin-top: clamp(20px, 3vw, 44px); padding-top: 30px; border-top: 1px solid var(--rule); }
+  h3 { font-size: 1.375rem; }
+  ol { display: grid; gap: 22px var(--gap); margin-top: 24px; }
+  li { display: grid; grid-template-columns: 2.2em 1fr; }
+  li .num { padding-top: 0.2em; color: var(--muted); }
+  li p { color: var(--titanium); }
+  strong { display: block; color: var(--silver); font-weight: 580; }
+  .demo { margin-top: 34px; }
+  .demo a { padding-block: 10px; }
+  @media (min-width: 900px) {
+    dl > div { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); align-items: baseline; }
+    dt { grid-column: 1 / 6; }
+    dd { grid-column: 6 / -1; margin: 0; }
+    ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+</style>

@@ -1,0 +1,94 @@
+---
+import { Image } from 'astro:assets';
+import metal from '../assets/brand/n-small.png';
+import { projects } from '../data/projects';
+import { withBase } from '../lib/url';
+import MotionToggle from './MotionToggle.astro';
+interface Props { home?: boolean }
+const { home = false } = Astro.props;
+const links = [
+  { href: withBase('#work'), label: 'Work' },
+  { href: withBase('#about'), label: 'About' },
+];
+---
+<header class="header">
+  <a class="mark" href={withBase()} aria-label="Nuvora Web Studio home">
+    <Image src={metal} alt="" width={34} height={34} densities={[1, 2, 3]} loading="eager" format="webp" quality={88} />
+    <span aria-hidden="true">{home ? 'Studio' : <>Nuvora <i>Web Studio</i></>}</span>
+  </a>
+  <nav class="bar" aria-label="Main">
+    <MotionToggle />
+    {links.map(({ href, label }) => <a class="plain" href={href}>{label}</a>)}
+    <a class="cta" href={withBase('#contact')}>Start a project</a>
+  </nav>
+  <button type="button" class="open js-only" aria-haspopup="dialog" aria-controls="menu" data-menu-open>Menu</button>
+</header>
+
+<dialog id="menu" class="menu" aria-label="Menu">
+  <div class="top">
+    <span class="mark"><Image src={metal} alt="" width={34} height={34} densities={[1, 2]} format="webp" quality={88} /><span>Nuvora <i>Web Studio</i></span></span>
+    <button type="button" class="open" data-menu-close>Close</button>
+  </div>
+  <nav aria-label="Menu">
+    <ul class="big">
+      {links.map(({ href, label }) => <li><a href={href}>{label}</a></li>)}
+      <li><a href={withBase('#contact')}>Start a project</a></li>
+    </ul>
+    <ol class="all">
+      {projects.map((project) => <li><a href={withBase(`work/${project.slug}/`)}><span class="num">{project.number}</span>{project.name}</a></li>)}
+    </ol>
+  </nav>
+  <MotionToggle />
+</dialog>
+
+<script>
+  const menu = document.querySelector<HTMLDialogElement>('#menu')!;
+  // A native dialog handles focus, Escape and the way back. The page is only locked while it is open.
+  document.querySelector('[data-menu-open]')!.addEventListener('click', () => menu.showModal());
+  document.querySelector('[data-menu-close]')!.addEventListener('click', () => menu.close());
+  menu.addEventListener('click', (event) => {
+    if ((event.target as Element).closest('a')) menu.close();
+  });
+  matchMedia('(min-width: 800px)').addEventListener('change', (event) => event.matches && menu.close());
+  addEventListener('pagehide', () => menu.close());
+</script>
+
+<style>
+  .header {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between;
+    height: var(--header); padding-inline: var(--edge);
+    background: var(--obsidian);
+  }
+  .mark { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; letter-spacing: -0.015em; text-decoration: none; }
+  .mark img { width: 34px; height: 34px; }
+  .mark i { font-style: normal; font-weight: 450; color: var(--muted); }
+  .bar { display: flex; align-items: center; gap: clamp(18px, 2.4vw, 36px); font-size: 1rem; }
+  .bar a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  .plain { color: var(--titanium); transition: color 0.2s; }
+  .cta { padding-inline: 1.1em; border: 1px solid var(--rule-strong); border-radius: 3px; font-weight: 540; transition: border-color 0.2s; }
+  @media (hover: hover) { .plain:hover { color: var(--silver); } .cta:hover { border-color: var(--silver); } }
+  .open {
+    display: none; min-height: 44px; padding: 0 1.1em; border: 1px solid var(--rule-strong); border-radius: 3px; background: none; font-size: 1rem; font-weight: 540;
+  }
+  .menu {
+    width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0 var(--gutter) max(24px, env(safe-area-inset-bottom));
+    border: 0; background: var(--obsidian); color: var(--silver); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .menu .top { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; height: var(--header); background: var(--obsidian); }
+  .menu .open { display: block; }
+  .menu a { text-decoration: none; }
+  .big { padding-block: 20px 22px; border-bottom: 1px solid var(--rule); }
+  .big a { display: flex; align-items: center; min-height: 58px; font-size: 2rem; font-weight: 620; letter-spacing: -0.03em; }
+  .all { padding-block: 14px; }
+  .all a { display: flex; align-items: center; gap: 14px; min-height: 46px; color: var(--titanium); }
+  .all .num { color: var(--muted); }
+  .menu[open] { animation: menu 0.28s var(--out); }
+  @keyframes menu { from { opacity: 0; transform: translateY(-10px); } }
+  @media (max-width: 799px) {
+    .bar { display: none; }
+    .header .open { display: block; }
+    :global(.no-js) .header { height: auto; min-height: var(--header); flex-wrap: wrap; }
+    :global(.no-js) .bar { display: flex; padding-bottom: 8px; }
+  }
+</style>

@@ -1,0 +1,470 @@
+{
+ "categories": [
+  {
+   "id": "breakfast",
+   "label": "Breakfast"
+  },
+  {
+   "id": "omelets",
+   "label": "Omelets"
+  },
+  {
+   "id": "deli",
+   "label": "Deli sandwiches"
+  },
+  {
+   "id": "hot",
+   "label": "Hot sandwiches & burgers"
+  },
+  {
+   "id": "subs",
+   "label": "Subs"
+  },
+  {
+   "id": "chicken",
+   "label": "Fried chicken"
+  },
+  {
+   "id": "platters",
+   "label": "Platters"
+  },
+  {
+   "id": "pizza",
+   "label": "Pizza"
+  },
+  {
+   "id": "soups",
+   "label": "Soups & salads"
+  },
+  {
+   "id": "sides",
+   "label": "Sides"
+  },
+  {
+   "id": "drinks",
+   "label": "Coffee & dessert"
+  }
+ ],
+ "items": [
+  {
+   "name": "Two eggs & choice of meat",
+   "text": "Two eggs your way with bacon, ham, sausage or scrapple",
+   "category": "breakfast"
+  },
+  {
+   "name": "Big platter",
+   "text": "The full plate, for when lunch is a long way off",
+   "category": "breakfast"
+  },
+  {
+   "name": "Biscuits & gravy",
+   "text": "Warm biscuits under creamy gravy",
+   "category": "breakfast"
+  },
+  {
+   "name": "Breakfast sandwich",
+   "text": "Ham, egg and cheese",
+   "category": "breakfast"
+  },
+  {
+   "name": "French toast",
+   "text": "Three slices",
+   "category": "breakfast"
+  },
+  {
+   "name": "Pancakes",
+   "text": "A stack of three",
+   "category": "breakfast"
+  },
+  {
+   "name": "Scrapple",
+   "text": "Two slices",
+   "category": "breakfast"
+  },
+  {
+   "name": "Bacon",
+   "text": "Three slices",
+   "category": "breakfast"
+  },
+  {
+   "name": "Diced potatoes",
+   "text": "",
+   "category": "breakfast"
+  },
+  {
+   "name": "Western omelet",
+   "text": "Ham, bell pepper and onion",
+   "category": "omelets"
+  },
+  {
+   "name": "Meat omelet",
+   "text": "",
+   "category": "omelets"
+  },
+  {
+   "name": "Cheese omelet",
+   "text": "",
+   "category": "omelets"
+  },
+  {
+   "name": "Veggie omelet",
+   "text": "",
+   "category": "omelets"
+  },
+  {
+   "name": "Club",
+   "text": "Deli meats, bacon, cheese, lettuce, tomato and onion",
+   "category": "deli"
+  },
+  {
+   "name": "Turkey",
+   "text": "",
+   "category": "deli"
+  },
+  {
+   "name": "Roast beef",
+   "text": "",
+   "category": "deli"
+  },
+  {
+   "name": "Ham & cheese",
+   "text": "",
+   "category": "deli"
+  },
+  {
+   "name": "Chicken salad",
+   "text": "On white bread with lettuce and tomato",
+   "category": "deli"
+  },
+  {
+   "name": "Shrimp salad",
+   "text": "",
+   "category": "deli"
+  },
+  {
+   "name": "Tuna salad",
+   "text": "",
+   "category": "deli"
+  },
+  {
+   "name": "Egg salad",
+   "text": "",
+   "category": "deli"
+  },
+  {
+   "name": "Bologna & cheese",
+   "text": "",
+   "category": "deli"
+  },
+  {
+   "name": "Village burger",
+   "text": "The house burger",
+   "category": "hot"
+  },
+  {
+   "name": "Bacon cheeseburger",
+   "text": "Beef patty, bacon and melted cheese on a bun",
+   "category": "hot"
+  },
+  {
+   "name": "Cheeseburger",
+   "text": "",
+   "category": "hot"
+  },
+  {
+   "name": "Bacon Swiss burger",
+   "text": "",
+   "category": "hot"
+  },
+  {
+   "name": "Hamburger",
+   "text": "",
+   "category": "hot"
+  },
+  {
+   "name": "Reuben",
+   "text": "Corned beef and sauerkraut on grilled bread",
+   "category": "hot"
+  },
+  {
+   "name": "Maryland crab cake",
+   "text": "Homemade, served hot as a sandwich",
+   "category": "hot"
+  },
+  {
+   "name": "Chicken cordon bleu",
+   "text": "Breaded chicken, deli ham, Swiss and honey mustard on a roll",
+   "category": "hot"
+  },
+  {
+   "name": "Grilled chicken breast",
+   "text": "",
+   "category": "hot"
+  },
+  {
+   "name": "Pulled pork",
+   "text": "",
+   "category": "hot"
+  },
+  {
+   "name": "Fish fillet",
+   "text": "",
+   "category": "hot"
+  },
+  {
+   "name": "BLT",
+   "text": "On toasted bread",
+   "category": "hot"
+  },
+  {
+   "name": "Grilled cheese",
+   "text": "",
+   "category": "hot"
+  },
+  {
+   "name": "Jumbo hot dog",
+   "text": "Ask for chili and cheese",
+   "category": "hot"
+  },
+  {
+   "name": "Steak & cheese",
+   "text": "Chopped steak, melted cheese, lettuce and tomato",
+   "category": "subs"
+  },
+  {
+   "name": "Chicken Philly",
+   "text": "Chopped chicken, melted cheese, lettuce and tomato",
+   "category": "subs"
+  },
+  {
+   "name": "Cheeseburger sub",
+   "text": "Two patties, American cheese, lettuce and tomato",
+   "category": "subs"
+  },
+  {
+   "name": "Hamburger sub",
+   "text": "",
+   "category": "subs"
+  },
+  {
+   "name": "Cold cut",
+   "text": "Assorted cold cuts, lettuce, tomato and onion",
+   "category": "subs"
+  },
+  {
+   "name": "Club sub",
+   "text": "Ham, bacon, white cheese, lettuce, tomato and onion",
+   "category": "subs"
+  },
+  {
+   "name": "Chicken parmesan",
+   "text": "",
+   "category": "subs"
+  },
+  {
+   "name": "Meatball",
+   "text": "With marinara",
+   "category": "subs"
+  },
+  {
+   "name": "Roast beef sub",
+   "text": "",
+   "category": "subs"
+  },
+  {
+   "name": "Turkey sub",
+   "text": "",
+   "category": "subs"
+  },
+  {
+   "name": "Ham & cheese sub",
+   "text": "",
+   "category": "subs"
+  },
+  {
+   "name": "Tuna sub",
+   "text": "",
+   "category": "subs"
+  },
+  {
+   "name": "Shrimp salad sub",
+   "text": "",
+   "category": "subs"
+  },
+  {
+   "name": "Fish sub",
+   "text": "",
+   "category": "subs"
+  },
+  {
+   "name": "Two piece",
+   "text": "",
+   "category": "chicken"
+  },
+  {
+   "name": "Four piece",
+   "text": "",
+   "category": "chicken"
+  },
+  {
+   "name": "Eight piece",
+   "text": "",
+   "category": "chicken"
+  },
+  {
+   "name": "Twelve piece",
+   "text": "",
+   "category": "chicken"
+  },
+  {
+   "name": "Wing",
+   "text": "",
+   "category": "chicken"
+  },
+  {
+   "name": "Leg",
+   "text": "",
+   "category": "chicken"
+  },
+  {
+   "name": "Thigh",
+   "text": "",
+   "category": "chicken"
+  },
+  {
+   "name": "Breast",
+   "text": "",
+   "category": "chicken"
+  },
+  {
+   "name": "Hot roast beef with fries",
+   "text": "Roast beef over bread with brown gravy",
+   "category": "platters"
+  },
+  {
+   "name": "Hot turkey with fries",
+   "text": "",
+   "category": "platters"
+  },
+  {
+   "name": "Shrimp basket with fries",
+   "text": "",
+   "category": "platters"
+  },
+  {
+   "name": "Two piece fried chicken",
+   "text": "With two sides",
+   "category": "platters"
+  },
+  {
+   "name": "Chicken tenders with fries",
+   "text": "",
+   "category": "platters"
+  },
+  {
+   "name": "Hamburger steak with fries",
+   "text": "",
+   "category": "platters"
+  },
+  {
+   "name": "Shepherd’s pie",
+   "text": "Ground meat, mashed potatoes and shredded cheese",
+   "category": "platters"
+  },
+  {
+   "name": "Cheese pizza",
+   "text": "",
+   "category": "pizza"
+  },
+  {
+   "name": "Pepperoni pizza",
+   "text": "",
+   "category": "pizza"
+  },
+  {
+   "name": "Soup of the day",
+   "text": "Homemade. Maryland crab, ham and bean, chicken noodle and others take turns",
+   "category": "soups"
+  },
+  {
+   "name": "Chef salad",
+   "text": "Iceberg, cheddar, bacon, tomato and hard-boiled egg",
+   "category": "soups"
+  },
+  {
+   "name": "Onion rings",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "French fries",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Curly fries",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Tater tots",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Breaded mushrooms",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Mozzarella sticks",
+   "text": "With marinara",
+   "category": "sides"
+  },
+  {
+   "name": "Chicken tenders",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Wing dings",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Mashed potatoes",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Green beans",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Coleslaw",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Potato salad",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Macaroni salad",
+   "text": "",
+   "category": "sides"
+  },
+  {
+   "name": "Hot coffee",
+   "text": "",
+   "category": "drinks"
+  },
+  {
+   "name": "Pumpkin pie",
+   "text": "By the slice, in season",
+   "category": "drinks"
+  }
+ ]
+}

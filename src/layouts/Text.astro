@@ -1,0 +1,24 @@
+---
+import { withBase } from '../lib/url';
+import Base from './Base.astro';
+/** A plain page of writing: privacy and terms. */
+interface Props { title: string; description: string; heading: string; lead: string }
+const { title, description, heading, lead } = Astro.props;
+---
+<Base title={title} description={description}>
+  <article class="wrap">
+    <h1 class="head">{heading}</h1>
+    <p class="lead">{lead}</p>
+    <slot />
+    <p class="date">Last updated December 22, 2026.</p>
+    <a class="link" href={withBase('#contact')}>Back to the contact section</a>
+  </article>
+</Base>
+<style>
+  article { padding-block: clamp(40px, 6vw, 96px) var(--chapter); }
+  article > :global(:not(h1)) { max-width: 64ch; }
+  .lead { margin-top: 20px; font-size: var(--t-lead); line-height: 1.38; }
+  article > :global(h2) { margin-top: 48px; font-size: 1.5rem; letter-spacing: -0.02em; }
+  article > :global(h2 + p), article > :global(h2 ~ p:not(.date)) { margin-top: 12px; color: var(--titanium); }
+  .date { margin: 48px 0 12px; color: var(--muted); }
+</style>

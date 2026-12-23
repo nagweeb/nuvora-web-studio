@@ -1,0 +1,27 @@
+---
+import { projects } from '../data/projects';
+import Base from '../layouts/Base.astro';
+import { withBase } from '../lib/url';
+---
+<Base title="Page not found | Nuvora Web Studio" description="This page does not exist. Pick one of the seven concepts instead." noindex>
+  <section class="lost wrap">
+    <div>
+      <h1 class="head">Nothing is parked here.</h1>
+      <p>The address may have a typo, or the page has moved. Everything I have made is one tap away.</p>
+      <a class="button solid" href={withBase('')}>Go to the homepage</a>
+    </div>
+    <ul>
+      {projects.map(({ slug, number, name }) => <li><a href={withBase(`work/${slug}/`)}><span class="num">{number}</span>{name}</a></li>)}
+    </ul>
+  </section>
+</Base>
+<style>
+  .lost { display: grid; gap: 48px var(--gap); padding-block: clamp(48px, 8vw, 128px) var(--chapter); }
+  p { max-width: 38ch; margin: 22px 0 28px; color: var(--titanium); font-size: var(--t-lead); line-height: 1.38; }
+  li { border-top: 1px solid var(--rule); }
+  li:last-child { border-bottom: 1px solid var(--rule); }
+  li a { display: flex; align-items: baseline; gap: 20px; padding: 15px 0; font-size: 1.25rem; font-weight: 560; text-decoration: none; }
+  .num { color: var(--muted); font-weight: 400; }
+  @media (hover: hover) { li a:hover { text-decoration: underline; } }
+  @media (min-width: 900px) { .lost { grid-template-columns: 6fr 5fr; justify-content: space-between; } }
+</style>

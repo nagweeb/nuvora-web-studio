@@ -1,0 +1,167 @@
+---
+/** The Village Store & Diner: my drawn map settles once, then a menu search that stays in reach. */
+import '@fontsource/libre-caslon-display/latin-400.css';
+import '@fontsource/libre-caslon-text/latin-400.css';
+import '@fontsource/libre-caslon-text/latin-400-italic.css';
+import Choice from '../components/Choice.astro';
+import { mark } from '../data/village-mark.json';
+import menu from '../data/village-menu.json';
+const fields = [
+  { id: 'a', d: 'M34 72 252 60 240 208 30 232Z', rot: -6, gap: 9 }, { id: 'b', d: 'M432 34 490 30 470 152 424 146Z', rot: 78, gap: 9 },
+  { id: 'c', d: 'M548 40 622 44 622 226 520 222Z', rot: 12, gap: 11 }, { id: 'd', d: 'M30 362 238 350 228 396 150 440 34 436Z', rot: 32, gap: 10 },
+  { id: 'e', d: 'M372 402 448 406 420 534 344 530Z', rot: -22, gap: 9 }, { id: 'f', d: 'M500 410 622 416 622 536 456 536Z', rot: 64, gap: 11 },
+];
+const lines = (gap: number) => Array.from({ length: Math.ceil(900 / gap) }, (_, i) => `M-450 ${-450 + i * gap}H450`).join('');
+const middle = (d: string, odd: number) => { const n = d.match(/\d+/g)!.map(Number).filter((_, i) => i % 2 === odd); return n.reduce((a, b) => a + b) / n.length; };
+/** Part of the full menu: enough to need a search, short enough to scroll past. */
+const courses = menu.categories.filter(({ id }) => ['breakfast', 'hot', 'chicken', 'platters', 'soups', 'drinks'].includes(id)).map((course) => ({ ...course, items: menu.items.filter((item) => item.category === course.id).slice(0, 6) }));
+const store = [
+  ['Local honey', 'Raw, from Honey View Farm in Keymar'], ['Eggs', 'Brown eggs by the carton, some weeks duck or quail'], ['Cheddar', 'Horseradish and mustard, ghost pepper, Chesapeake Bay'],
+  ['Milk and juice', 'Cold, in the big cooler'], ['Deli case', 'Subs, salads and desserts, made and wrapped'], ['Hot coffee', 'By the cup'],
+  ['Ice cream', 'From the freezer case'], ['Propane', 'Tank exchange out front'], ['Hats and gloves', 'When the weather turns'],
+];
+---
+<div class="village" data-village>
+  <section class="open" data-vt aria-labelledby="corner-title">
+    <h2 id="corner-title">Breakfast, honey and propane, all on one corner</h2>
+    <div class="map"><div class="settle">
+      <svg viewBox="0 0 640 560" role="img" aria-labelledby="map-title">
+        <title id="map-title">Drawn map of the Keymar crossroads. The diner is on the northeast corner of Route 194 and Middleburg Road.</title>
+        <defs>{fields.map((f) => <clipPath id={`f-${f.id}`}><path d={f.d} /></clipPath>)}</defs>
+        <g class="fields">{fields.map((f) => <g clip-path={`url(#f-${f.id})`}><path transform={`translate(${middle(f.d, 0)} ${middle(f.d, 1)}) rotate(${f.rot})`} d={lines(f.gap)} /></g>)}</g>
+        <g class="creek"><path d="M-10 476C70 446 96 506 160 480S214 404 250 426 270 506 330 526 400 566 410 590" /><path d="M-10 484C70 454 98 514 164 487S216 412 246 433 266 513 326 533 392 572 402 594" /></g>
+        <g class="rail"><path d="M524 -10C504 120 478 220 482 300S452 480 402 580" /><path class="ties" d="M524 -10C504 120 478 220 482 300S452 480 402 580" /></g>
+        <g class="edge"><path d="M352 -10C344 110 326 200 320 278S292 450 268 580" /><path d="M-10 306C110 300 210 288 320 278S540 284 650 298" /></g>
+        <g class="road"><path d="M352 -10C344 110 326 200 320 278S292 450 268 580" /><path d="M-10 306C110 300 210 288 320 278S540 284 650 298" /></g>
+        <g class="shield"><rect x="316" y="104" width="52" height="28" /><text x="342" y="125" text-anchor="middle">194</text><rect x="196" y="280" width="40" height="28" /><text x="216" y="301" text-anchor="middle">77</text></g>
+        <path class="store" transform="translate(9 0)" d="M350 238 394 234 396 256 352 260Z" />
+        <g class="seal" transform="translate(9 0)"><path d="M347 203Q364 218 373 246 382 218 399 203Z" /><circle cx="373" cy="184" r="31" /><circle cx="373" cy="184" r="27" class="ring" /><g transform="translate(355 166) scale(.36)"><path d={mark} class="lamp" /></g></g>
+        <g class="towns"><text x="306" y="44" text-anchor="end">Taneytown</text><text x="256" y="540" text-anchor="end">Woodsboro</text><text x="24" y="284">Thurmont</text><text x="24" y="336">Detour</text><text x="628" y="332" text-anchor="end">Middleburg</text><text x="628" y="360" text-anchor="end">Union Bridge</text><text x="336" y="326" class="little">Middleburg Rd</text></g>
+        <g class="north"><path d="M596 64V24M596 22l-5 12h10Z" /><text x="596" y="84" text-anchor="middle">N</text></g>
+      </svg>
+    </div></div>
+  </section>
+
+  <section class="book" aria-labelledby="sides-title">
+    <h2 id="sides-title" class="sr">The diner and the store</h2>
+    <div class="reach">
+      <Choice name="side" legend="Side of the building" checked="diner" options={[{ value: 'diner', label: 'The diner' }, { value: 'store', label: 'The store' }]} class="sides" />
+      <div class="search js-only" data-search>
+        <label for="dish">Search the menu</label>
+        <input id="dish" type="search" placeholder="Try “breakfast”" autocomplete="off" spellcheck="false" />
+      </div>
+      <p class="count js-only" role="status" data-count></p>
+    </div>
+    <div data-side="diner">
+      {courses.map(({ label, items }) => (
+        <section class="course" data-course={label.toLowerCase()}>
+          <h3>{label}</h3>
+          <ul>{items.map(({ name, text }) => <li data-find={`${name} ${text ?? ''} ${label}`.toLowerCase()}><strong>{name}</strong>{text && <span>{text}</span>}</li>)}</ul>
+        </section>
+      ))}
+      <p class="none" data-none hidden>Nothing on the menu matches that. <button type="button" data-clear>Clear the search</button></p>
+    </div>
+    <div data-side="store">
+      <section class="course"><h3>On the shelves</h3><ul>{store.map(([name, text]) => <li><strong>{name}</strong><span>{text}</span></li>)}</ul></section>
+    </div>
+  </section>
+</div>
+<script>
+  const root = document.querySelector<HTMLElement>('[data-village]')!;
+  const dish = root.querySelector<HTMLInputElement>('#dish')!;
+  const count = root.querySelector('[data-count]')!;
+  const none = root.querySelector<HTMLElement>('[data-none]')!;
+  const sides = [...root.querySelectorAll<HTMLElement>('[data-side]')];
+  const inputs = [...root.querySelectorAll<HTMLInputElement>('input[name=side]')];
+  const courses = [...root.querySelectorAll<HTMLElement>('[data-course]')];
+  const book = root.querySelector<HTMLElement>('.book')!;
+  const plain = (text: string) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’']/g, '').trim();
+
+  const filter = () => {
+    const words = plain(dish.value).split(/\s+/).filter(Boolean);
+    let left = 0;
+    for (const course of courses) {
+      let any = 0;
+      for (const item of course.querySelectorAll<HTMLElement>('li')) {
+        item.hidden = !words.every((word) => plain(item.dataset.find!).includes(word));
+        if (!item.hidden) any++;
+      }
+      course.hidden = !any;
+      left += any;
+    }
+    none.hidden = left > 0;
+    count.textContent = `${left} ${left === 1 ? 'dish' : 'dishes'}`;
+    // A shorter list must not leave you looking at whatever follows it.
+    if (book.getBoundingClientRect().top < -40) book.scrollIntoView({ behavior: 'instant', block: 'start' });
+  };
+  const side = () => {
+    const now = inputs.find((input) => input.checked)!.value;
+    sides.forEach((part) => (part.hidden = part.dataset.side !== now));
+    root.querySelector<HTMLElement>('[data-search]')!.hidden = now !== 'diner';
+    if (now === 'diner') filter(); else count.textContent = 'In the same building';
+  };
+  dish.addEventListener('input', filter);
+  root.querySelector('[data-clear]')!.addEventListener('click', () => { dish.value = ''; filter(); dish.focus(); });
+  inputs.forEach((input) => input.addEventListener('change', side));
+  side();
+</script>
+<style>
+  .village { --forest: #183c2d; --cream: #f7f3e9; --parchment: #eee7d8; --espresso: #29251f; --gold: #b79a62; --ink: #5f574b; --serif: 'Libre Caslon Text', Georgia, serif; --ease: cubic-bezier(0.22, 1, 0.36, 1); --accent: var(--forest); background: var(--parchment); color: var(--espresso); }
+  .open { display: grid; background: var(--parchment); }
+  .open h2 { padding: clamp(32px, 5vw, 80px) var(--edge) 12px; font-family: 'Libre Caslon Display', Georgia, serif; font-size: clamp(2.5rem, 5.2vw, 5.25rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.02; color: var(--forest); animation: up 0.9s var(--ease) backwards; }
+  .map { overflow: hidden; }
+  .settle { animation: settle 1.6s var(--ease) backwards; }
+  @keyframes up { from { opacity: 0; transform: translateY(12px); } }
+  @keyframes settle { from { scale: 1.03; } }
+  svg { width: 100%; height: auto; }
+  svg :is(path, circle, rect) { fill: none; stroke: var(--espresso); stroke-width: 1.2; }
+  .fields path { stroke: var(--gold); stroke-width: 0.9; opacity: 0.6; }
+  .creek path { stroke: var(--forest); stroke-width: 1.1; opacity: 0.75; }
+  .rail .ties { stroke-width: 8; stroke-dasharray: 1.2 8; }
+  .edge path { stroke-width: 19; }
+  .road path { stroke: var(--cream); stroke-width: 16.5; }
+  .shield rect, svg .store { fill: var(--cream); }
+  text { font-family: var(--serif); fill: var(--espresso); }
+  .shield text { font-size: 18px; }
+  .towns text { font-size: 21px; paint-order: stroke; stroke: var(--parchment); stroke-width: 8px; stroke-linejoin: round; }
+  .towns .little { font-size: 18px; font-style: italic; fill: var(--ink); }
+  .seal circle:not(.ring), .seal > path { fill: var(--forest); stroke: none; }
+  .seal .ring { stroke: var(--gold); stroke-width: 1; }
+  .seal .lamp { fill: var(--cream); stroke: none; }
+  .north path { fill: var(--espresso); }
+  .north text { font-size: 17px; }
+
+  .book { padding: 0 var(--edge) clamp(48px, 6vw, 96px); background: var(--cream); scroll-margin-top: calc(var(--header) - 1px); }
+  .reach { position: sticky; z-index: 2; top: var(--header); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-inline: calc(var(--edge) * -1); padding: 14px var(--edge); border-bottom: 1px solid #d8cdb6; background: var(--cream); }
+  .reach :global(.sides) { border-color: var(--forest); }
+  .reach :global(.sides label) { color: var(--forest); }
+  .reach :global(.sides label + label) { border-color: var(--forest); }
+  .reach :global(.sides label:has(:checked)) { background: var(--forest); color: var(--cream); }
+  .search { flex: 1 1 260px; display: flex; align-items: center; gap: 14px; }
+  .search label { flex: none; font-weight: 560; }
+  input[type='search'] { flex: 1; min-width: 0; min-height: 50px; padding: 0 14px; border: 1px solid #8d8371; border-radius: 3px; background: #fff; color: var(--espresso); font-size: 1.0625rem; color-scheme: light; }
+  input::placeholder { color: #756c5e; opacity: 1; }
+  .village :focus-visible { outline-color: #1f3cff; }
+  .count { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .course { display: grid; gap: 10px var(--gap); padding-top: clamp(30px, 3.6vw, 52px); }
+  h3 { font-family: 'Libre Caslon Display', Georgia, serif; font-size: clamp(1.75rem, 2.4vw, 2.375rem); font-weight: 400; letter-spacing: -0.01em; color: var(--forest); }
+  ul { display: grid; gap: 0 var(--gap); }
+  li { padding-block: 12px; border-bottom: 1px solid #ddd3bf; }
+  strong { display: block; font-family: var(--serif); font-size: 1.125rem; font-weight: 400; }
+  li span { display: block; color: var(--ink); font-size: 0.9688rem; }
+  .none { padding-top: 40px; }
+  .none button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--forest); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+  :global(.no-js) [data-side='store'] { margin-top: 32px; }
+  @media (max-width: 599px) { .search label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .reach { gap: 10px; padding-block: 10px; } .reach :global(.sides) { width: 100%; } .search { flex-basis: 180px; } .count { font-size: 0.9375rem; } }
+  /* On a phone held sideways the search would cover half the page, so it scrolls away. */
+  @media (max-height: 480px) { .reach { position: static; } }
+  @media (min-width: 700px) { ul { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 900px) {
+    .open { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+    .open h2 { grid-column: 1 / 7; padding-right: 0; }
+    .map { grid-column: 7 / -1; }
+    .course { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    h3 { grid-column: 1 / 5; padding-top: 8px; }
+    ul { grid-column: 5 / -1; }
+  }
+</style>

@@ -1,0 +1,67 @@
+---
+import '../styles/global.css';
+import sans from '@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { site } from '../config/site';
+import { withBase } from '../lib/url';
+interface Props { title: string; description: string; home?: boolean; share?: string; shareAlt?: string; noindex?: boolean }
+const { title, description, home, share = 'og/home.jpg', shareAlt = 'The Nuvora wordmark in brushed titanium above a dark coupe with its lights on.', noindex = false } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const picture = new URL(withBase(share), Astro.site).href;
+const hidden = noindex || !!process.env.NOINDEX;
+---
+<!doctype html>
+<html lang="en" class="no-js" id="top">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#060708" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={picture} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={shareAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href={withBase('favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={withBase('favicon-32.png')} sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href={withBase('apple-touch-icon.png')} />
+    <script is:inline>
+      // Decided before anything is painted. A saved choice wins over the system setting.
+      {
+        const root = document.documentElement;
+        let saved = null;
+        try { saved = localStorage.getItem('nuvora-motion'); } catch {}
+        const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
+        root.classList.replace('no-js', (saved ? saved === 'off' : calm) ? 'still' : 'motion');
+        // Page transitions are a bonus. One that the browser skips is not an error.
+        addEventListener('unhandledrejection', (event) => {
+          if (/^Transition was (aborted|skipped)/.test(event.reason?.message)) event.preventDefault();
+        });
+      }
+    </script>
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header home={home} />
+    <main id="main" tabindex="-1"><slot /></main>
+    <Footer />
+    <script>
+      import '../scripts/prefs';
+    </script>
+  </body>
+</html>
+<style>
+  .skip { position: fixed; top: 8px; left: var(--gutter); z-index: 40; padding: 12px 18px; background: var(--silver); color: #0a0b0c; border-radius: 3px; translate: 0 -80px; }
+  .skip:focus { translate: 0; }
+  main:focus { outline: none; }
+</style>

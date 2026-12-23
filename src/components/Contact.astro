@@ -1,0 +1,178 @@
+---
+import { contact } from '../config/site';
+import { withBase } from '../lib/url';
+const mode = contact.endpoint ? 'send' : contact.email ? 'email' : 'copy';
+const label = { send: 'Send inquiry', email: 'Open email draft', copy: 'Copy my inquiry' }[mode];
+---
+<section class="contact wrap" id="contact" aria-labelledby="contact-title">
+  <div class="ask">
+    <h2 class="head" id="contact-title">What should your website&nbsp;do?</h2>
+    <p>Tell me in your own words. A sentence is enough to start.</p>
+    {mode === 'copy' && (
+      <p class="honest">This page cannot send messages yet. Write your inquiry here, copy it, and reply with it wherever you got this link.</p>
+    )}
+    {contact.email && <p class="mail"><a class="link" href={`mailto:${contact.email}`}>{contact.email}</a> <button type="button" class="link js-only" data-copy-email={contact.email}>Copy email</button></p>}
+  </div>
+
+  <form novalidate data-form data-mode={mode} data-endpoint={contact.endpoint || undefined} data-email={contact.email || undefined}>
+    <div class="field">
+      <label for="f-name">Your name</label>
+      <input id="f-name" name="name" type="text" autocomplete="name" required maxlength="100" aria-describedby="e-name" />
+      <p class="error" id="e-name" data-error="name"></p>
+    </div>
+    <div class="field">
+      <label for="f-email">Email</label>
+      <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" spellcheck="false" required maxlength="200" aria-describedby="e-email" />
+      <p class="error" id="e-email" data-error="email"></p>
+    </div>
+    <div class="field">
+      <label for="f-business">Business or current website <span>(optional)</span></label>
+      <input id="f-business" name="business" type="text" autocomplete="organization" spellcheck="false" maxlength="200" />
+    </div>
+    <div class="field">
+      <label for="f-about">What should it do?</label>
+      <textarea id="f-about" name="about" rows="4" required maxlength="3000" aria-describedby="e-about"></textarea>
+      <p class="error" id="e-about" data-error="about"></p>
+    </div>
+    {mode === 'send' && <p class="trap" aria-hidden="true"><label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off" /></label></p>}
+    <div class="end">
+      <p class="privacy">{mode === 'send' ? 'I use what you write only to answer you. ' + contact.service.name + ' delivers it to me.' : 'Nothing leaves this page until you send it yourself.'} <a href={withBase('privacy/')}>How I handle it</a></p>
+      <button class="button solid js-only" type="submit" data-send>{label}</button>
+    </div>
+    <p class="status" role="status" data-status></p>
+    <div class="ready" data-ready hidden>
+      <label for="f-out">Your inquiry</label>
+      <textarea id="f-out" rows="7" readonly data-out></textarea>
+    </div>
+    <noscript><p class="honest">The form needs JavaScript. You can still reply wherever you got this link.</p></noscript>
+  </form>
+</section>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-form]')!;
+  const status = form.querySelector<HTMLElement>('[data-status]')!;
+  const send = form.querySelector<HTMLButtonElement>('[data-send]')!;
+  const ready = form.querySelector<HTMLElement>('[data-ready]')!;
+  const out = form.querySelector<HTMLTextAreaElement>('[data-out]')!;
+  const label = send.textContent!;
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement;
+  const value = (name: string) => field(name).value.trim();
+
+  const problem = (name: string): string => {
+    const text = value(name);
+    if (name === 'name') return text ? '' : 'Add your name so I know who I am writing to.';
+    if (name === 'email') return !text ? 'Add an email so I can answer you.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text) ? '' : 'Check this address. It should look like name@example.com.';
+    return text ? '' : 'Write a sentence about what you need.';
+  };
+  const mark = (name: string) => {
+    const text = problem(name);
+    form.querySelector(`[data-error="${name}"]`)!.textContent = text;
+    if (text) field(name).setAttribute('aria-invalid', 'true');
+    else field(name).removeAttribute('aria-invalid');
+    return !text;
+  };
+  const needed = ['name', 'email', 'about'];
+  for (const name of needed) {
+    // Checked on leaving a field, then corrected as it is typed.
+    field(name).addEventListener('blur', () => value(name) && mark(name));
+    field(name).addEventListener('input', () => field(name).hasAttribute('aria-invalid') && mark(name));
+  }
+
+  const inquiry = () => [value('about'), '', value('name'), value('email'), value('business')].filter((line, i) => line || i === 1).join('\n');
+  const tell = (text: string, tone = '') => { status.textContent = text; status.dataset.tone = tone; };
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch { return false; }
+  };
+
+  const message = () => {
+    const data = new FormData();
+    data.set('name', value('name'));
+    data.set('email', value('email'));
+    data.set('business', value('business'));
+    data.set('message', value('about'));
+    // Only a robot fills this one in. Formspree drops such messages.
+    data.set('_gotcha', value('_gotcha'));
+    return data;
+  };
+
+  let busy = false;
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const wrong = needed.filter((name) => !mark(name));
+    if (wrong.length) { tell(''); field(wrong[0]!).focus(); return; }
+    const { mode, endpoint, email } = form.dataset;
+
+    if (mode === 'copy') {
+      out.value = inquiry();
+      ready.hidden = false;
+      const done = await copy(out.value);
+      if (!done) out.select();
+      tell(done ? 'Copied. Now paste it into a message to me.' : 'Your browser blocked copying. The text is selected below, so you can copy it yourself.', done ? 'good' : '');
+      return;
+    }
+    if (mode === 'email') {
+      location.href = `mailto:${email}?subject=${encodeURIComponent(`Website for ${value('business') || value('name')}`)}&body=${encodeURIComponent(inquiry())}`;
+      tell('Your email app should open with the message ready. It is only sent when you send it there.');
+      return;
+    }
+    busy = true;
+    send.setAttribute('aria-disabled', 'true');
+    send.textContent = 'Sending…';
+    tell('');
+    try {
+      const response = await fetch(endpoint!, {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: message(),
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw new Error(String(response.status));
+      form.reset();
+      tell('Sent. I will answer at the email you gave me.', 'good');
+      send.textContent = label;
+    } catch {
+      tell('That did not go through. Everything you wrote is still here, so please try again.', 'bad');
+      send.textContent = 'Try again';
+    }
+    busy = false;
+    send.removeAttribute('aria-disabled');
+  });
+
+  document.querySelector<HTMLElement>('[data-copy-email]')?.addEventListener('click', async (event) => {
+    const button = event.currentTarget as HTMLElement;
+    if (await copy(button.dataset.copyEmail!)) button.textContent = 'Copied';
+  });
+  document.querySelector('[data-demo]')?.addEventListener('click', () => {
+    if (!value('about')) field('about').value = 'I would like to ask about a free homepage demo.';
+  });
+</script>
+
+<style>
+  .contact { display: grid; gap: 40px var(--gap); padding-block: var(--chapter); }
+  .ask > p { max-width: 34ch; margin-top: 22px; color: var(--titanium); font-size: var(--t-lead); line-height: 1.38; }
+  .ask > p.honest { max-width: 44ch; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: var(--t-body); line-height: 1.5; }
+  .mail { display: flex; flex-wrap: wrap; gap: 0 22px; }
+  .mail button { padding: 0; border: 0; background: none; text-decoration: underline; }
+  form { display: grid; gap: 22px; }
+  label { display: block; margin-bottom: 7px; font-weight: 540; }
+  label span { color: var(--muted); font-weight: 400; }
+  input, textarea { width: 100%; min-height: 54px; padding: 13px 15px; border: 1px solid #6a6f76; border-radius: 3px; background: var(--coal); font-size: 1.0625rem; line-height: 1.5; transition: border-color 0.2s; }
+  textarea { resize: vertical; }
+  input:focus-visible, textarea:focus-visible { border-color: var(--blue-lit); outline-offset: 0; }
+  [aria-invalid='true'] { border-color: var(--alert); }
+  .error { color: var(--alert); font-size: 0.9688rem; }
+  .error:not(:empty) { margin-top: 7px; }
+  .trap { position: absolute; left: -9999px; }
+  .end { display: grid; justify-items: start; gap: 8px; }
+  .privacy { color: var(--muted); font-size: 0.9375rem; }
+  .privacy a { padding-block: 10px; }
+  .status:empty { display: none; }
+  .status[data-tone='bad'] { color: var(--alert); }
+  @media (max-width: 520px) { .end .button { width: 100%; } }
+  @media (min-width: 900px) {
+    .contact { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .ask { grid-column: 1 / 7; }
+    form { grid-column: 7 / -1; }
+  }
+</style>

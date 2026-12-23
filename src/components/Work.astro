@@ -1,0 +1,177 @@
+---
+import { Picture } from 'astro:assets';
+import { poster, projects } from '../data/projects';
+import { withBase } from '../lib/url';
+import LiveLink from './LiveLink.astro';
+---
+<section class="work wrap" id="work" aria-labelledby="work-title">
+  <header>
+    <h2 class="head" id="work-title">Seven sites you can&nbsp;use</h2>
+    <p>Each one is an independent concept I designed and built around a local business. Preview them here, then open the full site.</p>
+  </header>
+
+  <div class="grid" data-work>
+    <ol>
+      {projects.map((project, i) => (
+        <li id={project.slug} data-row={project.slug} data-current={i === 0 ? '' : undefined}>
+          <Picture class="thumb" src={poster(project.slug)} alt={project.alt} widths={[480, 800, 1200]} sizes="(max-width: 899px) 100vw, 1px" formats={['avif', 'webp']} quality={64} />
+          <div class="name">
+            <span class="num">{project.number}</span>
+            <h3>
+              <span class="plain">{project.name}</span>
+              <button type="button" class="pick" data-pick={project.slug} aria-pressed={i === 0 ? 'true' : 'false'}>
+                {project.name}<span class="state" data-state>{i === 0 ? 'Showing' : 'Preview'}</span>
+              </button>
+            </h3>
+          </div>
+          <p class="what">{project.category}{project.place && `, ${project.place}`}</p>
+          <p class="links">
+            <a class="link" href={withBase(`work/${project.slug}/`)} data-open={project.slug} aria-label={`View project: ${project.name}`}>View project</a>
+            <LiveLink project={project} />
+          </p>
+        </li>
+      ))}
+    </ol>
+
+    <figure class="stage">
+      <div class="screen" data-screen>
+        {projects.map((project, i) => (
+          <div class="shot" data-shot={project.slug} data-idle={i ? '' : undefined}>
+            <Picture src={poster(project.slug)} alt={project.alt} widths={[700, 1000, 1500]} sizes="(min-width: 900px) 56vw, 1px" formats={['avif', 'webp']} quality={68} />
+          </div>
+        ))}
+      </div>
+      <figcaption>
+        {projects.map((project, i) => <p data-line={project.slug} hidden={i > 0}><span class="num">{project.number} / 07</span>{project.line}</p>)}
+      </figcaption>
+    </figure>
+  </div>
+</section>
+
+<script>
+  import { moving } from '../scripts/prefs';
+  import { wipe } from '../scripts/wipe';
+
+  const work = document.querySelector<HTMLElement>('[data-work]')!;
+  const screen = work.querySelector<HTMLElement>('[data-screen]')!;
+  const shots = [...work.querySelectorAll<HTMLElement>('[data-shot]')];
+  let current = shots[0]!.dataset.shot!;
+  let turn = 0;
+  let layer = 1;
+  let wiping: Animation | undefined;
+
+  async function pick(slug: string, still = false) {
+    if (slug === current) return;
+    current = slug;
+    const mine = ++turn;
+    for (const row of work.querySelectorAll<HTMLElement>('[data-row]')) {
+      const on = row.dataset.row === slug;
+      row.toggleAttribute('data-current', on);
+      row.querySelector('[data-pick]')!.setAttribute('aria-pressed', String(on));
+      row.querySelector('[data-state]')!.textContent = on ? 'Showing' : 'Preview';
+    }
+    for (const line of work.querySelectorAll<HTMLElement>('[data-line]')) line.hidden = line.dataset.line !== slug;
+    try { sessionStorage.setItem('nuvora-work', slug); } catch { /* Only the way back is lost. */ }
+
+    // The next picture is loaded first. A quicker choice cancels this one.
+    const shot = shots.find((item) => item.dataset.shot === slug)!;
+    shot.style.opacity = '0';
+    shot.style.zIndex = String(++layer);
+    shot.removeAttribute('data-idle');
+    const image = shot.querySelector('img')!;
+    image.loading = 'eager';
+    await image.decode().catch(() => {});
+    if (mine !== turn) return;
+    wiping?.cancel();
+    shot.style.opacity = '';
+    if (moving() && !still) {
+      wiping = wipe(shot, 460);
+      await wiping.finished.catch(() => {});
+    }
+    if (mine !== turn) return;
+    for (const other of shots) if (other !== shot) other.setAttribute('data-idle', '');
+  }
+
+  // Click, tap and Enter choose at once. Resting on a row, or tabbing to it, previews after a short pause.
+  let pause = 0;
+  const soon = (slug: string) => { clearTimeout(pause); pause = window.setTimeout(pick, 140, slug); };
+  const wide = matchMedia('(min-width: 900px)');
+  for (const row of work.querySelectorAll<HTMLElement>('[data-row]')) {
+    const slug = row.dataset.row!;
+    const button = row.querySelector<HTMLButtonElement>('[data-pick]')!;
+    button.addEventListener('click', () => { clearTimeout(pause); void pick(slug); });
+    row.addEventListener('pointerenter', (event) => event.pointerType === 'mouse' && wide.matches && soon(slug));
+    row.addEventListener('pointerleave', () => clearTimeout(pause));
+    row.addEventListener('focusin', () => wide.matches && soon(slug));
+  }
+
+  // Coming back from a project, the same one is still selected.
+  try {
+    const saved = sessionStorage.getItem('nuvora-work');
+    if (saved && shots.some((shot) => shot.dataset.shot === saved)) void pick(saved, true);
+  } catch { /* Storage is off, so the first one shows. */ }
+
+  // The preview grows into the project page where the browser supports it.
+  const visible = (slug: string) => (wide.matches ? (slug === current ? screen : null) : document.querySelector<HTMLElement>(`[id="${slug}"] .thumb`));
+  work.addEventListener('click', (event) => {
+    const link = (event.target as Element).closest<HTMLElement>('[data-open]');
+    if (!link || !moving()) return;
+    const from = visible(link.dataset.open!);
+    if (from) from.style.viewTransitionName = 'stage';
+  });
+  addEventListener('pageshow', () => { for (const item of [screen, ...work.querySelectorAll<HTMLElement>('.thumb')]) item.style.viewTransitionName = ''; });
+  addEventListener('pagereveal', (event) => {
+    const { viewTransition } = event as Event & { viewTransition?: { finished: Promise<void>; skipTransition(): void } };
+    if (viewTransition && !moving()) viewTransition.skipTransition();
+  });
+</script>
+
+<style>
+  .work { padding-top: clamp(72px, 8vw, 128px); }
+  header { display: grid; gap: 14px var(--gap); margin-bottom: clamp(32px, 4vw, 60px); }
+  header p { max-width: 46ch; color: var(--titanium); }
+  .name { display: flex; align-items: baseline; gap: 16px; }
+  .name .num { color: var(--muted); }
+  h3 { font-size: var(--t-title); letter-spacing: -0.034em; }
+  .pick, .stage { display: none; }
+  .what { color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 0 28px; }
+
+  @media (max-width: 899px) {
+    li + li { margin-top: 56px; }
+    li :global(.thumb) { width: calc(100% + 2 * var(--edge)); max-width: none; margin-inline: calc(var(--edge) * -1); aspect-ratio: 3 / 2; object-fit: cover; background: var(--coal); }
+    .name { margin-top: 16px; }
+    .what { margin: 6px 0 4px; }
+  }
+  @media (min-width: 900px) {
+    header { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; }
+    header h2 { grid-column: 1 / 8; }
+    header p { grid-column: 8 / -1; padding-bottom: 6px; }
+    .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); }
+    ol { grid-column: 1 / 6; }
+    li { position: relative; padding: 17px 0 9px; border-top: 1px solid var(--rule); }
+    li:last-child { border-bottom: 1px solid var(--rule); }
+    li :global(picture) { display: none; }
+    li .plain { display: none; }
+    :global(.no-js) li .plain { display: inline; }
+    :global(.js-ready) .plain { display: none; }
+    h3 { flex: 1; font-size: clamp(1.375rem, 1rem + 1.05vw, 2rem); }
+    .pick { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 0; border: 0; background: none; color: var(--titanium); font-weight: inherit; letter-spacing: inherit; line-height: 1.1; text-align: left; transition: color 0.2s; }
+    :global(.no-js) .pick { display: none; }
+    .state { flex: none; font-size: 0.9375rem; font-weight: 450; letter-spacing: 0; color: var(--muted); }
+    [data-current] .pick { color: var(--silver); }
+    [data-current] .state { color: var(--blue-lit); }
+    /* The lit edge of the N marks the row in view. */
+    li::before { content: ''; position: absolute; top: -1px; left: 0; width: 100%; height: 1px; background: linear-gradient(90deg, var(--blue-lit), var(--silver) 30%, transparent); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.45s var(--out); }
+    li[data-current]::before { transform: none; }
+    .what, .links { padding-left: calc(2ch + 14px); }
+    .links { margin-top: 1px; }
+    .stage { grid-column: 6 / -1; display: block; position: sticky; top: calc(var(--header) + 20px); align-self: start; margin-right: calc(var(--edge) * -1); }
+    .screen { position: relative; height: min(calc(100svh - var(--header) - 100px), 46vw); min-height: 320px; overflow: hidden; background: var(--coal); }
+    .shot { position: absolute; inset: 0; }
+    .shot[data-idle] { display: none; }
+    .shot :global(img) { width: 100%; height: 100%; object-fit: cover; }
+    figcaption { padding: 14px var(--edge) 0 0; color: var(--titanium); }
+    figcaption .num { margin-right: 16px; color: var(--muted); }
+  }
+</style>
