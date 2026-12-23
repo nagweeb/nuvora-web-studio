@@ -1,0 +1,89 @@
+---
+/** The Princess milkshake in the four flavors on the restaurant's menu. Pick one and the glass fills with it. */
+import { Image } from 'astro:assets';
+import whole from '../../assets/princess/chocolate.png';
+import cherry from '../../assets/princess/flavors/cherry.png';
+import chocolate from '../../assets/princess/flavors/chocolate.png';
+import strawberry from '../../assets/princess/flavors/strawberry.png';
+import vanilla from '../../assets/princess/flavors/vanilla.png';
+const flavors = [['Vanilla', vanilla], ['Chocolate', chocolate], ['Cherry', cherry], ['Strawberry', strawberry]] as const;
+---
+<div class="scene">
+  <div class="picture">
+    <Image src={whole} alt="A milkshake in a tall soda glass, with piped cream and a striped straw, in front of a burgundy booth." widths={[900, 1500, 2400]} sizes="(min-width: 900px) 125vw, 225vw" format="webp" quality={80} loading="lazy" />
+    <div class="glass" aria-hidden="true">
+      {flavors.map(([name, src]) => <Image src={src} alt="" data-flavor={name} widths={[320, 482]} sizes="(min-width: 900px) 25vw, 45vw" format="webp" quality={82} loading="lazy" />)}
+    </div>
+  </div>
+</div>
+<fieldset class="flavors js-only" data-flavors>
+  <legend>Pick a flavor</legend>
+  {flavors.map(([name]) => <label><input type="radio" name="flavor" value={name} checked={name === 'Chocolate'} /><span>{name}</span></label>)}
+</fieldset>
+<script>
+  import { moving } from '../../scripts/prefs';
+  const picker = document.querySelector<HTMLElement>('[data-flavors]')!;
+  const glasses = [...picker.parentElement!.querySelectorAll<HTMLElement>('[data-flavor]')];
+  let top = 1, touched = false;
+  const pour = (name: string) => {
+    const glass = glasses.find((g) => g.dataset.flavor === name)!;
+    glass.classList.remove('full');
+    glass.style.zIndex = String(++top); // The new flavor rises over whatever is in the glass, also halfway through another.
+    void glass.offsetWidth;
+    glass.classList.add('full');
+  };
+  picker.addEventListener('change', (event) => { touched = true; pour((event.target as HTMLInputElement).value); });
+  // The first time it is really in view, one flavor pours by itself, so it is clear that the glass can change.
+  const seen = new IntersectionObserver(([entry]) => {
+    if (!entry!.isIntersecting) return;
+    seen.disconnect();
+    setTimeout(() => {
+      if (touched || !moving()) return;
+      picker.querySelector<HTMLInputElement>('[value=Strawberry]')!.checked = true;
+      pour('Strawberry');
+    }, 900);
+  }, { threshold: 0.9 });
+  seen.observe(picker);
+</script>
+<style>
+  .scene { overflow: hidden; container-type: size; }
+  /* One 2:1 picture that always covers its place. The glass is laid inside it, so every crop keeps them aligned. */
+  .picture { position: absolute; isolation: isolate; height: calc(var(--w) / 2); width: var(--w); }
+  .picture > :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
+  .glass { position: absolute; left: 58.3333%; top: 0; width: 20.0833%; height: 100%; }
+  .glass :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; visibility: hidden; }
+  .glass :global(.full) { visibility: visible; }
+  /* It rises from the foot of the glass to the cream, and its surface swings before it comes to rest. */
+  :global(.motion) .glass :global(.full) { animation: rise 1.25s linear; }
+  @keyframes rise {
+    0% { clip-path: polygon(0 79%, 100% 79%, 100% 100%, 0 100%); animation-timing-function: cubic-bezier(0.3, 0.1, 0.5, 1); }
+    45% { clip-path: polygon(0 55%, 100% 50%, 100% 100%, 0 100%); }
+    72% { clip-path: polygon(0 38%, 100% 41.5%, 100% 100%, 0 100%); }
+    90% { clip-path: polygon(0 32.5%, 100% 31%, 100% 100%, 0 100%); }
+    100% { clip-path: polygon(0 29%, 100% 29%, 100% 100%, 0 100%); }
+  }
+  .flavors { margin: 0; padding: 0; border: 0; }
+  legend { padding: 0 0 6px; font-size: 1rem; color: #ecd9c4; text-shadow: 0 1px 10px rgb(27 10 11 / 0.9); }
+  label { position: relative; display: block; width: max-content; }
+  input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+  span { display: flex; align-items: center; min-height: 48px; color: rgb(255 246 232 / 0.72); font-size: clamp(1.5rem, 1.1rem + 1.5vw, 2.5rem); font-weight: 520; letter-spacing: -0.035em; line-height: 1.1; text-shadow: 0 1px 14px rgb(27 10 11 / 0.8); transition: color 0.3s, translate 0.35s var(--out); }
+  span::before { content: ''; width: 0; height: 2px; background: #fff6e8; transition: width 0.35s var(--out), margin 0.35s var(--out); }
+  input:checked + span { color: #fff6e8; }
+  input:checked + span::before { width: 18px; margin-right: 10px; }
+  input:focus-visible + span { outline: 2px solid var(--blue-lit); outline-offset: 2px; }
+  @media (hover: hover) { label:hover span { color: #fff6e8; } }
+
+  @media (max-width: 899px) {
+    .scene { position: relative; height: min(116vw, 680px); margin-top: 6px; }
+    .picture { --w: max(100cqw, 200cqh); left: calc(72cqw - 0.676 * var(--w)); bottom: 0; }
+    /* The room comes out of the dark above it, and is darker behind the words. */
+    .scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#1b0a0b, transparent 26%), linear-gradient(90deg, rgb(27 10 11 / 0.72), transparent 52%); }
+    .flavors { position: absolute; left: var(--edge); bottom: 34px; }
+  }
+  @media (min-width: 900px) {
+    .scene { position: absolute; inset: 0; }
+    .picture { --w: max(125cqw, 200cqh); right: 0; top: calc((100cqh - var(--w) / 2) * 0.55); }
+    .flavors { position: absolute; z-index: 2; left: 73%; bottom: clamp(48px, 7vw, 120px); }
+    .scene::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #1b0a0b 4%, rgb(27 10 11 / 0.82) 34%, rgb(27 10 11 / 0) 54% 68%, rgb(27 10 11 / 0.45) 80%); }
+  }
+</style>

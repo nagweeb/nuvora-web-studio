@@ -39,7 +39,8 @@ Project scenes appear on `/work/<project>/`.
 | Studio | Light follows the pointer | New: `src/scripts/glint.ts`, `Hero.astro` | Mouse over the opening | Follows the hand | Damped | Small WebGL layer that adds blue light to the metal; two glints on the button's outline | Fades out | Move again | Not used on touch | Off |
 | Studio | Selected work | New: `home/Selected.astro` | Scroll position | As scrolled | Linear | Phone frame, wheel | In place | None | Same | Still |
 | Studio | Playground | New: `home/Playground.astro`, from the project scenes | Tab, then the piece's own button | As each project | As each project | One piece at a time; leaving a piece stops it | As each project | Button | Same | Tint, wheel, haircuts work; shake and burger show finished |
-| Studio | A page assembles | New: `demos/Assemble.astro` | Seen | About 2 s | As CSS | Outlines, then type, color and picture | Finished page | Button | Own upright page | Finished page |
+| Studio | A page assembles | New: `demos/Assemble.astro` | Seen | About 2 s | As CSS | Outlines, then type, color and picture | Finished page | By coming back to it | Own upright page | Finished page |
+| Studio | A milkshake in four flavors | New: `home/Flavors.astro` | Picked, and once by itself when first seen | 1.25 s | Rises, swings, rests | The new flavor fills the glass from its foot | Full glass | Any flavor, any time | Same | Changes at once |
 | Studio | Before and after | New: `demos/Compare.astro` | Slider | Follows the hand | None | Two real pages, the same size, one cut at the edge | Where it is left | Drag, tap, or arrow keys | Same | Same |
 | Studio | Page that changes width | New: `home/Studio.astro` | Slider | Follows the hand | None | One real sample page | Where it is left | Drag, or arrow keys | Same | Same |
 | Studio | Buttons turn blue | New: `global.css` | Hover | As CSS | As CSS | Slanted blue sheet | Blue button | None | Not used on touch | Instant change |

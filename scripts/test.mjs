@@ -199,6 +199,14 @@ test('opening: the websites follow a finger, and Start a project and the page st
   yes(await inView(page, '[data-start]'), 'the row covers Start a project');
   await swipe(200, y, 0, -200); yes(await page.evaluate(() => scrollY) > 100, 'the page does not scroll from the row');
 }, { viewport: { width: 402, height: 678 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+test('selected work: the milkshake shows the flavor that was picked, by keyboard too', async (page, go) => {
+  await go(''); const picker = page.locator('[data-flavors]'); await picker.scrollIntoViewIfNeeded();
+  const shown = () => page.evaluate(() => [...document.querySelectorAll('.glass [data-flavor].full')].sort((a, b) => b.style.zIndex - a.style.zIndex)[0]?.dataset.flavor);
+  await page.waitForTimeout(1300); is(await shown(), undefined, 'nothing pours by itself with reduced motion');
+  await picker.locator('label', { hasText: 'Cherry' }).click(); is(await shown(), 'Cherry', 'click');
+  await page.keyboard.press('ArrowDown'); is(await shown(), 'Strawberry', 'arrow key');
+  yes(await page.locator('.glass .full').evaluateAll((all) => all.every((i) => { const a = i.getBoundingClientRect(), b = i.closest('.picture').getBoundingClientRect(); return Math.abs((a.left - b.left) / b.width - 0.58333) < 0.002 && Math.abs(a.height - b.height) < 1; })), 'the glass does not lie on the picture');
+}, { ...phone, reducedMotion: 'reduce' });
 test('opening: on a phone the page does not jump, and the row stands still while the websites fly', async (page, go) => {
   await page.addInitScript(() => { window.jump = 0; new PerformanceObserver((l) => l.getEntries().forEach((e) => { window.jump += e.value; })).observe({ type: 'layout-shift', buffered: true }); });
   await go(''); await hero(page, ['playing']); await page.waitForFunction(() => 'out' in document.querySelector('[data-hero]').dataset, null, { timeout: 20000 });

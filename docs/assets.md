@@ -11,6 +11,7 @@ What the built site contains, where it came from, and what was left out.
 | Mug, honey farm page, Corner Grill page, Kiln Street page | `src/components/demos/`, `src/scripts/mug.ts` | Made in code. The businesses are made up, and the Services page says so |
 | Coupe, interior, wheels, speaker | `src/assets/car/` | Own Blender models (`art/blender/car.py`, `car-side.py`, `sub.py`), light graded in `scripts/make-car-assets.py`. Not a real make or model |
 | Milkshake and pour | `src/assets/princess/`, `public/princess/pour.mp4` | Own Blender model (`art/blender/shake.py`) |
+| Milkshake in four flavors | `src/assets/princess/chocolate.png`, `src/assets/princess/flavors/` | The same model with another color in the glass (`scripts/make-flavors.py`). The flavors are on the restaurant's menu |
 | Honey jars | `src/assets/posters/village-store-diner.png` | Own Blender model (`art/blender/honey.py`, label from `label.mjs`). Not the store's product |
 | Previews and share pictures | `src/assets/posters/`, `public/og/` | Taken from this site by `scripts/make-posters.mjs`, except the honey jars, the three Palma photographs and the home page's share picture (a frame of the film, `scripts/make-share.mjs`) |
 

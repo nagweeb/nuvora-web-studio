@@ -1,17 +1,16 @@
 ---
 import Arrow from '../Arrow.astro';
-/** Three projects, each showing one strength: a directed scene, a menu in the hand, a product that explains itself. The other four are one step away. */
-import { Image, Picture } from 'astro:assets';
+/** Three projects, each showing one strength: a directed scene, a milkshake that changes flavor, a product that explains itself. The other four are one step away. */
+import { Image } from 'astro:assets';
 import clear from '../../assets/car/tint-dark.png';
 import glass from '../../assets/car/tint-glass.png';
 import finder from '../../assets/details/robs-finder.png';
-import menu from '../../assets/details/princess-menu.png';
-import shake from '../../assets/princess/shake.png';
 import wheel from '../../assets/robs/wheel.webp';
 import { capture, projects } from '../../data/projects';
 import { withBase } from '../../lib/url';
 import LiveLink from '../LiveLink.astro';
 import Screen from '../Screen.astro';
+import Flavors from './Flavors.astro';
 const [exotic, princess, robs] = projects as [typeof projects[0], typeof projects[0], typeof projects[0]];
 const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(project.slug, kind)!;
 ---
@@ -33,15 +32,14 @@ const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(proj
   </article>
 
   <article class="princess">
-    <Picture class="photo" src={shake} alt="" widths={[900, 1500, 2400]} sizes="(min-width: 900px) 110vw, 200vw" formats={['avif', 'webp']} quality={70} loading="lazy" />
     <div class="inner wrap">
       <div class="text">
         <h3>{princess.name}</h3>
-        <p>A story that starts in 1939, a milkshake that pours itself, and a full menu that reads easily with one thumb.</p>
+        <p>A story that starts in 1939, a milkshake that pours itself, and a full menu that reads easily with one thumb. Its four shake flavors are here to try.</p>
         <p class="links"><a class="button" href={withBase(`work/${princess.slug}/`)}>View project</a><LiveLink project={princess} /></p>
       </div>
-      <Screen class="hand" kind="phone" src={menu} alt="The Princess menu on a phone, open at fries and starters." sizes="(min-width: 900px) 21vw, 58vw" />
     </div>
+    <Flavors />
   </article>
 
   <article class="robs wrap">
@@ -74,7 +72,6 @@ const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(proj
   .shade span:last-child { right: 14px; left: auto; }
 
   .princess { overflow: hidden; background: #1b0a0b; }
-  .princess :global(.photo) { position: absolute; max-width: none; height: auto; }
 
   .all { padding-top: calc(var(--chapter) * 0.75); }
   .all a { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-block: clamp(18px, 2.2vw, 34px); border-block: 1px solid var(--rule-strong); font-size: clamp(1.75rem, 0.9rem + 3.6vw, 4.5rem); font-weight: 520; letter-spacing: -0.042em; line-height: 1.02; text-decoration: none; background: linear-gradient(var(--blue), var(--blue)) 0 100% / 0 2px no-repeat; transition: background-size 0.7s var(--out); }
@@ -82,11 +79,8 @@ const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(proj
   .all a:focus-visible { background-size: 100% 2px; }
   @media (hover: hover) { .all a:hover { background-size: 100% 2px; } }
 
-  /* Phones float a little nearer than the desktops behind them. */
   @supports (animation-timeline: view()) {
-    :global(.motion) .selected :global(.hand) { animation: nearer linear both; animation-timeline: view(); }
     :global(.motion) .robs :global(.wheel) { animation: roll linear both; animation-timeline: view(); }
-    @keyframes nearer { from { translate: 0 44px; } to { translate: 0 -44px; } }
     @keyframes roll { from { rotate: -7deg; } to { rotate: 7deg; } }
   }
 
@@ -96,13 +90,7 @@ const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(proj
     article :global(.desk) { grid-column: 1 / -1; grid-row: 1; }
     .text { grid-column: 1 / -1; padding-top: 26px; }
     .exotic .shade { grid-column: 1 / -1; grid-row: 2; margin: 12px calc(var(--edge) * -1) 0; aspect-ratio: 2; }
-    .princess { padding-block: 0 44px; }
-    .princess :global(.photo) { top: 0; width: 200vw; left: -84vw; }
-    .princess .inner { padding-top: 74vw; }
-    .princess::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(transparent 34vw, #1b0a0b 98vw); }
-    .inner { position: relative; z-index: 1; }
-    .princess .text { grid-row: 1; padding: 0 0 30px; }
-    .princess :global(.hand) { grid-column: 2 / 6; grid-row: 2; }
+    .princess .text { padding: 48px 0 0; }
     .robs :global(.wheel) { grid-column: 1 / 6; grid-row: 2; width: 100%; height: auto; margin: -40px 0 0 -14%; z-index: 1; }
   }
   @media (min-width: 900px) {
@@ -113,12 +101,9 @@ const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(proj
     .exotic .text { grid-column: 9 / -1; grid-row: 1; padding-left: clamp(8px, 1.4vw, 28px); }
     .exotic .shade { grid-column: 9 / -1; grid-row: 2; align-self: end; aspect-ratio: 2.1; margin: 28px 0 0 clamp(8px, 1.4vw, 28px); }
 
-    /* 2. Full width and warm. The shake is the picture, and the menu is in the hand. */
-    .princess :global(.photo) { top: 0; right: 0; width: 125%; height: 100%; object-fit: cover; object-position: 50% 60%; }
-    .princess::before { content: ''; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #1b0a0b 4%, rgb(27 10 11 / 0.82) 34%, rgb(27 10 11 / 0) 58%); }
-    .inner { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(28px, 3vw, 48px) var(--gap); align-items: end; min-height: min(49vw, 860px); padding-block: clamp(40px, 4.4vw, 80px); }
-    .princess .text { grid-column: 1 / 6; align-self: center; }
-    .princess :global(.hand) { grid-column: 10 / -1; align-self: center; }
+    /* 2. Full width and warm. The shake is the picture, with the flavors beside it. */
+    .inner { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); min-height: min(49vw, 860px); padding-block: clamp(40px, 4.4vw, 80px); pointer-events: none; }
+    .princess .text { grid-column: 1 / 6; align-self: center; pointer-events: auto; }
 
     /* 3. The wheel rolls in front of its own numbers. */
     .robs :global(.desk) { grid-column: 5 / -1; grid-row: 1; }

@@ -1,10 +1,11 @@
 """A milkshake poured, topped and given its straw. The glass, room and pour are modelled for this portfolio.
-   blender -b -P shake.py -- <out dir> <first:last:step | still> <samples>       92 frames at 24 a second"""
+   blender -b -P shake.py -- <out dir> <first:last:step | still | flavor> <samples>       92 frames at 24 a second. A flavor is one picture of the glass, laid over the still"""
 import sys,os,math; HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
 import bpy, numpy as np
 from mathutils import Vector
 import cream_lib as C
 OUT,PICK,SPP=sys.argv[sys.argv.index('--')+1:]; SPP=int(SPP)
+MILK={'chocolate':((.36,.17,.085,1),(.55,.31,.18,1)),'vanilla':((.98,.83,.58,1),(1,.94,.78,1)),'strawberry':((.95,.40,.42,1),(1,.70,.67,1)),'cherry':((.58,.07,.12,1),(.78,.21,.25,1))}; DARK,PALE=MILK.get(PICK,((.86,.62,.43,1),(.97,.84,.69,1)))
 LAST=91; CREAM=33; STRAW=79; UNITS=9.3; X=.176*2*UNITS   # the glass stands right of the middle
 W,H=2400,1200; PITCH=C.PITCH; BOX=(-1.72,2.02)           # window that moves, in units round the glass
 sm=lambda v:max(0,min(1,v))**2*(3-2*max(0,min(1,v)))
@@ -45,7 +46,7 @@ def scene(f):
     lathe('glass',dense(out,6)+dense(inn,5),glass,240,12)
     # shake: level rises, the stream feeds it
     level=-4.38+4.36*min(1,(.10*(f+1)/30+.90*sm((f-1)/30)))if f<31 else -.02
-    shake=pm('shake',Base_Color=(.93,.74,.56,1),Roughness=.42,Subsurface_Weight=.55,Subsurface_Radius=(.5,.32,.2),Subsurface_Scale=.10); nt=shake.node_tree; tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.8,1.8,.7); mp.inputs['Location'].default_value=(0,0,.02*min(f,40)); n=nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=1.7; n.inputs['Detail'].default_value=3; n.inputs['Distortion'].default_value=1.2; r=nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=(.86,.62,.43,1); r.color_ramp.elements[1].color=(.97,.84,.69,1); r.color_ramp.elements[0].position=.36; r.color_ramp.elements[1].position=.66
+    shake=pm('shake',Base_Color=(.93,.74,.56,1),Roughness=.42,Subsurface_Weight=.55,Subsurface_Radius=(.5,.32,.2),Subsurface_Scale=.10); nt=shake.node_tree; tc=nt.nodes.new('ShaderNodeTexCoord'); mp=nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1.8,1.8,.7); mp.inputs['Location'].default_value=(0,0,.02*min(f,40)); n=nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=1.7; n.inputs['Detail'].default_value=3; n.inputs['Distortion'].default_value=1.2; r=nt.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=DARK; r.color_ramp.elements[1].color=PALE; r.color_ramp.elements[0].position=.36; r.color_ramp.elements[1].position=.66
     nt.links.new(tc.outputs['Object'],mp.inputs[0]); nt.links.new(mp.outputs[0],n.inputs[0]); nt.links.new(n.outputs[0],r.inputs[0]); nt.links.new(r.outputs[0],nt.nodes['Principled BSDF'].inputs['Base Color'])
     bump=.16*sm((31-f)/6) if f<31 else 0
     if f>=1:
@@ -83,5 +84,6 @@ def shot(sc,name,border):
     sc.frame_set(10); r.filepath=f'{OUT}/{name}.png'; bpy.ops.render.render(write_still=True)
 if PICK=='still': shot(scene(LAST),'still',False)
 elif PICK=='empty': shot(scene(0),'empty',False)
+elif PICK in MILK: shot(scene(LAST),PICK,True)
 else:
     for f in range(*map(int,PICK.split(':'))): shot(scene(f),f'{f:03d}',True)
