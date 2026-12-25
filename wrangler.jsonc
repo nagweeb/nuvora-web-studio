@@ -1,4 +1,4 @@
-// Hosting on Cloudflare. Not in use yet: see docs/custom-domain.md. GitHub Pages ignores this file.
+// Hosting on Cloudflare: see docs/custom-domain.md. GitHub Pages ignores this file.
 {
   "name": "nuvora-web-studio",
   "main": "cloudflare/worker.js",

@@ -1,6 +1,6 @@
 # Nuvora Web Studio
 
-Website of Nuvora Web Studio, an independent web design and development studio in Maryland. Seven independent concepts, each with one interaction rebuilt to try on the page, and a home page that opens with a film of liquid metal. Live at https://nagweeb.github.io/nuvora-web-studio/. Astro, TypeScript and plain CSS. Without a Google Analytics ID there are no cookies and no analytics, and the only outside request is the contact form, when someone sends it.
+Website of Nuvora Web Studio, an independent web design and development studio in Maryland. Seven independent concepts, each with one interaction rebuilt to try on the page, and a home page that opens with a film of liquid metal. Live at https://nuvoraweb.dev/. Astro, TypeScript and plain CSS. Without a Google Analytics ID there are no cookies and no analytics, and the only outside request is the contact form, when someone sends it.
 
 ## Run it
 
@@ -24,11 +24,15 @@ node scripts/captures.mjs         # new pictures of the seven live concepts
 
 The form sends through [Formspree](https://formspree.io). Its address is in `src/config/site.ts` (`endpoint`). It is public, so never put a private key there.
 
-After publishing, send yourself one test and confirm it if Formspree asks. Then turn on "Restrict to Domain" there, with `nagweeb.github.io`.
+After publishing, send yourself one test and confirm it if Formspree asks. Then turn on "Restrict to Domain" there, with `nuvoraweb.dev`.
 
 Changing service? Set `endpoint` and `service` in the same file. With `endpoint` empty, the form only copies the message and says so. The form, the privacy page and the terms page change their wording by themselves.
 
-## Publish on GitHub Pages
+## Publishing
+
+Every push to `main` builds the site on Cloudflare and puts it on https://nuvoraweb.dev/. The same push runs the GitHub Pages workflow, which now only forwards the old address (repository variable `MOVED_TO`). How it is set up: [docs/custom-domain.md](docs/custom-domain.md).
+
+### A copy on GitHub Pages
 
 1. Create a repository and push this folder to its `main` branch.
 2. In the repository, open Settings, Pages, and set Source to "GitHub Actions".
@@ -40,9 +44,9 @@ Google may list the site. To hide it, add `NOINDEX: '1'` next to `SITE_URL` in t
 
 ## Analytics and Search Console
 
-Both are built in and off until their two values are added as repository variables: `PUBLIC_GA_MEASUREMENT_ID` and `PUBLIC_GOOGLE_SITE_VERIFICATION`. Steps, and where to read the numbers: [docs/analytics.md](docs/analytics.md).
+Both are built in and off until their two values are added as build variables on Cloudflare: `PUBLIC_GA_MEASUREMENT_ID` and `PUBLIC_GOOGLE_SITE_VERIFICATION`. Steps, and where to read the numbers: [docs/analytics.md](docs/analytics.md).
 
-In a GitHub Pages sub-folder Google ignores `robots.txt`, so submitting the sitemap matters. A domain of its own is better for search.
+Search Console has the whole domain as one property, verified through DNS. The sitemap is `https://nuvoraweb.dev/sitemap-index.xml`.
 
 ## Change things
 

@@ -5,20 +5,20 @@ Analytics has been on since 2026-12-23; Search Console is set up separately belo
 ## Turn on Google Analytics 4
 
 1. Sign in at https://analytics.google.com and choose Admin > Create > Property. Name it "Nuvora Web Studio", time zone United States, Eastern.
-2. Add a data stream: Web, address `nagweeb.github.io/nuvora-web-studio/`.
+2. Add a data stream: Web, address `nuvoraweb.dev`.
 3. In that stream, open Enhanced measurement (the gear) and switch off Scrolls, Outbound clicks and Form interactions. The site sends its own, so they would be counted twice.
 4. Copy the Measurement ID. It looks like `G-XXXXXXXXXX`.
-5. On GitHub: repository > Settings > Secrets and variables > Actions > Variables > New repository variable. Name `PUBLIC_GA_MEASUREMENT_ID`, value the ID.
-6. Actions > Deploy to GitHub Pages > Run workflow.
+5. On Cloudflare: Workers & Pages > nuvora-web-studio > Settings > Build > Variables. Name `PUBLIC_GA_MEASUREMENT_ID`, value the ID.
+6. Deployments > run the last build again.
 
 The next build shows the notice, adds "Cookie preferences" to the footer and changes the privacy page to match. Nothing else needs editing.
 
 ## Turn on Search Console
 
-1. Sign in at https://search.google.com/search-console and choose Add property > URL prefix. Enter `https://nagweeb.github.io/nuvora-web-studio/`.
-2. Choose HTML tag. Copy only the text inside `content="..."`.
-3. Add it on GitHub as the variable `PUBLIC_GOOGLE_SITE_VERIFICATION`, run the workflow again, wait until it is done, then press Verify. Leave the variable in place: Google checks again later.
-4. Sitemaps > enter `sitemap-index.xml` > Submit. Then paste the home address in the bar at the top and choose Request indexing.
+1. Sign in at https://search.google.com/search-console and choose Add property > Domain. Enter `nuvoraweb.dev`.
+2. Add the TXT record it shows on Cloudflare (nuvoraweb.dev > DNS > Records), then press Verify. Leave the record in place: Google checks again later.
+3. `PUBLIC_GOOGLE_SITE_VERIFICATION` puts the older HTML tag in the page. It belongs to the property of the old address.
+4. Sitemaps > enter `https://nuvoraweb.dev/sitemap-index.xml` > Submit. Then paste the home address in the bar at the top and choose Request indexing.
 
 New sites usually take days to weeks to appear. Google decides that, not this site.
 
