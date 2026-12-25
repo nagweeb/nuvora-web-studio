@@ -1,6 +1,6 @@
 // Preview pictures (1800 x 1200) and share images (1200 x 630), taken from the scenes on the built site.
 // The Palma pictures are three of its stock photographs side by side, made by hand.
-// The home page's share picture comes from the film: scripts/make-share.mjs.
+// The home page's share picture comes from the brand kit: scripts/make-logo.py.
 // The Village Store picture is a render of its own: art/blender/honey.py.
 // Run `npm run build`, `npm run preview`, then: node scripts/make-posters.mjs
 import { chromium } from 'playwright-core';

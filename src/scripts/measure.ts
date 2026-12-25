@@ -9,7 +9,7 @@ export type Choice = 'granted' | 'denied';
 declare global { interface Window { dataLayer: unknown[] } }
 
 /* The choice is one cookie on this site's own folder. Other sites on the same address never see it. */
-const NAME = 'nuvora_analytics';
+const NAME = 'fairmore_analytics';
 export const choice = (): Choice | null => (document.cookie.match(new RegExp(`(?:^|; )${NAME}=(granted|denied)`))?.[1] as Choice | undefined) ?? null;
 const keep = (to: Choice) => { document.cookie = `${NAME}=${to}; path=${HOME}; max-age=15552000; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`; };
 
@@ -30,7 +30,7 @@ function load() {
     allow_ad_personalization_signals: false,
     cookie_domain: 'none',
     cookie_path: HOME,
-    cookie_prefix: 'nuvora',
+    cookie_prefix: 'fairmore',
     // Without the query, so nothing in an address can ever be passed on.
     page_location: location.origin + location.pathname,
     page_referrer: document.referrer.split(/[?#]/)[0],
@@ -61,7 +61,7 @@ export function decide(to: Choice) {
  */
 function forget() {
   const names = () => document.cookie.split('; ').map((part) => part.split('=')[0]!);
-  for (const name of names()) if (/^nuvora_ga/.test(name)) document.cookie = `${name}=; path=${HOME}; max-age=0`;
+  for (const name of names()) if (/^fairmore_ga/.test(name)) document.cookie = `${name}=; path=${HOME}; max-age=0`;
   const labels = location.hostname.split('.');
   const remove = (name: string) => {
     const gone = `${name}=; path=/; max-age=0`;

@@ -1,7 +1,6 @@
 ---
 import Arrow from './Arrow.astro';
-import { Image } from 'astro:assets';
-import metal from '../assets/brand/n-small.png';
+import logo from '../assets/brand/logo.svg?url';
 import { projects } from '../data/projects';
 import { withBase } from '../lib/url';
 interface Props { home?: boolean }
@@ -15,9 +14,8 @@ const contact = withBase('contact/');
 const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined);
 ---
 <header class="header" data-over={home ? '' : undefined}>
-  <a class="mark" href={withBase()} aria-label="Nuvora Web Studio home">
-    <Image src={metal} alt="" width={34} height={34} densities={[1, 2, 3]} loading="eager" format="webp" quality={88} />
-    <span aria-hidden="true">Nuvora <i>Web Studio</i></span>
+  <a class="mark" href={withBase()} aria-label="fairmore.tech home">
+    <img src={logo} alt="" width="170" height="36" />
   </a>
   <nav class="bar" aria-label="Main">
     {links.map(({ href, label }) => <a class="plain" href={href} aria-current={here(href)}>{label}</a>)}
@@ -28,7 +26,7 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
 
 <dialog id="menu" class="menu" aria-label="Menu">
   <div class="top">
-    <span class="mark"><Image src={metal} alt="" width={34} height={34} densities={[1, 2]} format="webp" quality={88} /><span>Nuvora <i>Web Studio</i></span></span>
+    <span class="mark"><img src={logo} alt="fairmore.tech" width="170" height="36" /></span>
     <button type="button" class="open" data-menu-close>Close</button>
   </div>
   <nav aria-label="Menu">
@@ -71,9 +69,8 @@ const here = (href: string) => (Astro.url.pathname === href ? 'page' : undefined
   }
   /* Over the opening it is part of the picture. */
   .header[data-over] { background: transparent; }
-  .mark { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; letter-spacing: -0.015em; text-decoration: none; }
-  .mark img { width: 34px; height: 34px; }
-  .mark i { font-style: normal; font-weight: 450; color: var(--muted); }
+  .mark { display: inline-flex; align-items: center; min-height: 44px; }
+  .mark img { width: 170px; height: auto; }
   .bar { display: flex; align-items: center; gap: clamp(18px, 2.4vw, 36px); font-size: 1rem; }
   .bar a { gap: 0.35em; display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
   .plain { color: var(--titanium); transition: color 0.2s; }

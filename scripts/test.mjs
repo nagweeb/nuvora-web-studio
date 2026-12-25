@@ -32,8 +32,8 @@ for (const path of pages) {
     is(answer.status(), 200, 'status');
     is(await page.locator('h1').count(), 1, 'h1 count');
     const title = await page.title();
-    if (path === '') is(title, 'Nuvora Web Studio | Custom Web Design & Development', 'title');
-    if (/^work\/./.test(path)) is(title, `${names[slugs.indexOf(path.split('/')[1])]} | Nuvora Web Studio`, 'title');
+    if (path === '') is(title, 'Fairmore.tech | Custom Web Design & Development', 'title');
+    if (/^work\/./.test(path)) is(title, `${names[slugs.indexOf(path.split('/')[1])]} | Fairmore.tech`, 'title');
     if (path.includes('village')) is(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex', 'kept out of search');
     else is(await page.locator('link[rel=canonical]').getAttribute('href'), `https://example.github.io${BASE}${path}`, 'canonical');
     await page.waitForTimeout(400);
@@ -188,6 +188,8 @@ test('opening: the websites follow a finger, and Start a project and the page st
   const swipe = async (x, y, dx, dy) => {
     await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
     for (let i = 1; i <= 12; i++) { await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + (dx * i) / 12, y: y + (dy * i) / 12 }] }); await page.waitForTimeout(16); }
+    // The finger stops before it lets go: a flick would carry the row on for as many websites as it is fast.
+    for (let i = 0; i < 6; i++) { await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx + (i % 2) * 0.5, y: y + dy }] }); await page.waitForTimeout(30); }
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await page.waitForTimeout(900);
   };
   await hero(page, ['done', 'resting']);
@@ -459,7 +461,7 @@ test('home: seven parts in order, and the note about concepts is on Terms', asyn
   yes(!/commissioned|endorsed|trusted by/i.test(text), 'old lines are still there');
   yes(!/"@type":\s*"Person"|name="author"/i.test(await page.content()), 'a personal name is on the page');
   const heads = await page.$$eval('main h1, main h2', (all) => all.map((h) => h.textContent.trim() || h.querySelector('img')?.alt));
-  const wanted = ['Nuvora Web Studio. Independent web design & development', 'Selected work', 'Don’t just look. Try it.', 'Built around your business.', 'From first conversation to launch', 'Every business deserves its own website.', 'See what your business could look like online.'];
+  const wanted = ['fairmore.tech. Independent web design & development', 'Selected work', 'Don’t just look. Try it.', 'Built around your business.', 'From first conversation to launch', 'Every business deserves its own website.', 'See what your business could look like online.'];
   is(heads.map((h) => h.replace(/\u00a0/g, ' ')).join(' | '), wanted.join(' | '), 'headings');
   await go('terms/');
   yes(/None was commissioned/.test(await page.locator('main').innerText()), 'the note is missing on Terms');

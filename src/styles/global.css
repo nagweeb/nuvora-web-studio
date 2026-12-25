@@ -3,17 +3,17 @@
 
 :root {
   color-scheme: dark;
-  --obsidian: #050506;
+  --obsidian: #06070b;
   --coal: #0b0c0f;
   --slate: #17191d;
   --rule: #26282d;
   --rule-strong: #4b5056;
   --titanium: #a7aab0;
   --muted: #92959c;
-  --silver: #e7e9ed;
-  --white: #f5f5f7;
-  --blue: #2445ff;
-  --blue-lit: #6585ff;
+  --silver: #e4e6ed;
+  --white: #f9fafd;
+  --blue: #294fff;
+  --blue-lit: #537aff;
   --alert: #ff9b8a;
 
   --sans: 'Inter Tight Variable', 'Helvetica Neue', Arial, sans-serif;
@@ -33,8 +33,8 @@
   --page-top: clamp(36px, 5vw, 84px);
   --header: 64px;
 
-  /* The angle of the N, used by every wipe. */
-  --lean: 34deg;
+  /* The angle of the F, used by every wipe. */
+  --lean: 30deg;
   --out: cubic-bezier(0.22, 0.8, 0.24, 1);
 }
 
@@ -43,7 +43,7 @@ html {
   background: var(--obsidian);
   scrollbar-color: var(--rule-strong) var(--obsidian);
   caret-color: var(--blue-lit);
-  -webkit-tap-highlight-color: rgb(101 133 255 / 0.22);
+  -webkit-tap-highlight-color: rgb(83 122 255 / 0.22);
   scroll-padding-top: calc(var(--header) + 24px);
   -webkit-text-size-adjust: 100%;
 }
@@ -94,11 +94,11 @@ a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1p
   text-decoration: none;
   transition: border-color 0.35s, color 0.25s;
 }
-/* Electric blue crosses the button at the angle of the N. */
+/* Electric blue crosses the button at the angle of the F. */
 .button { position: relative; overflow: hidden; isolation: isolate; }
 .button::before {
   content: ''; position: absolute; z-index: -1; inset: -1px -45%;
-  background: var(--blue); clip-path: polygon(0 0, 82% 0, 100% 100%, 18% 100%);
+  background: var(--blue); clip-path: polygon(18% 0, 100% 0, 82% 100%, 0 100%);
   transform: translateX(-104%); transition: transform 0.55s var(--out);
 }
 .button.solid {

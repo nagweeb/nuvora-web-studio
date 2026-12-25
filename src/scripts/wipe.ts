@@ -1,9 +1,9 @@
 /**
  * Seven slanted crops of one picture open until they meet. There is only ever one element underneath, so the crops
- * always line up and no seams can show. The slant is the diagonal of the N.
+ * always line up and no seams can show. The slant is the one at the ends of the F.
  */
 const COUNT = 7;
-const LEAN = Math.tan((34 * Math.PI) / 180);
+const LEAN = Math.tan((30 * Math.PI) / 180);
 const STEPS = 14;
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 
@@ -17,7 +17,7 @@ const shape = (width: number, height: number, progress: number) => {
     const x = i * pitch - slant;
     const open = mine * (pitch + 1.5);
     const f = (value: number) => value.toFixed(1);
-    path += `M${f(x)} 0L${f(x + open)} 0L${f(x + open + slant)} ${f(height)}L${f(x + slant)} ${f(height)}Z`;
+    path += `M${f(x + slant)} 0L${f(x + open + slant)} 0L${f(x + open)} ${f(height)}L${f(x)} ${f(height)}Z`;
   }
   return `path("${path}")`;
 };

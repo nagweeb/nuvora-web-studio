@@ -38,8 +38,8 @@ const { title = 'From first conversation to launch' } = Astro.props;
   ol::before { background: linear-gradient(90deg, #4b4e54, #a7aab0 22%, #55585e 48%, #c9ccd1 71%, #4b4e54); }
   ol::after { background: linear-gradient(90deg, var(--blue), var(--blue-lit)); }
   li { position: relative; }
-  /* Each stop is a short cut across the line, at the slant of the N. */
-  li::before { content: ''; position: absolute; width: 3px; height: 17px; background: #7b7f86; rotate: -34deg; transition: background-color 0.4s; }
+  /* Each stop is a short cut across the line, at the slant of the F. */
+  li::before { content: ''; position: absolute; width: 3px; height: 17px; background: #7b7f86; rotate: 30deg; transition: background-color 0.4s; }
   li[data-lit]::before { background: var(--blue-lit); }
   .num { color: var(--muted); transition: color 0.4s; }
   li[data-lit] .num { color: var(--blue-lit); }

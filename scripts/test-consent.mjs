@@ -16,7 +16,7 @@ for (const [width, height] of [[320, 454], [360, 640], [375, 553], [402, 678], [
 }
 for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
   const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' }); const asked = [];
-  await context.route(/google/, (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: `document.cookie='_ga=1; path=/';document.cookie='_ga_TEST000000=1; path=/';document.cookie='nuvora_ga=1; path=${BASE}';document.cookie='nuvora_ga_TEST000000=1; path=${BASE}'` }); });
+  await context.route(/google/, (route) => { asked.push(route.request().url()); return route.fulfill({ contentType: 'text/javascript', body: `document.cookie='_ga=1; path=/';document.cookie='_ga_TEST000000=1; path=/';document.cookie='fairmore_ga=1; path=${BASE}';document.cookie='fairmore_ga_TEST000000=1; path=${BASE}'` }); });
   await context.route(/formspree/, (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '{}' }));
   await context.addCookies([{ name: 'other_site', value: '1', url: new URL('/', url).href }]);
   const page = await context.newPage(); const at = `${size.width}: `;
@@ -45,10 +45,10 @@ for (const size of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, {
   yes(/form_begin/.test(sent) && /generate_lead/.test(sent) && !/form_failed/.test(sent), at + 'the form reports start and success');
   yes(!/private|test person|%40|@/i.test(sent), at + 'nothing personal is in any event or address');
   await page.locator('[data-consent-open]').click(); await page.getByRole('button', { name: 'Reject analytics' }).click(); await page.waitForTimeout(200);
-  yes((await names()) === 'nuvora_analytics,other_site', at + `withdrawing removes this site's cookies and no others (${await names()})`);
+  yes((await names()) === 'fairmore_analytics,other_site', at + `withdrawing removes this site's cookies and no others (${await names()})`);
   await context.addCookies(['_ga', '_ga_TEST000000', '_ga_OTHER'].map((name) => ({ name, value: '1', url: new URL('/', url).href })));
   await page.locator('[data-consent-open]').click(); await page.getByRole('button', { name: 'Reject analytics' }).click(); await page.waitForTimeout(200);
-  yes((await names()) === '_ga,_ga_OTHER,nuvora_analytics,other_site', at + `another site's analytics cookies are left alone (${await names()})`);
+  yes((await names()) === '_ga,_ga_OTHER,fairmore_analytics,other_site', at + `another site's analytics cookies are left alone (${await names()})`);
   yes((await page.locator('meta[name=google-site-verification]').count()) === 0, at + 'verification tag only on the home page');
   await context.close();
 }

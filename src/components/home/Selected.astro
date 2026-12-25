@@ -66,8 +66,8 @@ const site = (project: typeof exotic, kind: 'desktop' | 'phone') => capture(proj
 
   .shade { position: relative; overflow: hidden; aspect-ratio: 16 / 9; background: #000; }
   .shade :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  /* The left half shows clear glass and the right half a 20% film, along the slant of the N. */
-  .shade :global(.glass) { mix-blend-mode: screen; -webkit-mask-image: linear-gradient(124deg, #000 49.9%, rgb(0 0 0 / 0.19) 50.1%); mask-image: linear-gradient(124deg, #000 49.9%, rgb(0 0 0 / 0.19) 50.1%); }
+  /* The left half shows clear glass and the right half a 20% film, along the slant of the F. */
+  .shade :global(.glass) { mix-blend-mode: screen; -webkit-mask-image: linear-gradient(120deg, #000 49.9%, rgb(0 0 0 / 0.19) 50.1%); mask-image: linear-gradient(120deg, #000 49.9%, rgb(0 0 0 / 0.19) 50.1%); }
   .shade span { position: absolute; bottom: 10px; left: 14px; font-size: 0.9375rem; text-shadow: 0 1px 6px #000; }
   .shade span:last-child { right: 14px; left: auto; }
 

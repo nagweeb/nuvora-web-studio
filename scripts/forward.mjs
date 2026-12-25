@@ -6,12 +6,12 @@ const to = new URL('/', process.argv[2]).href, old = (process.argv[3] ?? '').rep
 if (!to.startsWith('https://')) throw new Error('The new address must start with https://');
 const files = readdirSync('dist', { recursive: true }).map((f) => join('dist', f)).filter((f) => statSync(f).isFile());
 const page = (url, script) => `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Nuvora Web Studio has moved</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Fairmore.tech has moved</title>
 <link rel="canonical" href="${url}">
 <script>${script}</script>
 <meta http-equiv="refresh" content="0; url=${url}">
-<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050506;color:#e7e9ed;font:1.125rem/1.5 system-ui,sans-serif}a{color:inherit}</style></head>
-<body><p>Nuvora Web Studio has moved to <a href="${url}">${new URL(to).host}</a>.</p></body></html>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#06070b;color:#e4e6ed;font:1.125rem/1.5 system-ui,sans-serif}a{color:inherit}</style></head>
+<body><p>Fairmore.tech has moved to <a href="${url}">${new URL(to).host}</a>.</p></body></html>
 `;
 let pages = 0;
 for (const file of files) {

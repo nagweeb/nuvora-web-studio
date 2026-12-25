@@ -1,9 +1,9 @@
 /** Everything about the studio that may change lives in this one file. */
 export const site = {
-  name: 'Nuvora Web Studio',
+  name: 'Fairmore.tech',
   descriptor: 'Independent web design & development',
   region: 'Maryland',
-  title: 'Nuvora Web Studio | Custom Web Design & Development',
+  title: 'Fairmore.tech | Custom Web Design & Development',
   description:
     'Independent web design and development studio based in Maryland, building custom websites, interactive experiences and digital tools for businesses.',
 };

@@ -4,8 +4,8 @@ Analytics has been on since 2026-12-23; Search Console is set up separately belo
 
 ## Turn on Google Analytics 4
 
-1. Sign in at https://analytics.google.com and choose Admin > Create > Property. Name it "Nuvora Web Studio", time zone United States, Eastern.
-2. Add a data stream: Web, address `nuvoraweb.dev`.
+1. Sign in at https://analytics.google.com and choose Admin > Create > Property. Name it "Fairmore", time zone United States, Eastern.
+2. Add a data stream: Web, address `fairmore.tech`.
 3. In that stream, open Enhanced measurement (the gear) and switch off Scrolls, Outbound clicks and Form interactions. The site sends its own, so they would be counted twice.
 4. Copy the Measurement ID. It looks like `G-XXXXXXXXXX`.
 5. On Cloudflare: Workers & Pages > nuvora-web-studio > Settings > Build > Variables. Name `PUBLIC_GA_MEASUREMENT_ID`, value the ID.
@@ -15,17 +15,17 @@ The next build shows the notice, adds "Cookie preferences" to the footer and cha
 
 ## Turn on Search Console
 
-1. Sign in at https://search.google.com/search-console and choose Add property > Domain. Enter `nuvoraweb.dev`.
-2. Add the TXT record it shows on Cloudflare (nuvoraweb.dev > DNS > Records), then press Verify. Leave the record in place: Google checks again later.
+1. Sign in at https://search.google.com/search-console and choose Add property > Domain. Enter `fairmore.tech`.
+2. Add the TXT record it shows on Cloudflare (fairmore.tech > DNS > Records), then press Verify. Leave the record in place: Google checks again later.
 3. `PUBLIC_GOOGLE_SITE_VERIFICATION` puts the older HTML tag in the page. It belongs to the property of the old address.
-4. Sitemaps > enter `https://nuvoraweb.dev/sitemap-index.xml` > Submit. Then paste the home address in the bar at the top and choose Request indexing.
+4. Sitemaps > enter `https://fairmore.tech/sitemap-index.xml` > Submit. Then paste the home address in the bar at the top and choose Request indexing.
 
 New sites usually take days to weeks to appear. Google decides that, not this site.
 
 ## How it works
 
 - Basic consent mode: the Google tag is not requested before Accept. Then `consent default` (all denied) and `consent update` (analytics only) run before `config`. Advertising storage, Google signals and ad personalization stay off.
-- The choice is one cookie, `nuvora_analytics`, on this site's folder for six months. Rejecting later turns the tag off and deletes the `nuvora_ga` cookies, and no other site's.
+- The choice is one cookie, `fairmore_analytics`, on this site's folder for six months. Rejecting later turns the tag off and deletes the `fairmore_ga` cookies, and no other site's.
 - `GTM-WVDW82WK` is the same Google tag as `G-G8DB3YGXNV`, under its container name. It is already on the site. Do not paste its snippet: it would load Google before consent.
 - The settings go in `gtag('set', ...)` before `gtag('js', ...)`. Given with `config` they are ignored, and the full address is sent.
 - Page addresses and referrers are sent without their query. No event carries anything a visitor typed.

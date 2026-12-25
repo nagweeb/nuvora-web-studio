@@ -1,4 +1,4 @@
-"""The opening film. Liquid titanium gathers, answers a magnet, rises in peaks that grow into the strokes of the Nuvora N, hardens from one corner to the other, opens its diagonal on a hinge, lets the seven websites out (they are links on the page, not part of this film) and closes. The pool it came from stays under it the whole time.
+"""The opening film. Liquid titanium gathers, answers a magnet, rises in peaks that grow into the strokes of the Fairmore F, hardens from the top down, opens its upper plate on a hinge, lets the seven websites out (they are links on the page, not part of this film) and closes. The pool it came from stays under it the whole time.
    blender -b -P film.py -- <out dir> <wide|mid> <first:last:step or 1,2,3> <samples> <width> [lip]       30 a second
    Frames 0 to 239 are the film, 240 to 479 a loop of the finished scene, in which only the pool and the light move. wide is 7:3, for screens on their side. mid is 7:5, for upright ones, and has a camera of its own: it stands further back while the liquid is wide, and comes closer for the inside of the letter.
    The liquid is shaped in code (moving height fields and distance fields), it is not a fluid simulation."""
@@ -22,7 +22,7 @@ def settle(t,a,b):
 def smooth(x): x=np.clip(x,0,1); return x*x*(3-2*x)
 
 FILM=240; LOOP=240      # pictures in the film and in the loop
-OPEN=4.50; SHUT=6.38    # seconds: when the diagonal starts to open, and when it starts to close
+OPEN=4.50; SHUT=6.38    # seconds: when the upper plate starts to open, and when it starts to close
 # ---------- materials
 def mat(name,color,metal=0,rough=.5,emit=None,power=0,coat=0):
     m=bpy.data.materials.new(name); m.use_nodes=True; p=m.node_tree.nodes['Principled BSDF']
@@ -47,10 +47,10 @@ def brushed(name,color,rough,angle,bend=.0,along=(1,0)):
         ad=n.new('ShaderNodeVectorMath'); ad.operation='ADD'; l.new(b.outputs[0],ad.inputs[0]); l.new(le.outputs[0],ad.inputs[1]); no=n.new('ShaderNodeVectorMath'); no.operation='NORMALIZE'; l.new(ad.outputs[0],no.inputs[0]); l.new(no.outputs[0],p.inputs['Normal'])
     else: l.new(b.outputs[0],p.inputs['Normal'])
     return m
-D=1/math.sqrt(2)
+KX,KC,KL=.35,2.2,2.3   # how far a point lies behind the hardening front: (x*KX - z + KC)/KL, about 0 at the upper left corner and .8 at the foot
 LIQ=mat('liquid',(.56,.555,.545),1,.055)
 def hardening(m):
-    """The liquid skin turns from mirror to satin and then to the titanium under it, along a front that runs from the upper left corner to the lower right one. The pool stays liquid."""
+    """The liquid skin turns from mirror to satin and then to the titanium under it, along a front that runs from the upper left corner down to the foot. The pool stays liquid."""
     n=m.node_tree.nodes; l=m.node_tree.links; p=n['Principled BSDF']; g=n.new('ShaderNodeNewGeometry'); sp=n.new('ShaderNodeSeparateXYZ'); l.new(g.outputs['Position'],sp.inputs[0])
     def math_(op,a,b=None,c=None):
         q=n.new('ShaderNodeMath'); q.operation=op
@@ -64,23 +64,23 @@ def hardening(m):
         for i,k in enumerate((a,b,lo,hi)): q.inputs[i+1].default_value=k
         return q.outputs[0]
     tx=n.new('ShaderNodeTexNoise'); tx.inputs['Scale'].default_value=3.1; tx.inputs['Detail'].default_value=3; l.new(g.outputs['Position'],tx.inputs[0])
-    along=math_('MULTIPLY',math_('ADD',math_('SUBTRACT',sp.outputs[0],sp.outputs[2]),2.72),1/3.67); rough_=math_('MULTIPLY_ADD',tx.outputs[0],.22,-.11)
+    along=math_('MULTIPLY',math_('ADD',math_('SUBTRACT',math_('MULTIPLY',sp.outputs[0],KX),sp.outputs[2]),KC),1/KL); rough_=math_('MULTIPLY_ADD',tx.outputs[0],.22,-.11)
     pos=math_('ADD',along,rough_); front_=n.new('ShaderNodeValue'); front_.outputs[0].default_value=-1; gone_=math_('SUBTRACT',front_.outputs[0],pos)
     ax_=math_('ABSOLUTE',sp.outputs[0]); ay_=math_('ABSOLUTE',sp.outputs[1]); wavy=math_('MULTIPLY_ADD',tx.outputs[0],.16,-.08)
     letter=math_('MULTIPLY',math_('MULTIPLY',ramp(ax_,1.03,1.10,1,0),ramp(ay_,.27,.34,1,0)),ramp(math_('ADD',sp.outputs[2],wavy),.085,.20))
     satin=math_('MULTIPLY',ramp(gone_,-.16,.0),letter); l.new(math_('MULTIPLY_ADD',satin,.20,.055),p.inputs['Roughness'])
     t=n.new('ShaderNodeBsdfTransparent'); mx=n.new('ShaderNodeMixShader'); l.new(math_('MULTIPLY',ramp(gone_,-.02,.07),letter),mx.inputs[0]); l.new(p.outputs[0],mx.inputs[1]); l.new(t.outputs[0],mx.inputs[2]); l.new(mx.outputs[0],n['Material Output'].inputs[0]); return front_
 HARD=hardening(LIQ); DROP=mat('drop',(.56,.555,.545),1,.05)
-FRONT=brushed('front',(.66,.645,.62),.27,-math.pi/4,1.05,(D,-D)); SIDE=brushed('side',(.60,.585,.565),.29,math.radians(35),.75,(0,1)); FOLD=brushed('fold',(.62,.61,.585),.28,math.radians(40),1.1,(D,D))
-CHROME=mat('chrome',(.46,.46,.47),1,.17); STEEL=mat('steel',(.30,.30,.31),1,.24); INK=mat('ink',(.035,.036,.042),.85,.36); GLOW=mat('glow',(0,0,0),0,.5,(.018,.075,1),0); COPPER=mat('copper',(.52,.33,.22),1,.25)
-BLUE=(.018,.075,1)
+FRONT=brushed('front',(.62,.62,.625),.27,math.radians(35),.55,(1,0)); BASE=brushed('base',(.60,.60,.605),.28,math.radians(35),.55,(1,0)); SIDE=brushed('side',(.55,.55,.555),.30,math.radians(35))
+CHROME=mat('chrome',(.46,.46,.47),1,.17); STEEL=mat('steel',(.30,.30,.31),1,.24); INK=mat('ink',(.035,.036,.042),.85,.36); GLOW=mat('glow',(0,0,0),0,.5,(.010,.042,1),0); COPPER=mat('copper',(.52,.33,.22),1,.25)
+BLUE=(.010,.042,1)
 # ---------- shapes
 def obj(name,data,m):
     o=bpy.data.objects.new(name,data); sc.collection.objects.link(o)
     if m: data.materials.append(m)
     return o
-S=1.9/763
-def P(x,y): return ((x-546)*S,(903-y)*S)
+S=1.68/771; Z0=.075      # the tip of the foot stands in the pool
+def P(x,y): return ((x-616)*S,(1028-y)*S+Z0)
 def fillet(poly,steps=7):
     """Corners given as (x, y, radius) in logo pixels become arcs."""
     r_=[]; n=len(poly)
@@ -117,23 +117,21 @@ def group(name,items):
     for o in items: o.parent=e
     return e
 
-# ---------- the N, measured on the supplied logo
-LEFT=[(165,350,0),(200,340,60),(280,338,60),(372,470,20),(372,903,20),(165,903,24)]
-TOPFOLD=[(165,197,26),(230,200,0),(372,432,0),(330,378,0),(285,350,20),(225,340,30),(181,349,16),(165,366,4)]
-FRONTBAND=[(176,199,10),(385,192,34),(912,742,6),(927,752,4),(927,903,18),(800,900,60),(757,848,30),(335,378,20)]
-BACKBAND=[(225,330,0),(345,372,0),(800,895,0),(860,903,0),(648,903,26),(372,598,0),(372,470,0),(300,380,0)]
-RIGHT=[(707,197,18),(927,197,20),(927,760,0),(900,748,0),(707,552,0)]
-OUTLINES=[fillet(p) for p in (LEFT,TOPFOLD,FRONTBAND,BACKBAND,RIGHT)]
-left=group('left',[plate('l',OUTLINES[0],-.05,.17,SIDE),plate('f',OUTLINES[1],-.135,.12,FOLD)])
-front=group('front',[plate('d',OUTLINES[2],-.19,-.055,FRONT,.018,5)])
-BACK=brushed('back',(.20,.20,.205),.32,-math.pi/4,.5,(D,-D))
-back=group('back',[plate('b',OUTLINES[3],-.045,.10,BACK,.010)])
-right=group('right',[plate('r',OUTLINES[4],-.045,.17,SIDE)])
-# the blue opening, thin at both ends, and its spill on the plate behind it
-a_,b_=P(232,346),P(728,852); c=bpy.data.curves.new('slit','CURVE'); c.dimensions='3D'; c.bevel_depth=.0062; s=c.splines.new('POLY'); s.points.add(24)
-for i,p in enumerate(s.points):
-    u=i/24; p.co=(a_[0]+(b_[0]-a_[0])*u,-.052,a_[1]+(b_[1]-a_[1])*u,1); p.radius=max(.05,math.sin(math.pi*u)**.6)
-SLIT=mat('slit',(0,0,0),0,.5,BLUE,0)
+# ---------- the F, measured on the supplied logo: an upper plate, a slit, and a lower plate with the stem
+TOP=[(411,259,3),(1069,257,3),(953,450,3),(299,451,3)]
+LOW=[(294,473,3),(936,472,3),(840,637,3),(462,637,5),(400,916,3),(164,1028,3)]
+OUTLINES=[fillet(p,3) for p in (TOP,LOW)]
+SHEAR=112/192             # the ends of the upper plate lean this much to the right
+def strip(*q): return [P(*c) for c in q]
+front=group('front',[plate('lid',OUTLINES[0],-.10,-.058,FRONT,.009,3)])
+RIM_=[strip((411,259),(1069,257),(1058,275),(400,277)),strip((411,259),(432,259),(320,451),(299,451)),strip((1048,257),(1069,257),(953,450),(932,450))]
+back=group('back',[plate('low',OUTLINES[1],-.10,.10,BASE,.013,4),plate('shell',OUTLINES[0],-.008,.10,SIDE,.010,3)]+[plate('rim',q,-.056,.0,SIDE,.002,1) for q in RIM_])
+# the blue light: a line along each edge of the slit, dark between them. The upper one belongs to the lid and opens with it
+a_,b_=P(300,476),P(930,476); SLIT=mat('slit',(0,0,0),0,.5,BLUE,0)
+def line_of_light(name,x0,x1,y_,depth,r):
+    c=bpy.data.curves.new(name,'CURVE'); c.dimensions='3D'; c.bevel_depth=r; s=c.splines.new('POLY'); s.points.add(24); p0,p1=P(x0,y_),P(x1,y_)
+    for i,p in enumerate(s.points): u=i/24; p.co=(p0[0]+(p1[0]-p0[0])*u,depth,p0[1],1); p.radius=min(1,.35+8*min(u,1-u))
+    return obj(name,c,SLIT)
 def seam_light(m):
     """The slit lights up as the hardening front passes it, and one brighter point can travel along it."""
     n=m.node_tree.nodes; l=m.node_tree.links; g=n.new('ShaderNodeNewGeometry'); sp=n.new('ShaderNodeSeparateXYZ'); l.new(g.outputs['Position'],sp.inputs[0])
@@ -144,20 +142,22 @@ def seam_light(m):
             if isinstance(v,(int,float)): q.inputs[i].default_value=v
             else: l.new(v,q.inputs[i])
         return q
-    al=math_('MULTIPLY',math_('ADD',math_('SUBTRACT',sp.outputs[0],sp.outputs[2]).outputs[0],2.72).outputs[0],1/3.67).outputs[0]
+    al=math_('MULTIPLY',math_('ADD',math_('SUBTRACT',math_('MULTIPLY',sp.outputs[0],KX).outputs[0],sp.outputs[2]).outputs[0],KC).outputs[0],1/KL).outputs[0]
     lit=n.new('ShaderNodeMapRange'); lit.interpolation_type='SMOOTHSTEP'; l.new(al,lit.inputs[0]); lit.inputs[3].default_value=1; lit.inputs[4].default_value=0
-    off=math_('SUBTRACT',al,-1); sq=math_('MULTIPLY',off.outputs[0],off.outputs[0]); ex=math_('EXPONENT',math_('MULTIPLY',sq.outputs[0],-1/(.06*.06)).outputs[0],None); point=math_('MULTIPLY',ex.outputs[0],0)
+    ac=math_('MULTIPLY_ADD',sp.outputs[0],.68,.5).outputs[0]
+    off=math_('SUBTRACT',ac,-1); sq=math_('MULTIPLY',off.outputs[0],off.outputs[0]); ex=math_('EXPONENT',math_('MULTIPLY',sq.outputs[0],-1/(.06*.06)).outputs[0],None); point=math_('MULTIPLY',ex.outputs[0],0)
     power=math_('MULTIPLY',math_('ADD',lit.outputs[0],point.outputs[0]).outputs[0],7.5); l.new(power.outputs[0],n['Principled BSDF'].inputs['Emission Strength'])
     def set_(front,strength,at,extra): lit.inputs[1].default_value=front-.10; lit.inputs[2].default_value=front+.02; power.inputs[1].default_value=strength; off.inputs[1].default_value=at; point.inputs[1].default_value=extra
     return set_
 SEAM=seam_light(SLIT)
-slit=obj('slit',c,SLIT); slit.parent=back
-n=BACK.node_tree.nodes; l=BACK.node_tree.links; tc=n.new('ShaderNodeTexCoord'); dt=n.new('ShaderNodeVectorMath'); dt.operation='DOT_PRODUCT'; nx=(b_[1]-a_[1]); nz=-(b_[0]-a_[0]); ln=math.hypot(nx,nz); nx/=ln; nz/=ln; dt.inputs[1].default_value=(nx,nz,0); l.new(tc.outputs['Object'],dt.inputs[0])
-off=n.new('ShaderNodeMath'); off.operation='SUBTRACT'; off.inputs[1].default_value=a_[0]*nx+a_[1]*nz; l.new(dt.outputs['Value'],off.inputs[0]); ab=n.new('ShaderNodeMath'); ab.operation='ABSOLUTE'; l.new(off.outputs[0],ab.inputs[0])
-fa=n.new('ShaderNodeMath'); fa.operation='MULTIPLY'; fa.inputs[1].default_value=-26; l.new(ab.outputs[0],fa.inputs[0]); ex=n.new('ShaderNodeMath'); ex.operation='EXPONENT'; l.new(fa.outputs[0],ex.inputs[0]); SPILL=n.new('ShaderNodeMath'); SPILL.operation='MULTIPLY'; SPILL.inputs[1].default_value=0; l.new(ex.outputs[0],SPILL.inputs[0]); n['Principled BSDF'].inputs['Emission Color'].default_value=(*BLUE,1); l.new(SPILL.outputs[0],n['Principled BSDF'].inputs['Emission Strength'])
+line_of_light('slit',303,950,450.5,-.088,.0055).parent=front; line_of_light('slit',297,931,475,-.090,.0070).parent=back
+# its spill on the plate below it
+n=BASE.node_tree.nodes; l=BASE.node_tree.links; tc=n.new('ShaderNodeTexCoord'); dt=n.new('ShaderNodeVectorMath'); dt.operation='DOT_PRODUCT'; dt.inputs[1].default_value=(0,1,0); l.new(tc.outputs['Object'],dt.inputs[0])
+off=n.new('ShaderNodeMath'); off.operation='SUBTRACT'; off.inputs[1].default_value=a_[1]; l.new(dt.outputs['Value'],off.inputs[0]); ab=n.new('ShaderNodeMath'); ab.operation='ABSOLUTE'; l.new(off.outputs[0],ab.inputs[0])
+fa=n.new('ShaderNodeMath'); fa.operation='MULTIPLY'; fa.inputs[1].default_value=-22; l.new(ab.outputs[0],fa.inputs[0]); ex=n.new('ShaderNodeMath'); ex.operation='EXPONENT'; l.new(fa.outputs[0],ex.inputs[0]); SPILL=n.new('ShaderNodeMath'); SPILL.operation='MULTIPLY'; SPILL.inputs[1].default_value=0; l.new(ex.outputs[0],SPILL.inputs[0]); n['Principled BSDF'].inputs['Emission Color'].default_value=(*BLUE,1); l.new(SPILL.outputs[0],n['Principled BSDF'].inputs['Emission Strength'])
 
 # ---------- the supplied artwork, laid over exactly the parts of each plate that the logo shows
-LOGO=bpy.data.images.load(os.path.join(HERE,'../source/n-titanium.png')); LW=LH=1100
+LOGO=bpy.data.images.load(os.path.join(HERE,'../source/f-titanium.png')); LW=LH=1254
 def poly_dist(poly,xx,zz):
     p=np.array(poly,np.float32); q=np.roll(p,-1,0); best=np.full(xx.shape,9e9,np.float32); inside=np.zeros(xx.shape,bool)
     for (x0,z0),(x1,z1) in zip(p,q):
@@ -166,52 +166,44 @@ def poly_dist(poly,xx,zz):
         u=np.clip(((xx-x0)*ex+(zz-z0)*ez)/L,0,1); best=np.minimum(best,(xx-x0-u*ex)**2+(zz-z0-u*ez)**2)
         if z0!=z1: cr=((z0>zz)!=(z1>zz)); inside^=cr&(xx<(x1-x0)*(zz-z0)/(z1-z0)+x0)
     d=np.sqrt(best); return np.where(inside,-d,d)
-MX,MZ=np.meshgrid((np.arange(1100,dtype=np.float32)+.5-546)*S,(903-1100+np.arange(1100,dtype=np.float32)+.5)*S); dists={v:poly_dist(OUTLINES[i],MX,MZ)/S for v,i in ((1,4),(2,3),(3,0),(4,1),(5,2))}   # 5 lies on top
+MX,MZ=np.meshgrid((np.arange(1254,dtype=np.float32)+.5-616)*S,(1028-1254+np.arange(1254,dtype=np.float32)+.5)*S+Z0); dists=[poly_dist(o,MX,MZ)/S for o in OUTLINES]
 def mask_of(v):
     m=np.clip(.5-(dists[v]+1.5)/2,0,1)
-    for o in range(v+1,6): m=m*np.clip(.5+(dists[o]-1)/2,0,1)
-    im=bpy.data.images.new(f'mask{v}',1100,1100,alpha=False,float_buffer=True,is_data=True); im.pixels.foreach_set(np.repeat(m[...,None],4,-1).astype(np.float32).ravel()); im.update(); im.pack(); return im
+    im=bpy.data.images.new(f'mask{v}',1254,1254,alpha=False,float_buffer=True,is_data=True); im.pixels.foreach_set(np.repeat(m[...,None],4,-1).astype(np.float32).ravel()); im.update(); im.pack(); return im
 TEXES=[]
 def artwork(m,value,edge=0):
     """Mixes the logo art into a material: it colours the metal and, faintly, lights it, so the front view is the logo itself."""
     mi=mask_of(value)
-    n=m.node_tree.nodes; l=m.node_tree.links; p=n['Principled BSDF']; tc=n.new('ShaderNodeTexCoord'); mp=n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1/S/LW,1/S/LH,1); mp.inputs['Location'].default_value=(546/LW,1-903/LH,0); l.new(tc.outputs['Object'],mp.inputs[0])
+    n=m.node_tree.nodes; l=m.node_tree.links; p=n['Principled BSDF']; tc=n.new('ShaderNodeTexCoord'); mp=n.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(1/S/LW,1/S/LH,1); mp.inputs['Location'].default_value=(616/LW,1-1028/LH-Z0/S/LH,0); l.new(tc.outputs['Object'],mp.inputs[0])
     im=n.new('ShaderNodeTexImage'); im.image=LOGO; im.extension='EXTEND'; mk=n.new('ShaderNodeTexImage'); mk.image=mi; mk.extension='CLIP'; l.new(mp.outputs[0],im.inputs[0]); l.new(mp.outputs[0],mk.inputs[0])
     sx=n.new('ShaderNodeSeparateXYZ'); l.new(tc.outputs['Normal'],sx.inputs[0]); fr=n.new('ShaderNodeMapRange'); fr.inputs[1].default_value=.25; fr.inputs[2].default_value=.75; l.new(sx.outputs[2],fr.inputs[0]); fa=n.new('ShaderNodeMath'); fa.operation='MULTIPLY'; l.new(fr.outputs[0],fa.inputs[0]); l.new(mk.outputs[0],fa.inputs[1])
     base=n.new('ShaderNodeMix'); base.data_type='RGBA'; base.inputs[6].default_value=p.inputs['Base Color'].default_value; l.new(fa.outputs[0],base.inputs[0]); l.new(im.outputs[0],base.inputs[7]); l.new(base.outputs[2],p.inputs['Base Color'])
     k=n.new('ShaderNodeMath'); k.operation='MULTIPLY'; k.inputs[1].default_value=.8; l.new(fa.outputs[0],k.inputs[0]); em=n.new('ShaderNodeEmission'); l.new(im.outputs[0],em.inputs[0]); l.new(k.outputs[0],em.inputs[1]); ad=n.new('ShaderNodeAddShader'); o_=n['Material Output']; l.new(p.outputs[0],ad.inputs[0]); l.new(em.outputs[0],ad.inputs[1]); l.new(ad.outputs[0],o_.inputs[0]); TEXES.append(k)
-for m_,v_ in ((FRONT,5),(FOLD,4),(BACK,2)): artwork(m_,v_)
-RSIDE=SIDE.copy(); right.children[0].data.materials[0]=RSIDE; artwork(SIDE,3); artwork(RSIDE,1)
+for m_,v_ in ((FRONT,0),(BASE,1)): artwork(m_,v_)
 
 SHOW=[]
-for m_ in (FRONT,FOLD,BACK,SIDE,RSIDE,SLIT):   # the titanium is only there behind the hardening front, or it would show where the liquid has not filled its shape yet
+for m_ in (FRONT,BASE,SIDE,SLIT):   # the titanium is only there behind the hardening front, or it would show where the liquid has not filled its shape yet
     n=m_.node_tree.nodes; l=m_.node_tree.links; o_=n['Material Output']; was=o_.inputs[0].links[0].from_socket; g=n.new('ShaderNodeNewGeometry'); tx=n.new('ShaderNodeTexNoise'); tx.inputs['Scale'].default_value=3.1; tx.inputs['Detail'].default_value=3; l.new(g.outputs['Position'],tx.inputs[0])
-    dt=n.new('ShaderNodeVectorMath'); dt.operation='DOT_PRODUCT'; dt.inputs[1].default_value=(1/3.67,0,-1/3.67); l.new(g.outputs['Position'],dt.inputs[0]); a1_=n.new('ShaderNodeMath'); a1_.operation='MULTIPLY_ADD'; a1_.inputs[1].default_value=.22; a1_.inputs[2].default_value=2.72/3.67-.11-.05; l.new(tx.outputs[0],a1_.inputs[0])
+    dt=n.new('ShaderNodeVectorMath'); dt.operation='DOT_PRODUCT'; dt.inputs[1].default_value=(KX/KL,0,-1/KL); l.new(g.outputs['Position'],dt.inputs[0]); a1_=n.new('ShaderNodeMath'); a1_.operation='MULTIPLY_ADD'; a1_.inputs[1].default_value=.22; a1_.inputs[2].default_value=KC/KL-.11-.05; l.new(tx.outputs[0],a1_.inputs[0])
     a2_=n.new('ShaderNodeMath'); l.new(dt.outputs['Value'],a2_.inputs[0]); l.new(a1_.outputs[0],a2_.inputs[1]); v_=n.new('ShaderNodeValue'); v_.outputs[0].default_value=3; a3_=n.new('ShaderNodeMath'); a3_.operation='LESS_THAN'; l.new(a2_.outputs[0],a3_.inputs[0]); l.new(v_.outputs[0],a3_.inputs[1])
     t_=n.new('ShaderNodeBsdfTransparent'); mx=n.new('ShaderNodeMixShader'); l.new(a3_.outputs[0],mx.inputs[0]); l.new(t_.outputs[0],mx.inputs[1]); l.new(was,mx.inputs[2]); l.new(mx.outputs[0],o_.inputs[0]); SHOW.append(v_)
 
-# ---------- what is inside: a dark tray under the diagonal, three wheels of a movement, the barrels of the hinge
-core=[]; GUN=mat('gun',(.10,.102,.11),1,.38); RACE=mat('race',(.20,.20,.205),1,.30); TRAY=brushed('tray',(.115,.117,.125),.36,-math.pi/4); BRASS=mat('brass',(.50,.36,.20),1,.24)
-for poly,k,(cx,cz) in ((OUTLINES[0],.86,P(268,640)),(OUTLINES[4],.86,P(817,430))): core.append(plate('chassis',[(cx+(x-cx)*k,cz+(z-cz)*k) for x,z in poly],.0,.10,INK,.008,3))
-al_=np.array(P(912,742))-np.array(P(385,192)); al_/=np.linalg.norm(al_); ac_=np.array((al_[1],-al_[0]))      # along the band, and across it from the hinge to the free edge
-if ac_[0]>0: ac_=-ac_
-hinge=np.array(P(385,192)); at_band=lambda u,v:tuple(hinge+al_*u+ac_*v)
-core.append(plate('tray',[at_band(*q) for q in ((.16,.035),(1.84,.035),(1.80,.30),(1.70,.43),(.24,.43),(.10,.30))],-.052,.01,TRAY,.010,3))
-for v in (.05,.408): core.append(tube('rail',[(at_band(.27,v)[0],-.060,at_band(.27,v)[1]),(at_band(1.67,v)[0],-.060,at_band(1.67,v)[1])],.0065,STEEL))
+# ---------- what is inside: a dark tray under the lid, three wheels of a movement, the barrels of the hinge
+core=[]; GUN=mat('gun',(.10,.102,.11),1,.38); RACE=mat('race',(.20,.20,.205),1,.30); TRAY=brushed('tray',(.115,.117,.125),.36,0); BRASS=mat('brass',(.50,.36,.20),1,.24)
+hinge=np.array(P(411,259)); WIDE=658*S; at_band=lambda u,v:(hinge[0]+u-SHEAR*v,hinge[1]-v)      # u along the lid from its left end, v down from the hinge to the free edge at .42
+core.append(plate('tray',[at_band(*q) for q in ((.05,.045),(WIDE-.05,.045),(WIDE-.05,.405),(.05,.405))],-.014,.004,TRAY,.004,2))
+for v in (.13,.395): core.append(tube('rail',[(at_band(.10,v)[0],-.018,at_band(.10,v)[1]),(at_band(WIDE-.10,v)[0],-.018,at_band(WIDE-.10,v)[1])],.0055,STEEL))
 rotors=[]
-for u,r in ((.52,.130),(.95,.165),(1.38,.130)):
-    cx,cz=at_band(u,.225); parts=[disc('gear',r,.028,GUN,(0,-.074,0),r*.74,36),disc('race',r*.70,.020,RACE,(0,-.080,0),r*.58),disc('hub',r*.26,.050,BRASS if u==.95 else STEEL,(0,-.085,0),r*.10,0,48)]
-    for k in range(5): a=2*math.pi*k/5; parts.append(tube('spoke',[(r*.20*math.cos(a),-.080,r*.20*math.sin(a)),(r*.62*math.cos(a),-.080,r*.62*math.sin(a))],.0075,STEEL))
+for u,r in ((.30,.110),(.72,.130),(1.14,.110)):
+    cx,cz=at_band(u,.265); parts=[disc('gear',r,.020,GUN,(0,-.026,0),r*.74,36),disc('race',r*.70,.014,RACE,(0,-.030,0),r*.58),disc('hub',r*.26,.034,BRASS if u==.72 else STEEL,(0,-.034,0),r*.10,0,48)]
+    for k in range(5): a=2*math.pi*k/5; parts.append(tube('spoke',[(r*.20*math.cos(a),-.030,r*.20*math.sin(a)),(r*.62*math.cos(a),-.030,r*.62*math.sin(a))],.0065,STEEL))
     g=group('rotor',parts); g.location=(cx,0,cz); rotors.append(g)
-for u in (.30,.735,1.165,1.62):
-    for v in (.085,.365): cx,cz=at_band(u,v); core.append(disc('screw',.016,.016,STEEL,(cx,-.060,cz),0,0,28))
-for u in (.22,.95,1.68):   # hinge barrels, lying along the band's upper edge
-    p0,p1=at_band(u-.07,.012),at_band(u+.07,.012); core.append(tube('barrel',[(p0[0],-.050,p0[1]),(p1[0],-.050,p1[1])],.019,STEEL))
-rods=[]
-for x,y,k in ((330,600,-1),(330,800,-1),(742,300,1),(742,480,1)):   # guides of the two legs, sideways
-    cx,cz=P(x,y); a_=disc('sleeve',.030,1,STEEL,(cx,.06,cz),.020,0,40); b_=disc('piston',.017,1,CHROME,(cx,.06,cz),0,0,40); rods.append((a_,b_,k))
-heart=group('core',core+rotors+[o for a,b,_ in rods for o in (a,b)])
-emblem=group('emblem',[left,front,back,right,heart])
+for u in (.10,.51,.93,1.34):
+    for v in (.16,.365): cx,cz=at_band(u,v); core.append(disc('screw',.013,.012,STEEL,(cx,-.018,cz),0,0,28))
+for u in (.20,.72,1.24):   # hinge barrels, lying along the upper edge
+    p0,p1=at_band(u-.07,.020),at_band(u+.07,.020); core.append(tube('barrel',[(p0[0],-.050,p0[1]),(p1[0],-.050,p1[1])],.012,STEEL))
+heart=group('core',core+rotors)
+emblem=group('emblem',[front,back,heart])
 
 # ---------- the liquid: one distance field for the pool, the droplets, the peaks and the rising letter, so everything that touches flows together
 VX=.0095; ax=np.arange(-1.95,1.95,VX,dtype=np.float32); ay=np.arange(-1.12,1.12,VX,dtype=np.float32); az=np.arange(-.03,2.04,VX,dtype=np.float32); VS=np.array([ax[1]-ax[0],ay[1]-ay[0],az[1]-az[0]],np.float32)
@@ -242,8 +234,8 @@ drops=[(1.56,-.44,.170,-.95,.42),(-1.52,-.20,.120,-.60,.66),(1.42,.46,.075,-.40,
 loose=[(-1.06,-.44,.026,.10),(.98,-.55,.030,.16),(-.30,-.62,.020,.07),(.34,.60,.024,.12),(1.26,-.02,.021,.08)]   # tiny ones that tremble, lift off the floor and are drawn in
 def landing(x,y): m=math.hypot(x/1.0,y/.44); return x/m*.94,y/m*.94
 EV=[(*landing(x,y),min(.050,.30*r),t1) for x,y,r,t0,t1 in drops]           # rings: x, y, height, second
-EV+=[(-.70,0,.030,3.05),(.70,0,.032,3.20),(.05,0,.020,3.32),(-.90,-.05,.020,3.98),(.92,-.05,.024,4.12),(-.45,-.06,.016,4.25)]   # the letter lands on its feet, the last runs come down
-EV+=[(-.72,0,.018,OPEN+.10),(.72,0,.018,OPEN+.10),(.62,-.12,.026,OPEN+.32)]+[(-.15+.1*(i%3),-.26,.012,5.28+.12*i) for i in range(7)]   # the letter opens, a website leaves
+EV+=[(.45,0,.030,2.92),(.80,0,.026,3.02),(-.72,0,.032,3.20),(.10,0,.020,3.32),(-.66,-.08,.020,4.02),(.30,-.02,.034,4.06),(.62,0,.024,4.30)]   # the peaks fall back, the letter stands, the last drops come down
+EV+=[(-.72,0,.018,OPEN+.10),(.62,-.12,.026,OPEN+.32)]+[(-.15+.1*(i%3),-.26,.012,5.28+.12*i) for i in range(7)]   # the letter opens, a website leaves
 EV+=[(.62,-.12,.018,SHUT+.35),(0,-.02,.026,SHUT+.72)]                    # and shuts
 CALM=[(-1.0,-.05,.0065,1.2),(.98,-.08,.0075,4.1),(.1,-.12,.0045,6.0)]     # small rings in the loop: x, y, height, second of the loop
 def rings(s,ph):
@@ -276,18 +268,15 @@ def footprint(s):
     e=(e[i][:,j]*(1-fy)+e[i][:,j+1]*fy)*(1-fx)+(e[i+1][:,j]*(1-fy)+e[i+1][:,j+1]*fy)*fx; w=smooth((np.abs(e)-.02)/.07); return soften((d*(1-w)+e*w).astype(np.float32),2)
 MAG=lambda s:ease(s,.80,1.55)*(1-ease(s,2.35,3.0))
 
-# The peaks. Every one of them is already part of a stroke of the letter: x, y, lean, height as a peak, girth | x, y, girth as a strand of the stroke | how late it is
-UP=[(-.74,.00,-.12,.72,.225, -.80,.05,.115,.00),(-.46,.07,.03,.46,.170, -.55,.07,.105,.05),(-.91,.04,-.20,.15,.105, -.69,.09,.095,.03),(-.60,-.13,-.04,.26,.110, -.70,.00,.080,.08),
-    (.73,.01,.12,.78,.230, .80,.06,.118,.10),(.50,.08,-.05,.42,.160, .55,.07,.108,.16),(.91,.03,.20,.16,.105, .68,.10,.095,.12),(.64,-.14,.05,.24,.110, .69,.01,.080,.18)]
-DI=[(.10,-.04,-.46,.88,.230, -.085,-.06,.110,.00),(.31,.03,-.36,.54,.175, .095,-.05,.110,.05),(-.16,.03,-.22,.40,.150, .005,-.01,.100,.10),(.24,-.14,-.40,.25,.105, .0,-.10,.075,.14)]
-small=[(-.30,-.07,.20,.100),(.0,.12,.20,.095),(-.34,.15,.15,.085),(.44,-.08,.20,.095),(.82,.14,.15,.080),(-.80,.14,.15,.080),(-.08,-.14,.13,.075)]
-B0=np.array((.80,.06)); D0=np.array((-.70,1.60))-B0; LD=float(np.linalg.norm(D0)); D0/=LD; N0=np.array((D0[1],-D0[0]))   # the diagonal, from its foot to the upper left corner, and the direction across it
-SLABS={'l':[(0,-.05,.17),(1,-.135,.12)],'d':[(2,-.19,-.055),(3,-.045,.10)],'r':[(4,-.045,.17)]}
-FLAT={i:poly_dist(OUTLINES[i],xx,zz).astype(np.float32) for i in range(5)}
+# The peaks that become the stem: x, y, lean, height as a peak, girth | x, y, girth as a strand of the stem | how late it is
+UP=[(-.70,.00,.10,.86,.235, -.80,.02,.118,.00),(-.42,.05,-.10,.56,.185, -.66,.03,.115,.05),(-.94,.03,-.12,.24,.120, -.74,.05,.100,.04),(-.60,-.13,.04,.34,.125, -.72,-.04,.095,.08)]
+STEM=np.array((.262,0,1.)); STEM/=np.linalg.norm(STEM)
+# The arms shoot out of the stem as peaks lying on their side, thin first, then they fill up into one slab, and the slit parts it: x, y, height where they start, length, girth, when
+ARMS={'b':[(-.50,.02,1.19,1.10,.120,2.71),(-.54,-.03,1.06,1.00,.110,2.58)],'t':[(-.36,.00,1.62,1.26,.105,2.70),(-.43,.04,1.49,1.24,.125,2.78),(-.46,-.03,1.35,1.18,.125,2.66)]}
+small=[(.30,.02,.92,.215),(.72,.03,.66,.195),(.06,-.05,.52,.165),(1.00,-.02,.34,.140),(-.30,-.07,.20,.100),(.0,.12,.20,.095),(-.34,.15,.15,.085),(.44,-.08,.20,.095),(.82,.14,.15,.080),(-.80,.14,.15,.080),(-.08,-.14,.13,.075)]
+SLABS={'b':[(1,-.10,.10)],'t':[(0,-.10,.10)]}
+FLAT={i:poly_dist(OUTLINES[i],xx,zz).astype(np.float32) for i in range(2)}
 AREA={k:(min(min(p[0] for p in OUTLINES[i]) for i,_,_ in v),max(max(p[0] for p in OUTLINES[i]) for i,_,_ in v)) for k,v in SLABS.items()}
-def moved(i,dx):
-    if abs(dx)<1e-5: return FLAT[i]
-    u=dx/VS[0]; k=math.floor(u); u-=k; return np.roll(FLAT[i],k,0)*(1-u)+np.roll(FLAT[i],k+1,0)*u
 def strand(M,o,b,d,L,rb,rt,pw,s,ph_,flow,k,bend=0,scale=.88):
     """A tapering cord from b along d. M is the field of its stroke, o where that field starts."""
     b=np.array(b,float); d=np.array(d,float); d/=np.linalg.norm(d); e=b+d*L; m=rb+.16+abs(bend)*L; s_=box(min(b[0],e[0])-m,max(b[0],e[0])+m,min(b[1],e[1])-m,max(b[1],e[1])+m,min(b[2],e[2])-m,max(b[2],e[2])+m)
@@ -297,7 +286,6 @@ def strand(M,o,b,d,L,rb,rt,pw,s,ph_,flow,k,bend=0,scale=.88):
     sway=.030*flow*np.sin(h*L*4.2-s*5+ph_*1.7); cv=bend*L*h*h
     dd=(np.sqrt((px-h*L*d[0]-sway*d[2]-cv)**2+(py-h*L*d[1]-.6*sway)**2+(pz-h*L*d[2]+sway*d[0])**2)-r)*scale
     t_=(slice(s_[0].start-o,s_[0].stop-o),s_[1],s_[2]); M[t_]=smin(M[t_],dd.astype(np.float32),k)
-def legs(s): return .050*(ease(s,OPEN+.06,OPEN+.55)-ease(s,SHUT+.22,SHUT+.72))
 def swing(s): return ease(s,OPEN+.14,OPEN+.74)-ease(s,SHUT,SHUT+.66)
 def liquid_at(s,ph):
     mag=MAG(s); e2=ease(s,2.15,3.35); rest_=ease(s,3.9,5.0); stand=ease(s,2.3,3.2); d2=footprint(s)
@@ -333,36 +321,30 @@ def liquid_at(s,ph):
     if 1.0<s<3.0:
         for i,(x,y,L,r) in enumerate(small):
             g=ease(s,1.20+.04*(i%5),1.75+.04*(i%5)); out_=ease(s,2.25+.04*(i%4),2.95); a=g*(1-out_)
-            if a>.02: tx=(-.69 if x<-.15 else .72) if y>-.18 else x; strand(f,0,(x+(tx-x)*out_,y*(1-.6*out_),base+.04),(.25*x+.05*turn(s,6,i),.5*y,1),L*a*(1+.22*math.sin(s*7.4-x*2.4)),r*(.6+.4*a),.014,1.35,s,i,0,.13)
+            if a>.02: tx=-.66 if x<.2 else x-.30; strand(f,0,(x+(tx-x)*out_,y*(1-.6*out_),base+.04),(.25*x+.05*turn(s,6,i),.5*y,1),L*a*(1+.22*math.sin(s*7.4-x*2.4)),r*(.6+.4*a),.014,1.35,s,i,0,.13)
     # --- the strokes. Each peak grows on into a strand, the strands of a stroke swell into one, and the stroke tightens into its exact form from the foot upward. The middle stays open all the way.
     if 1.1<s<4.15 or s>=4.15:
-        dx=legs(s); late=s>=4.15
-        for key in 'ldr':
+        late=s>=4.15
+        for key in 'bt':
+            if late and key=='t': continue
             x0,x1=AREA[key]; o0,o1=np.searchsorted(ax,(x0-.42,x1+.42) if not late else (x0-.24,x1+.24)); zt=len(az) if not late else int(np.searchsorted(az,.30)); shape=(o1-o0,len(ay),zt); M=np.full(shape,.35,np.float32); xs=Xg[o0:o1]; zs=Zg[:,:,:zt]
             if not late:
                 full_=len(az)
-                if key!='d':
+                if key=='b':
                     for i,(x,y,ln,L,r,X,Y,r1,dl) in enumerate(UP):
-                        if (x<0)!=(key=='l'): continue
-                        g=ease(s,1.18+.5*dl,1.80+.5*dl)*(1+(.13*math.sin(s*7.4-x*2.4)+.03*math.sin(s*17+i*2))*(1-ease(s,2.2,2.6))); go=ease(s,2.02+dl,3.10+dl); mv=ease(s,2.0+dl,2.80+dl)
+                        g=ease(s,1.18+.5*dl,1.80+.5*dl)*(1+(.13*math.sin(s*7.4-x*2.4)+.03*math.sin(s*17+i*2))*(1-ease(s,2.2,2.6))); go=ease(s,1.88+dl,2.80+dl); mv=ease(s,1.90+dl,2.68+dl)
                         if g<=.02: continue
-                        thick=ease(s,2.35+dl,3.15+dl); strand(M,o0,(x+(X-x)*mv,y+(Y-y)*mv,base*(1-mv)+.02),((ln+.09*math.sin(s*5.2-x*2))*(1-mv),.35*y*(1-mv),1),L*g*(1-go)+1.66*go*(1-.05*(i%3)),(r*(.55+.45*min(1,g)))*(1-thick)+r1*1.12*thick,.020*(1-thick)+r1*.94*thick,1.35-.95*thick,s,i*1.9,ease(s,2.1,2.5)*(1-ease(s,3.0,3.5)),.085+.02*thick,.10*ln*(1-mv))
-                else:
-                    for i,(x,y,ln,L,r,V,Y,r1,dl) in enumerate(DI):
-                        g=ease(s,1.24+.5*dl,1.86+.5*dl)*(1+(.13*math.sin(s*7.4-x*2.4)+.03*math.sin(s*17+i*2))*(1-ease(s,2.2,2.6))); go=ease(s,2.10+dl,3.22+dl); mv=ease(s,2.05+dl,2.90+dl)
-                        if g<=.02: continue
-                        thick=ease(s,2.45+dl,3.25+dl); foot_=B0+N0*V; strand(M,o0,(x+(foot_[0]-x)*mv,y+(Y-y)*mv,base*(1-mv)+foot_[1]*mv),(ln*(1-mv)+D0[0]*mv,.3*y*(1-mv),(1-mv)+D0[1]*mv),L*g*(1-go)+LD*(.98-.03*i)*go,(r*(.55+.45*min(1,g)))*(1-thick)+r1*1.12*thick,.020*(1-thick)+r1*.94*thick,1.35-.95*thick,s,i*1.7+1,ease(s,2.1,2.5)*(1-ease(s,3.05,3.55)),.085+.02*thick,.10*ln*(1-mv))
-                    for i,(V,Y,r1) in enumerate(((-.05,-.05,.115),(.06,-.03,.10))):   # the upper corner reaches down to meet it
-                        go=ease(s,2.80+.05*i,3.24+.05*i)
-                        if go>.02: st_=B0+D0*LD+N0*V; strand(M,o0,(st_[0],Y,st_[1]),(-D0[0],0,-D0[1]),.95*go,r1*(.5+.5*go),r1*.75*go+.012,1.2,s,i*2,.6*(1-ease(s,3.05,3.5)),.08)
+                        thick=ease(s,2.25+dl,3.05+dl); way=np.array(((ln+.09*math.sin(s*5.2-x*2)),.35*y,1.))*(1-mv)+STEM*mv; strand(M,o0,(x+(X-x)*mv,y+(Y-y)*mv,base*(1-mv)+.03),way,L*g*(1-go)+1.66*go*(1-.04*(i%3)),(r*(.55+.45*min(1,g)))*(1-thick)+r1*1.12*thick,.020*(1-thick)+r1*.94*thick,1.35-.95*thick,s,i*1.9,ease(s,2.0,2.4)*(1-ease(s,3.0,3.5)),.085+.02*thick,.10*ln*(1-mv)+.04*mv)
+                for i,(X,Y,Z,L,r1,t0) in enumerate(ARMS[key]):   # heavy at the end while they grow, so they hang a little and then straighten
+                    go=out(s,t0,t0+.62); thick=ease(s,t0+.22,t0+.78)
+                    if go>.01: strand(M,o0,(X,Y,Z),(1,0,.05*(1-thick)*math.sin(i*2.4+1)),L*go,r1*(.30+.72*max(go*.75,thick)),.012+r1*.94*thick,1.5-1.0*thick,s,i*1.9,.7*(1-ease(s,3.0,3.45)),.055+.09*thick)
             # the exact stroke, with edges that tighten
-            r_=.105*(1-ease(s,3.02,3.72))+.016; E=np.full(shape,.35,np.float32); sh=dx if key=='r' else (-dx if key=='l' else 0); flare=(.085*ease(s,2.6,3.1)*(1-.55*rest_))*np.exp(-np.maximum(zs-.05,0)/(.10-.035*rest_))*(1+.35*np.sin(xs*9+Yg*5+1.2*turn(s,3)))
-            if key=='d': flare=flare*(1-swing(s))
+            r_=.105*(1-ease(s,3.02,3.72))+.016; E=np.full(shape,.35,np.float32); flare=(.085*ease(s,2.6,3.1)*(1-.55*rest_))*np.exp(-np.maximum(zs-.05,0)/(.10-.035*rest_))*(1+.35*np.sin(xs*9+Yg*5+1.2*turn(s,3)))
             for i,y0,y1 in SLABS[key]:
-                h_=(y1-y0)/2+.012; q=min(r_,h_-.004); a_=moved(i,sh)[o0:o1,None,:zt]-.012+q; b_=np.abs(Yg-(y0+y1)/2)-h_+q; E=smin(E,(np.sqrt(np.maximum(a_,0)**2+np.maximum(b_,0)**2)+np.minimum(np.maximum(a_,b_),0)-q).astype(np.float32),.05*(1-ease(s,3.1,3.7))+.006)
+                h_=(y1-y0)/2+.012; q=min(r_,h_-.004); a_=FLAT[i][o0:o1,None,:zt]-.012+q; b_=np.abs(Yg-(y0+y1)/2)-h_+q; E=smin(E,(np.sqrt(np.maximum(a_,0)**2+np.maximum(b_,0)**2)+np.minimum(np.maximum(a_,b_),0)-q).astype(np.float32),.05*(1-ease(s,3.1,3.7))+.006)
             if late: M=np.minimum(E,.35)-flare; cut=(zs-.24)*.9; M=np.maximum(M,cut)
             else:
-                at=(xs-zs+2.72)/3.67; w_=smooth((s-2.90-.50*at)/.42); M=M*(1-w_)+np.minimum(E,.35)*w_
+                at=zs/1.8*.65+(xs+1)*.175; w_=smooth((s-2.90-.50*at)/.42); M=M*(1-w_)+np.minimum(E,.35)*w_
                 alive=ease(s,2.4,2.9)*(1-ease(s,3.25,3.70)); M=M-flare+alive*.013*np.sin(zs*11-s*12+2*np.sin(xs*5)+Yg*4)*(1-.5*w_)
                 if s<1.3: M=M+.10*(1-ease(s,1.1,1.3))
             q=(slice(o0,o1),slice(None),slice(0,zt)); kj=.10-.055*ease(s,3.0,3.7); f[q]=smin(f[q],M.astype(np.float32),kj)
@@ -385,15 +367,15 @@ def liquid_at(s,ph):
     # --- light that comes out from under it, and lies on the floor round its edge
     under=(.30+.16*ease(s,.0,.9)+.62*mag-.10*stand)*(1+.06*turn(s,3)+.04*turn(s,5,1)); under*=1-.30*rest_; dd=np.maximum(d2[::2,::2],0); g_=(np.exp(-dd/.040)*.34+np.exp(-dd/.20)*.085)*(.55+.45*np.sin(gx[::2,::2]*1.9+1.1*turn(s,1)))*under; glow_at.data.foreach_set('value',g_.astype(np.float32).ravel()); gme.update()
 LEFTOVER=[(-1.47,-.20,.038),(1.50,-.24,.046),(1.36,-.44,.022),(-1.30,-.40,.020),(1.68,.06,.018)]
-JETS=[(-1.10,-.08,.30,.044,3.18,.80,-.25),(1.16,-.02,.36,.050,3.30,.86,.32),(1.00,-.26,.17,.034,3.52,.66,.15),(-1.02,.16,.20,.036,3.58,.70,-.2)]
+JETS=[(-1.16,-.08,.32,.046,3.16,.80,-.28),(-.30,-.10,.28,.044,3.26,.80,.30),(.30,-.02,.24,.040,4.04,.62,.05),(-1.06,.18,.20,.036,3.52,.70,-.2)]
 ame=[bpy.data.meshes.new('skin')]; skin=obj('skin',ame[0],LIQ)
 sm=skin.modifiers.new('s','SMOOTH'); sm.factor=.5; sm.iterations=6
 gX,gY=gx[::2,::2],gy[::2,::2]; NX,NY=gX.shape; gme=bpy.data.meshes.new('glow'); wi=np.arange(NX*NY).reshape(NX,NY); wq=np.stack([wi[:-1,:-1],wi[1:,:-1],wi[1:,1:],wi[:-1,1:]],-1).reshape(-1,4)
 gme.vertices.add(NX*NY); gme.vertices.foreach_set('co',np.stack([gX,gY,np.full_like(gX,.0015)],-1).astype(np.float32).ravel()); gme.loops.add(wq.size); gme.loops.foreach_set('vertex_index',wq.astype(np.int32).ravel()); gme.polygons.add(len(wq)); gme.polygons.foreach_set('loop_start',np.arange(len(wq))*4); glow_at=gme.attributes.new('glow','FLOAT','POINT'); gme.update(calc_edges=True); glow_at=gme.attributes['glow']
-UNDER=bpy.data.materials.new('under'); UNDER.use_nodes=True; n=UNDER.node_tree.nodes; l=UNDER.node_tree.links; n.clear(); at_=n.new('ShaderNodeAttribute'); at_.attribute_name='glow'; e_=n.new('ShaderNodeEmission'); e_.inputs[0].default_value=(.02,.085,1,1); l.new(at_.outputs['Fac'],e_.inputs[1]); tr_=n.new('ShaderNodeBsdfTransparent'); ad=n.new('ShaderNodeAddShader'); l.new(e_.outputs[0],ad.inputs[0]); l.new(tr_.outputs[0],ad.inputs[1]); o_=n.new('ShaderNodeOutputMaterial'); l.new(ad.outputs[0],o_.inputs[0]); under_=obj('under',gme,UNDER)
+UNDER=bpy.data.materials.new('under'); UNDER.use_nodes=True; n=UNDER.node_tree.nodes; l=UNDER.node_tree.links; n.clear(); at_=n.new('ShaderNodeAttribute'); at_.attribute_name='glow'; e_=n.new('ShaderNodeEmission'); e_.inputs[0].default_value=(.012,.050,1,1); l.new(at_.outputs['Fac'],e_.inputs[1]); tr_=n.new('ShaderNodeBsdfTransparent'); ad=n.new('ShaderNodeAddShader'); l.new(e_.outputs[0],ad.inputs[0]); l.new(tr_.outputs[0],ad.inputs[1]); o_=n.new('ShaderNodeOutputMaterial'); l.new(ad.outputs[0],o_.inputs[0]); under_=obj('under',gme,UNDER)
 
-# the last of the liquid runs down the finished faces: x, z where it starts, depth of that face, size, when it lets go, when it reaches the pool
-RUNS=[(-.84,.98,-.052,.040,3.46,3.98),(.60,1.16,-.048,.034,3.68,4.25),(.13,.60,-.192,.036,3.62,4.12)]
+# the last of the liquid: one bead runs down the stem, two drip from the arms. x, z where it starts, depth, size, when it lets go, when it reaches the pool
+RUNS=[(-.66,.92,-.105,.038,3.50,4.02),(.30,.90,-.02,.042,3.66,4.06),(.62,1.24,-.02,.030,3.84,4.30)]
 def bead(r,m):
     bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=40,v_segments=24,radius=r)
     for v in bm.verts:   # a tear: round below, drawn out above
@@ -433,10 +415,10 @@ def card(at,to,w_,h_,power,bands):
     pw=n.new('ShaderNodeMath'); pw.operation='MULTIPLY'; pw.inputs[1].default_value=power; l.new(tot.outputs[0],pw.inputs[0]); e_=n.new('ShaderNodeEmission'); e_.inputs[0].default_value=(1,.985,.965,1); l.new(pw.outputs[0],e_.inputs[1]); o_=n.new('ShaderNodeOutputMaterial'); l.new(e_.outputs[0],o_.inputs[0])
     o=obj('card',me_,m); o.location=at; o.rotation_euler=(Vector(to)-Vector(at)).to_track_quat('-Z','Y').to_euler(); o.scale=(w_,h_,1); o.visible_camera=False; o.visible_diffuse=False; o.visible_shadow=False; return pw,power
 CARDS=[card((0,1.2,5.4),(0,.1,0),11,6,1.9,[(1,.10,.16,1),(1,-.22,.07,.30)]),card((0,-9.5,2.6),(0,0,.9),17,9,1,[(0,-.17,.075,.62),(0,.02,.05,.16),(0,.20,.045,.42),(1,.22,.10,.30)]),card((0,8,3.6),(0,0,.3),16,6,.24,[(1,.0,.20,1)]),card((-7,0,2.4),(0,0,.8),9,6,.6,[(0,.0,.16,1)]),card((7,0,2.4),(0,0,.8),9,6,.5,[(0,.0,.16,1)])]
-SL=bpy.data.lights.new('slit','AREA'); SL.shape='RECTANGLE'; SL.size=1.5; SL.size_y=.03; SL.color=(.05,.13,1); SL.energy=0; so=bpy.data.objects.new('slit',SL); sc.collection.objects.link(so); so.parent=back; so.location=(-.02,-.075,.75); so.rotation_euler=Euler((math.radians(-78),math.radians(45),0)); so.visible_camera=False
+SL=bpy.data.lights.new('slit','AREA'); SL.shape='RECTANGLE'; SL.size=1.35; SL.size_y=.03; SL.color=(.05,.13,1); SL.energy=0; so=bpy.data.objects.new('slit',SL); sc.collection.objects.link(so); so.parent=back; so.location=(P(615,462)[0],-.17,P(615,462)[1]); so.rotation_euler=Euler((math.radians(24),0,0)); so.visible_camera=False
 # the light inside: a strip along the free edge that grazes the tray, so the wheels stand out dark against blue
-IN=bpy.data.lights.new('inner','AREA'); IN.shape='RECTANGLE'; IN.size=1.5; IN.size_y=.02; IN.color=(.05,.14,1); IN.energy=0; io=bpy.data.objects.new('inner',IN); sc.collection.objects.link(io); io.parent=back; m0=at_band(.99,.45); io.location=(m0[0],-.085,m0[1]); io.visible_camera=False
-zdir=Vector((ac_[0],.10,ac_[1])).normalized(); xdir=Vector((al_[0],0,al_[1])); xdir=(xdir-zdir*xdir.dot(zdir)).normalized(); io.rotation_mode='QUATERNION'; io.rotation_quaternion=Matrix((xdir,zdir.cross(xdir),zdir)).transposed().to_quaternion()
+IN=bpy.data.lights.new('inner','AREA'); IN.shape='RECTANGLE'; IN.size=1.3; IN.size_y=.02; IN.color=(.05,.14,1); IN.energy=0; io=bpy.data.objects.new('inner',IN); sc.collection.objects.link(io); io.parent=back; m0=at_band(WIDE/2,.418); io.location=(m0[0],-.045,m0[1]); io.visible_camera=False
+io.rotation_euler=Euler((math.radians(180-8),0,0))   # straight up, a little toward the tray
 
 cam=bpy.data.cameras.new('c'); C=bpy.data.objects.new('c',cam); sc.collection.objects.link(C); sc.camera=C; cam.sensor_fit='HORIZONTAL'
 FRAME=.80*21/16*(.6 if MID else 1); cam.lens=36/FRAME   # 16:9 of the wide frame is what every wide screen shows
@@ -446,7 +428,7 @@ def camera_at(s):
     if MID: r+=2.8*(1-ease(s,1.2,3.1))-.55*a3-.25*ease(s,3.6,4.2)*(1-ease(s,4.3,5.0)); lz+=.10*(1-a1)
     a=math.radians(-11+4*ease(s,0,2)+7*ease(s,1.6,3.9)-8*a3); look=Vector((.05*(1-a1),0,lz)); C.location=(look.x+r*math.sin(a),-r*math.cos(a),z); C.rotation_euler=(look-C.location).to_track_quat('-Z','Y').to_euler(); cam.shift_y=-up*H/W
 
-AXIS=Vector((al_[0],0,al_[1])); PIN=Vector((hinge[0]+ac_[0]*.012,-.052,hinge[1]+ac_[1]*.012)); FACE=Vector((0,-1,0)); SIGN=1 if (Matrix.Rotation(.3,3,AXIS)@Vector((ac_[0],0,ac_[1]))).y<0 else -1
+PIN=Vector((0,-.058,hinge[1]-.006)); FACE=Vector((0,-1,0))
 def emblem_at(s,ph):
     """ph runs from 0 to 1 through the loop; nothing may differ between its ends"""
     p_=ph or 0; wave=math.sin(2*math.pi*p_); front_=-.30+1.62*ease(s,3.32,4.10)*.5+1.62*.5*min(1,max(0,(s-3.32)/.78))
@@ -454,14 +436,10 @@ def emblem_at(s,ph):
     HARD.outputs[0].default_value=front_ if s>3.3 else -1; hide=s<3.33
     emblem.hide_render=hide
     for ch in emblem.children_recursive: ch.hide_render=hide
-    sw=swing(s); dx=legs(s); lock=ease(s,OPEN,OPEN+.16)-ease(s,SHUT+.60,SHUT+.76)
-    front.matrix_basis=Matrix.Translation(FACE*.030*lock)@Matrix.Translation(PIN)@Matrix.Rotation(SIGN*math.radians(57)*sw,4,AXIS)@Matrix.Translation(-PIN)
-    left.location=(-dx,0,0); right.location=(dx,0,0)
+    sw=swing(s); lock=ease(s,OPEN,OPEN+.16)-ease(s,SHUT+.60,SHUT+.76)
+    front.matrix_basis=Matrix.Translation(FACE*.030*lock)@Matrix.Translation(PIN)@Matrix.Rotation(-math.radians(62)*sw,4,'X')@Matrix.Translation(-PIN)
     heart.hide_render=hide or lock<=0
     for ch in heart.children_recursive: ch.hide_render=hide or lock<=0
-    for a_,b_,k in rods:
-        L_=dx+.06; x_=a_['x'] if 'x' in a_ else a_.location.x; a_['x']=x_
-        for q,m_ in ((a_,.55),(b_,1.)): q.rotation_euler.z=math.pi/2; q.scale.y=L_*m_; q.location.x=x_+k*L_*m_*.5
     for i,g_ in enumerate(rotors): g_.rotation_euler.y=(1 if i%2 else -1)*(2.4*ease(s,OPEN,7.3))*(1 if i==1 else 1.25)
     on=ease(s,3.35,4.0); k=1+.05*wave+.03*math.sin(6*math.pi*p_)-.03*math.sin(4*math.pi*p_); dim=1-.16*ease(s,SHUT,7.9)
     pulse=(s-(SHUT+.70))/.55; SEAM(front_ if s<4.2 else 2,7.0*k*dim*(1+.35*sw),-.05+1.15*pulse if 0<pulse<1 else -9,2.2*math.sin(math.pi*pulse)**2 if 0<pulse<1 else 0)

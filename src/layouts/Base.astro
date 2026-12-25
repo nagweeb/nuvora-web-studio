@@ -7,7 +7,7 @@ import Consent from '../components/Consent.astro';
 import { google, site } from '../config/site';
 import { withBase } from '../lib/url';
 interface Props { title: string; description: string; home?: boolean; share?: string; shareAlt?: string; noindex?: boolean }
-const { title, description, home, share = 'og/home.jpg', shareAlt = 'The Nuvora N in brushed metal with a blue light in it, standing in a pool of liquid chrome.', noindex = false } = Astro.props;
+const { title, description, home, share = 'og/home.jpg', shareAlt = 'The fairmore.tech logo: a brushed metal F with a blue light in it.', noindex = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 const picture = new URL(withBase(share), Astro.site).href;
 const hidden = noindex || !!process.env.NOINDEX || (process.env.WORKERS_CI_BRANCH ?? 'main') !== 'main'; // Previews of other branches stay out of search.
@@ -21,7 +21,7 @@ const hidden = noindex || !!process.env.NOINDEX || (process.env.WORKERS_CI_BRANC
     <meta name="description" content={description} />
     {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     {google.verification && home && <meta name="google-site-verification" content={google.verification} />}
-    <meta name="theme-color" content="#050506" />
+    <meta name="theme-color" content="#06070b" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={title} />
@@ -33,9 +33,10 @@ const hidden = noindex || !!process.env.NOINDEX || (process.env.WORKERS_CI_BRANC
     <meta property="og:image:alt" content={shareAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
+    <link rel="icon" href={withBase('favicon.ico')} sizes="any" />
     <link rel="icon" href={withBase('favicon.svg')} type="image/svg+xml" />
-    <link rel="icon" href={withBase('favicon-32.png')} sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href={withBase('apple-touch-icon.png')} />
+    <link rel="manifest" href={withBase('site.webmanifest')} />
     <script is:inline>
       // Decided before anything is painted. Motion is on unless the visitor's own device asks for less.
       {

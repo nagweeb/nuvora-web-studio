@@ -14,9 +14,9 @@ const home = new URL(withBase(''), Astro.site).href;
 const facts = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', '@id': `${home}#website`, url: home, name: site.name, description: site.description, inLanguage: 'en', publisher: { '@id': `${home}#studio` } },
+    { '@type': 'WebSite', '@id': `${home}#website`, url: home, name: site.name, alternateName: 'Fairmore', description: site.description, inLanguage: 'en', publisher: { '@id': `${home}#studio` } },
     {
-      '@type': 'Organization', '@id': `${home}#studio`, name: site.name, url: home, logo: new URL(withBase('apple-touch-icon.png'), Astro.site).href,
+      '@type': 'Organization', '@id': `${home}#studio`, name: site.name, alternateName: 'Fairmore', url: home, logo: new URL(withBase('icon-512.png'), Astro.site).href,
       description: site.description, areaServed: { '@type': 'State', name: site.region },
     },
   ],

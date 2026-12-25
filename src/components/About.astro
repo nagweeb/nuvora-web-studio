@@ -1,11 +1,11 @@
 ---
 import { getImage, Image } from 'astro:assets';
-import n from '../assets/brand/n.png';
-import nMaps from '../assets/brand/n-maps.png';
-import nShop from '../assets/brand/n-shop.png';
+import f from '../assets/brand/f.png';
+import maps_ from '../assets/brand/f-maps.png';
+import shop_ from '../assets/brand/f-shop.png';
 import { withBase } from '../lib/url';
-const shop = (await getImage({ src: nShop, format: 'webp', quality: 80 })).src;
-const maps = (await getImage({ src: nMaps, format: 'webp', quality: 92 })).src;
+const shop = (await getImage({ src: shop_, format: 'webp', quality: 80 })).src;
+const maps = (await getImage({ src: maps_, format: 'webp', quality: 92 })).src;
 const examples = [
   { slug: 'exotic-sound-tint', text: 'For a tint shop, that meant showing how dark each percentage is before asking for a quote.' },
   { slug: 'robs-tires', text: 'For a tire shop, it meant a wheel that changes with the numbers on the sidewall.' },
@@ -13,15 +13,15 @@ const examples = [
 ];
 ---
 <section class="about wrap" aria-labelledby="about-title">
-  <div class="metal" data-n>
+  <div class="metal" data-f>
     <div class="scene" data-scene data-shop={shop} data-maps={maps}>
-      <Image src={n} alt="The Nuvora N, folded from brushed titanium with a blue light under its diagonal." widths={[480, 800, 1134]} loading="eager" sizes="(min-width: 900px) 40vw, 88vw" format="webp" quality={82} />
+      <Image src={f} alt="The Fairmore.tech symbol, an F of two plates of brushed metal with a blue light in the slit between them." widths={[480, 800, 1134]} loading="eager" sizes="(min-width: 900px) 40vw, 88vw" format="webp" quality={82} />
       <canvas aria-hidden="true"></canvas>
     </div>
   </div>
   <div class="text">
     <h1 class="head" id="about-title">Built for the way your business works.</h1>
-    <p class="lead">Nuvora is an independent web design and development studio in Maryland. The person you talk to designs the site and builds it. It starts with the one thing your customer came to do, and the page is designed around that.</p>
+    <p class="lead">Fairmore.tech is an independent web design and development studio in Maryland. The person you talk to designs the site and builds it. It starts with the one thing your customer came to do, and the page is designed around that.</p>
     <ul>
       {examples.map(({ slug, text }) => <li><a href={withBase(`work/${slug}/`)}>{text}</a></li>)}
     </ul>
@@ -31,8 +31,8 @@ const examples = [
 <script>
   import { show } from '../scripts/light';
   import { moving } from '../scripts/prefs';
-  // The same light that crosses the car crosses the N, once, when it is first seen.
-  const box = document.querySelector<HTMLElement>('[data-n]')!;
+  // The same light that crosses the car crosses the F, once, when it is first seen.
+  const box = document.querySelector<HTMLElement>('[data-f]')!;
   const scene = box.querySelector<HTMLElement>('[data-scene]')!;
   if (moving()) {
     const lighting = show(scene, () => {});

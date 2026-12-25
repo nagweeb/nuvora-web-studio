@@ -6,14 +6,15 @@ What the built site contains, where it came from, and what was left out.
 
 | Asset | Files | Source |
 | --- | --- | --- |
-| Titanium N | `src/assets/brand/n*`, favicon, touch icon | The studio's own logo picture (`art/source/n-titanium.png`), cut out |
-| Film of the N | `public/film/`, `src/assets/film/` | Own Blender scene (`art/blender/film.py`, run on the studio's logo picture), packed by `scripts/encode-film.py`. An original sequence; no carmaker's emblem, vehicle or footage is used |
+| Wordmark, icons, share picture | `src/assets/brand/logo.svg`, `public/*.svg, *.ico, icon-*.png, apple-touch-icon.png`, `public/og/home.jpg` | The studio's own brand kit (`art/source/brand-kit/`) |
+| Metal F | `src/assets/brand/f*.png` | The studio's own logo picture (`art/source/f-titanium.png`) and light maps made from it |
+| Film of the F | `public/film/`, `src/assets/film/` | Own Blender scene (`art/blender/film.py`, run on the studio's logo picture), packed by `scripts/encode-film.py`. An original sequence; no carmaker's emblem, vehicle or footage is used |
 | Mug, honey farm page, Corner Grill page, Kiln Street page | `src/components/demos/`, `src/scripts/mug.ts` | Made in code. The businesses are made up, and the Services page says so |
 | Coupe, interior, wheels, speaker | `src/assets/car/` | Own Blender models (`art/blender/car.py`, `car-side.py`, `sub.py`), light graded in `scripts/make-car-assets.py`. Not a real make or model |
 | Milkshake and pour | `src/assets/princess/`, `public/princess/pour.mp4` | Own Blender model (`art/blender/shake.py`) |
 | Milkshake in four flavors | `src/assets/princess/chocolate.png`, `src/assets/princess/flavors/` | The same model with another color in the glass (`scripts/make-flavors.py`). The flavors are on the restaurant's menu |
 | Honey jars | `src/assets/posters/village-store-diner.png` | Own Blender model (`art/blender/honey.py`, label from `label.mjs`). Not the store's product |
-| Previews and share pictures | `src/assets/posters/`, `public/og/` | Taken from this site by `scripts/make-posters.mjs`, except the honey jars, the three Palma photographs and the home page's share picture (a frame of the film, `scripts/make-share.mjs`) |
+| Previews and share pictures | `src/assets/posters/`, `public/og/` | Taken from this site by `scripts/make-posters.mjs`, except the honey jars, the three Palma photographs and the home page's share picture (from the brand kit) |
 
 ## Licensed stock photographs
 

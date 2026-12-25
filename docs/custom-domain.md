@@ -1,6 +1,6 @@
 # Moving to a domain of its own
 
-Done on December 25, 2026: the site is at https://nuvoraweb.dev/, hosted on Cloudflare. The steps below are how, and what to look at when something has to change. Every address on the site (canonical links, share pictures, sitemap, `robots.txt`, structured data) follows one setting, so nothing in the pages has to be edited. `node scripts/test-domain.mjs` builds the site for a made-up domain and checks all of it, the forwarding from the old address included.
+Done on December 25, 2026: the site is at https://fairmore.tech/, hosted on Cloudflare. It was called Nuvora before and was at nuvoraweb.dev for a day; that address forwards. The steps below are how, and what to look at when something has to change. Every address on the site (canonical links, share pictures, sitemap, `robots.txt`, structured data) follows one setting, so nothing in the pages has to be edited. `node scripts/test-domain.mjs` builds the site for a made-up domain and checks all of it, the forwarding from the old address included.
 
 ## Where to host it
 
@@ -20,9 +20,10 @@ Cloudflare sends whole files where Safari asks for a part of a film, and then Sa
 
 | Part | Where |
 | --- | --- |
-| Domain `nuvoraweb.dev` | Name.com. Free for the first year through the GitHub Student Developer Pack, until **December 25, 2027**. Automatic renewal is **off**: renew it by hand before that day, or move it to a cheaper registrar. |
+| Domain `fairmore.tech` | get.tech (Namify). Free for the first year through the GitHub Student Developer Pack, until **December 25, 2027**. Automatic renewal is **off**: renew it by hand before that day, about $30 a year. |
+| Domain `nuvoraweb.dev` | Name.com, also free until December 25, 2027. Forwards every page to the same one on fairmore.tech with a redirect rule. It can be left to expire. |
 | DNS | Cloudflare, Free plan. The registrar only holds the two nameservers. |
-| Hosting | Cloudflare Worker `nuvora-web-studio`, built from `main` on every push. |
+| Hosting | Cloudflare Worker `nuvora-web-studio` (its first name, seen by nobody), built from `main` on every push. |
 | `www` | A proxied placeholder record and the redirect rule "Redirect from WWW to root". |
 | Old address | GitHub Pages, repository variable `MOVED_TO`. It only forwards. |
 
@@ -40,7 +41,7 @@ The order keeps the site up the whole time.
 4. **Try it** on the `workers.dev` address: the opening on an iPhone, every page, the 404 page. Search engines are told to ignore that address.
 5. **Connect the domain.** Worker > Settings > Domains & Routes > Custom domain. The certificate is made by itself.
 6. **HTTPS and www.** SSL/TLS > Edge Certificates > Always Use HTTPS on. For `www`: a proxied DNS record `A www 192.0.2.1` (an address that belongs to nobody, only the rule answers), and the redirect rule template "Redirect from WWW to root", 301.
-   Then nuvoraweb.dev > Speed > Real user monitoring > **Disable completely**. Cloudflare otherwise adds a visitor counter of its own to every page, before anyone agreed to it and against the privacy page. Check it with a real browser: `curl` does not get the counter.
+   Then DOMAIN > Speed > Real user monitoring > **Disable completely**. Cloudflare otherwise adds a visitor counter of its own to every page, before anyone agreed to it and against the privacy page. Check it with a real browser: `curl` does not get the counter.
 7. **Forward the old address.** GitHub repository > Settings > Secrets and variables > Actions > Variables: `MOVED_TO` = `https://DOMAIN`, then run the deploy workflow. Every old page now sends people to the same page on the domain. Leave it on for good, a year at the least. To undo it, delete the variable and run the workflow again.
 8. **Formspree.** Project > Settings > Restrict to Domain: the bare domain, without `https://` and `www`. Then send one real test from the new address. Not before step 7: until then messages can still come from the old one.
 9. **Search Console.** Add a new property of the type Domain, verify it with the DNS record it shows, submit `https://DOMAIN/sitemap-index.xml`, and request indexing of the home page. The "Change of address" tool does not work for a site in a sub-folder like the old one.

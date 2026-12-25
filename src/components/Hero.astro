@@ -1,7 +1,7 @@
 ---
 import Arrow from './Arrow.astro';
 /**
- * The opening. A film of liquid metal that becomes the N, which opens, lets seven websites out and closes again above them.
+ * The opening. A film of liquid metal that becomes the F, which opens, lets seven websites out and closes again above them.
  * The film is only the metal. The websites are ordinary links that are laid out from the start and moved along with the film,
  * so what arrives is what can be used, and all of it works when the film does not. Scrolling never drives anything.
  */
@@ -69,7 +69,7 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
   </div>
   <div class="over" aria-hidden="true"><img class="lip" data-lip data-src={lipWide.src} data-mid={lipMid.src} alt="" style={lipAt} hidden /></div>
   <div class="foot">
-    <h1><span class="sr">Nuvora Web Studio. </span>Independent web design &amp; development</h1>
+    <h1><span class="sr">fairmore.tech. </span>Independent web design &amp; development</h1>
     <p data-controls>
       <button type="button" class="pause js-only" data-pause aria-label="Pause the opening animation"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path class="bars" d="M5 3v10M11 3v10" /><path class="go" d="M5 3l8 5-8 5z" /></svg></button>
       <a class="every" href={withBase('work/')}><span>View all projects</span> <Arrow /></a>
@@ -98,7 +98,7 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
   [data-state='resting'] [data-rest] { z-index: 1; }
   .film canvas { z-index: 2; }
 
-  /* The cut-out front bar of the open letter. It covers the websites for the second in which they come out from behind it. */
+  /* The cut-out front plate of the open letter. It covers the websites for the second in which they come out from behind it. */
   .lip { position: absolute; z-index: 3; left: var(--wl); top: var(--wt); width: var(--ww); height: var(--wh); max-width: none; }
   .over { position: absolute; z-index: 3; top: var(--ft); left: var(--fl); width: var(--fw); height: var(--fh); pointer-events: none; }
 
@@ -187,7 +187,7 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
   /* Upright screens: one thing under the other, each in its own row, as tall as it needs to be. */
   @media (max-aspect-ratio: 1/1), (max-width: 700px) {
     .hero {
-      --fw: min(128vw, 74svh); --fh: calc(var(--fw) * 5 / 7); --ft: 0px; --card: min(25vw, 22svh);
+      --fw: min(128vw, 74svh); --fh: calc(var(--fw) * 5 / 7); --ft: 0px; --card: min(25vw, 22svh); --reach: calc(var(--fh) * 1.55);
       display: grid; grid-template: var(--header) calc(var(--fh) * 0.735 - 34px) auto auto / minmax(0, 1fr); align-content: space-between; justify-items: center;
       height: auto; min-height: min(100svh, 900px); padding-bottom: max(14px, env(safe-area-inset-bottom));
     }
@@ -198,11 +198,11 @@ const panels = await Promise.all(projects.map(async ({ slug, name, short }, i) =
     .start { grid-area: 3 / 1; position: relative; inset: auto; translate: none; min-height: 52px; padding-inline: 1.9em; font-size: 1.125rem; }
     .gallery { grid-area: 4 / 1; position: relative; width: 100%; margin-top: 18px; }
     /* The row reaches up behind the picture, because that is where the websites come from. Start a project lies above it. */
-    .sites { position: static; z-index: auto; display: flex; gap: calc(var(--card) * 0.07 + 5px); --round: calc(var(--card) * 0.13); margin-top: calc(var(--fh) * -1); padding: calc(var(--fh) + var(--card) * 0.34) calc(50% - var(--card) / 2) 0; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; pointer-events: auto; }
+    .sites { position: static; z-index: auto; display: flex; gap: calc(var(--card) * 0.07 + 5px); --round: calc(var(--card) * 0.13); margin-top: calc(var(--reach) * -1); padding: calc(var(--reach) + var(--card) * 0.34) calc(50% - var(--card) / 2) 0; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain; pointer-events: auto; }
     .sites::-webkit-scrollbar { display: none; }
     /* It snaps only at rest: a row that snaps while the websites fly follows the middle one and drags the others along. */
     /* At rest it is cut down to the websites, so it is a plain row under the finger. Its box keeps its size: changing it would count as a jump of the page. On iPhones a row that ignores the pointer cannot be swiped. */
-    :is([data-state='resting'], [data-state='done']) .sites, :is(:global(.still), :global(.no-js)) .sites { clip-path: inset(calc(var(--fh) - var(--card) * 0.62) 0 0 0); scroll-snap-type: x mandatory; }
+    :is([data-state='resting'], [data-state='done']) .sites, :is(:global(.still), :global(.no-js)) .sites { clip-path: inset(calc(var(--reach) - var(--card) * 0.62) 0 0 0); scroll-snap-type: x mandatory; }
     /* The picture's curve: the further from the middle, the closer, taller and more turned. --o is how many places a website is from the middle, --a the same without its sign, --b stops where nobody sees it. */
     .sites li { --o: 0; --a: max(var(--o), -1 * var(--o)); --b: min(var(--a), 2.2); --side: clamp(-1, var(--o) * 1000, 1); --size: calc(1 + 0.06 * var(--b) + 0.07 * var(--b) * var(--b)); --lean: calc(var(--side) * var(--b) * (4deg * var(--b) - 24deg)); translate: calc(var(--side) * max(0, var(--a) - 1) * var(--card) * 0.17) 0; position: relative; inset: auto; flex: none; width: var(--card); margin: 0; padding-bottom: 44px; scroll-snap-align: center; }
     .sites li::after { inset: calc(100% - 42px) 0 auto; height: 42px; filter: none; mask-image: radial-gradient(closest-side, #000, transparent); mask-composite: add; opacity: calc(0.8 * var(--near, 1)); }

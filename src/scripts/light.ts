@@ -1,6 +1,6 @@
 /**
  * Ported from my Exotic Sound & Tint concept (src/scripts/light.ts there), where it lights the shop's photo. Here it lights
- * my own renders and the titanium N.
+ * my own renders and the titanium F.
  *
  * Lights one picture in stages. The picture is split in linear light into three parts that always add back up to
  * the photo itself: the light bars, the red underglow, and everything else. A second layer shows the same car under

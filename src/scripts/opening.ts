@@ -4,7 +4,7 @@ import { strip } from './strip';
 import { track } from './measure';
 import { moving, onMotion } from './prefs';
 
-const SEEN = 'nuvora-opening';
+const SEEN = 'fairmore-opening';
 const seen = () => { try { return sessionStorage.getItem(SEEN) === '1'; } catch { return false; } };
 const remember = () => { try { sessionStorage.setItem(SEEN, '1'); } catch { /* Private windows may refuse. The film then plays again. */ } };
 

@@ -75,7 +75,7 @@ import Sites from './Sites.astro';
     }
     for (const line of work.querySelectorAll<HTMLElement>('[data-line]')) line.hidden = line.dataset.line !== slug;
     for (const site of work.querySelectorAll<HTMLElement>('[data-site]')) site.hidden = site.dataset.site !== slug;
-    try { sessionStorage.setItem('nuvora-work', slug); } catch { /* Only the way back is lost. */ }
+    try { sessionStorage.setItem('fairmore-work', slug); } catch { /* Only the way back is lost. */ }
 
     // The next picture is loaded first. A quicker choice cancels this one.
     const shot = shots.find((item) => item.dataset.shot === slug)!;
@@ -111,7 +111,7 @@ import Sites from './Sites.astro';
 
   // Coming back from a project, the same one is still selected.
   try {
-    const saved = sessionStorage.getItem('nuvora-work');
+    const saved = sessionStorage.getItem('fairmore-work');
     if (saved && shots.some((shot) => shot.dataset.shot === saved)) void pick(saved, true);
   } catch { /* Storage is off, so the first one shows. */ }
 
@@ -166,7 +166,7 @@ import Sites from './Sites.astro';
     .state { flex: none; font-size: 0.9375rem; font-weight: 450; letter-spacing: 0; color: var(--muted); }
     [data-current] .pick { color: var(--silver); }
     [data-current] .state { color: var(--blue-lit); }
-    /* The lit edge of the N marks the row in view. */
+    /* The lit edge of the F marks the row in view. */
     li::before { content: ''; position: absolute; top: -1px; left: 0; width: 100%; height: 1px; background: linear-gradient(90deg, var(--blue-lit), var(--silver) 30%, transparent); transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.45s var(--out); }
     li[data-current]::before { transform: none; }
     .what, .links { padding-left: calc(2ch + 14px); }
