@@ -24,7 +24,7 @@ node scripts/captures.mjs         # new pictures of the seven live concepts
 
 The form sends through [Formspree](https://formspree.io). Its address is in `src/config/site.ts` (`endpoint`). It is public, so never put a private key there.
 
-After publishing, send yourself one test and confirm it if Formspree asks. Then turn on "Restrict to Domain" there, with `nuvoraweb.dev`.
+After publishing, send yourself one test and confirm it if Formspree asks. Then turn on "Restrict to Domain" there, with `nuvoraweb.dev`. Keep the form's CAPTCHA off: with it on, Formspree refuses messages sent by a script, which is how this form sends them.
 
 Changing service? Set `endpoint` and `service` in the same file. With `endpoint` empty, the form only copies the message and says so. The form, the privacy page and the terms page change their wording by themselves.
 
