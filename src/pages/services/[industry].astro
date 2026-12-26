@@ -1,0 +1,99 @@
+---
+import { Picture } from 'astro:assets';
+import Base from '../../layouts/Base.astro';
+import { projects, poster } from '../../data/projects';
+import { withBase } from '../../lib/url';
+
+export function getStaticPaths() {
+  return [
+    { params: { industry: 'restaurant-web-design' }, props: { restaurant: true } },
+    { params: { industry: 'auto-shop-web-design' }, props: { restaurant: false } },
+  ];
+}
+interface Props { restaurant: boolean }
+const { restaurant } = Astro.props;
+const title = restaurant ? 'Restaurant Web Design in Maryland' : 'Auto Shop Web Design in Maryland';
+const intro = restaurant
+  ? 'Fairmore.tech designs mobile menus and ordering paths for Maryland restaurants. See how a Frostburg milkshake and a Cumberland diner inspired two different approaches.'
+  : 'Fairmore.tech builds websites for Maryland tire and tint shops. Try a tire size finder and a tint preview, then plan what to collect in a quote request.';
+const examples = restaurant ? [
+  { slug: 'princess-restaurant', text: 'In Frostburg, the milkshake gets the first few seconds. On a slow phone, a still image takes its place so the menu is ready either way.' },
+  { slug: 'k-bar', text: 'For this Cumberland diner, a stamped order ticket gives the page its character. A strip of quick facts can be paused while a guest reads.' },
+] : [
+  { slug: 'robs-tires', text: 'The Baltimore tire shop concept turns a sidewall code into a wheel you can adjust. Change the width and watch the shape change before you call.' },
+  { slug: 'exotic-sound-tint', text: 'The Salisbury concept lets a driver compare tint shades on the same car. A visual starting point makes it easier to describe the look they want.' },
+];
+const lead = projects.find(p => p.slug === examples[0]!.slug)!;
+const items = restaurant ? [
+  'A current menu with prices, sides and substitutions',
+  'Kitchen hours, holiday changes and the address customers should use for pickup',
+  'The ordering or reservation link, plus what to show when orders close',
+  'A phone number and a few original photos of your most popular dishes',
+] : [
+  'Services available at each location and the vehicles you work on',
+  'The details your team needs before quoting each service',
+  'Photos you have permission to use, with the work identified',
+  'A contact method and who will respond to each request',
+];
+---
+<Base title={title + ' | Fairmore.tech'} description={intro} share={'og/' + lead.slug + '.jpg'} shareAlt={lead.alt}>
+  <article class="wrap">
+    <a class="link" href={withBase('services/')}>All services</a>
+    <h1 class="head">{title}</h1>
+    <p class="intro">{intro}</p>
+    <section>
+      <h2>{restaurant ? 'Can a guest order lunch with one hand?' : 'What does your shop need to quote the job?'}</h2>
+      {restaurant ? <>
+        <p>Open your website on a phone and try to price a sandwich with a side, check whether the kitchen is open and find the pickup entrance. Count how often you have to zoom, go back or leave the site.</p>
+        <p>We put prices and options beside each dish in readable text. If you use an outside ordering service, we link to the correct location and keep the menu available after the kitchen closes.</p>
+      </> : <>
+        <p>A tire buyer might know only the numbers on the sidewall. A tint customer might know only which windows they want covered. We design the first question around the service they choose.</p>
+        <p>For tires, ask for the size and quantity, with an “I’m unsure” option. For tint, ask for the vehicle and windows. Let customers review a short summary before sharing their contact details.</p>
+      </>}
+    </section>
+    <section>
+      <h2>Independent design concepts</h2>
+      <div class="pair">
+        {examples.map(example => {
+          const project = projects.find(p => p.slug === example.slug)!;
+          return <div>
+            <a href={withBase('work/' + project.slug + '/')}>
+              <Picture src={poster(project.slug)} alt={project.alt} widths={[480,800,1200]} sizes="(min-width: 800px) 44vw, 90vw" formats={['avif','webp']} />
+              <h3>{project.name} ↗</h3>
+            </a>
+            <p>{example.text}</p>
+          </div>;
+        })}
+      </div>
+    </section>
+    <section>
+      <h2>{restaurant ? 'Restaurant launch checklist' : 'Auto shop launch checklist'}</h2>
+      <p>Use this list to gather the information for your site. Check items as you go. The checklist runs in your browser.</p>
+      {items.map(item => <label><input type="checkbox" />{item}</label>)}
+    </section>
+    <section>
+      <h2>See your homepage first</h2>
+      <p>Work online with a Maryland designer. Send your business name, your current website if you have one, and the first thing you want a visitor to do. The homepage concept is free, with no obligation.</p>
+      <a class="button solid" href={withBase('contact/?about=demo')}>Request a free concept</a>
+    </section>
+  </article>
+</Base>
+<style>
+  article { padding-block:var(--page-top) var(--chapter); }
+  h1 { margin-top: 32px; max-width: 14em; font-size:clamp(2.4rem,7vw,7rem); line-height:1.04; }
+  p, label { max-width:60ch; color:var(--titanium); font-size:clamp(1.05rem,1.4vw,1.3rem); line-height:1.55; margin:1em 0; }
+  .intro { font-size:var(--t-lead); max-width:45ch; }
+  section { margin-top:clamp(56px,8vw,130px); border-top:1px solid var(--rule); padding-top:32px; }
+  h2,h3 { font-weight:520; line-height:1.13; letter-spacing:-.035em; }
+  h2 { font-size:clamp(1.9rem,4vw,4rem); max-width:23ch; }
+  h3 { font-size:clamp(1.5rem,2.5vw,2.625rem); margin-top:20px; }
+  .pair { margin-top:32px; display:grid; gap:var(--gap); }
+  .pair a { display:block; }
+  .pair a:hover h3 { text-decoration:underline; }
+  .pair img { display:block; width:100%; height:auto; aspect-ratio:16/10; object-fit:cover; border-radius:12px; }
+  label { display:flex; gap:14px; cursor:pointer; align-items:baseline; padding:10px 0; margin:0; }
+  input { appearance:auto; width:1.1em; height:1.1em; flex:none; }
+  label:has(:checked) { text-decoration:line-through; }
+  .button { margin-top:12px; }
+  @media(min-width:800px){ .pair { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+</style>
