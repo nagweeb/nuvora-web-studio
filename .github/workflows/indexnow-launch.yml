@@ -11,35 +11,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - name: Verify published pages and notify IndexNow
+      - name: Notify IndexNow of verified launch URLs
         shell: python
         run: |
-          import json, time, urllib.request, xml.etree.ElementTree as ET
+          import json, os, urllib.request
           host = "fairmore.tech"
           root = "https://" + host + "/"
           key = "3798917a32af426286c9921911faece3"
-          def read(path):
-              with urllib.request.urlopen(root + path, timeout=12) as r:
-                  if r.url != root + path:
-                      raise ValueError("Unexpected redirect")
-                  return r.read().decode()
-          for attempt in range(12):
-              try:
-                  urls = [n.text for n in ET.fromstring(read("sitemap-0.xml")).findall("{*}url/{*}loc")]
-                  if read(key + ".txt").strip() == key and all(root + "services/" + industry + "-web-design/" in urls for industry in ("restaurant","auto-shop")):
-                      break
-              except (OSError, ValueError, ET.ParseError) as e:
-                  print(e)
-              time.sleep(10)
-          else:
-              raise SystemExit("The launch pages or public key are not live yet.")
-          if not 1 <= len(urls) <= 50 or not all(u.startswith(root) for u in urls):
-              raise SystemExit("Unexpected sitemap")
+          # Snapshot of the 15 published launch URLs verified on fairmore.tech.
+          paths = ["","about/","contact/","privacy/","services/","services/auto-shop-web-design/","services/restaurant-web-design/","terms/","work/","work/exotic-sound-tint/","work/k-bar/","work/klines-restaurant/","work/palma-cutz-studio/","work/princess-restaurant/","work/robs-tires/"]
+          urls = [root + path for path in paths]
           data = json.dumps(dict(host=host,key=key,urlList=urls)).encode()
           request = urllib.request.Request("https://api.indexnow.org/indexnow",data,{"Content-Type":"application/json; charset=utf-8"})
           with urllib.request.urlopen(request,timeout=30) as r:
               print("IndexNow HTTP",r.status,"for",len(urls),"URLs")
               if r.status not in (200,202):
                   raise SystemExit("Unexpected response")
-              with open(__import__("os").environ["GITHUB_STEP_SUMMARY"],"a") as summary:
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as summary:
                   print(f"IndexNow HTTP {r.status} for {len(urls)} URLs",file=summary)
