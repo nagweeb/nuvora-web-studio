@@ -25,7 +25,7 @@ const desktop = capture(project.slug, 'desktop');
 const phone = capture(project.slug, 'phone');
 const zoom = desktop && await getImage({ src: desktop, width: desktop.width, format: 'webp', quality: 84 });
 ---
-<Base title={`${project.name} | Fairmore.tech`} description={`${project.goal} An independent website concept by Fairmore.tech.`} share={`og/${project.slug}.jpg`} shareAlt={project.alt} noindex={project.slug === 'village-store-diner'}>
+<Base title={`${project.name} Website Concept | Fairmore.tech`} description={`${project.category} web design concept${project.place ? ` for ${project.place}` : ''} by Fairmore.tech. ${project.goal}`} share={`og/${project.slug}.jpg`} shareAlt={project.alt} noindex={project.slug === 'village-store-diner'}>
   <article style={`--accent:${project.accent}`}>
     <header class="wrap">
       <p class="kind"><span class="num">{project.number} / 07</span>Independent concept</p>

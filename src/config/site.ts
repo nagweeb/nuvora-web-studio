@@ -3,9 +3,9 @@ export const site = {
   name: 'Fairmore.tech',
   descriptor: 'Independent web design & development',
   region: 'Maryland',
-  title: 'Fairmore.tech | Custom Web Design & Development',
+  title: 'Fairmore.tech | Maryland Web Design & Development',
   description:
-    'Independent web design and development studio based in Maryland, building custom websites, interactive experiences and digital tools for businesses.',
+    'Fairmore.tech is a Maryland web design studio building custom websites for small businesses. Explore interactive concepts or request a free homepage concept.',
 };
 
 /**

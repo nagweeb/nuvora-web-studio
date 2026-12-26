@@ -32,8 +32,8 @@ for (const path of pages) {
     is(answer.status(), 200, 'status');
     is(await page.locator('h1').count(), 1, 'h1 count');
     const title = await page.title();
-    if (path === '') is(title, 'Fairmore.tech | Custom Web Design & Development', 'title');
-    if (/^work\/./.test(path)) is(title, `${names[slugs.indexOf(path.split('/')[1])]} | Fairmore.tech`, 'title');
+    if (path === '') is(title, 'Fairmore.tech | Maryland Web Design & Development', 'title');
+    if (/^work\/./.test(path)) is(title, `${names[slugs.indexOf(path.split('/')[1])]} Website Concept | Fairmore.tech`, 'title');
     if (path.includes('village')) is(await page.locator('meta[name=robots]').getAttribute('content'), 'noindex', 'kept out of search');
     else is(await page.locator('link[rel=canonical]').getAttribute('href'), `https://example.github.io${BASE}${path}`, 'canonical');
     await page.waitForTimeout(400);

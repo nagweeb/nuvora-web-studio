@@ -1,7 +1,22 @@
 ---
+import { services } from '../data/services';
+import { withBase } from '../lib/url';
 import Offer from '../components/Offer.astro';
 import Base from '../layouts/Base.astro';
+const home = new URL(withBase(''), Astro.site).href;
+const catalog = {
+  '@context': 'https://schema.org',
+  '@graph': services.map(({ id, title, text }) => ({
+    '@type': 'Service',
+    '@id': home + 'services/#' + id,
+    name: title,
+    description: text,
+    provider: { '@type': 'Organization', '@id': home + '#studio', name: 'Fairmore.tech', url: home },
+    areaServed: { '@type': 'State', name: 'Maryland' },
+  })),
+};
 ---
-<Base title="Services | Fairmore.tech" description="Custom websites, redesigns and interactive features for businesses in Maryland and beyond, how a project goes, and how to request a free homepage concept.">
+<Base title="Small Business Web Design Services in Maryland | Fairmore.tech" description="Work directly with a Maryland designer online. Get a custom website, redesign an existing site or add an interactive tool. Request a free homepage concept.">
+  <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(catalog).replace(/</g, '\\u003c')} />
   <Offer />
 </Base>
